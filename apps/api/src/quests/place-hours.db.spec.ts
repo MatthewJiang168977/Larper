@@ -19,7 +19,6 @@ const describeDb = URL ? describe : describe.skip;
 const RADIUS = 1500;
 const M_PER_DEG_LAT = 111_320;
 const NOW = new Date('2026-07-15T16:00:00Z'); // Wednesday 12:00 EDT
-const EVENING = new Date('2026-07-15T22:00:00Z'); // Wednesday 18:00 EDT
 
 const DAILY_10_TO_23 = { v: 1, tz: 'America/New_York', always: false, weekly: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, from: 600, to: 1380 })), dates: [], holidays: 'open', partial: 'none' };
 const DAILY_9_TO_17 = { ...DAILY_10_TO_23, weekly: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, from: 540, to: 1020 })) };
@@ -35,9 +34,9 @@ describeDb('opening hours (real database)', () => {
   const cache = { getOrSet: async (_k: string, _t: number, fn: () => Promise<unknown>) => ({ value: await fn(), hit: false }) };
   const areas = { survey: async () => ({ pending: [], failed: [], outside: [] }) };
   const tags = { ready: async () => undefined, slotOf: () => undefined } as unknown as TagsService;
-  const service = (evening = false) => {
+  const service = (arrival = false) => {
     const q = new QuestsService(pool, cache as unknown as CacheService, tags, areas as unknown as AreasService);
-    q.gate = { minConfidence: 0.7, eveningUnknownHours: evening };
+    q.gate = { minConfidence: 0.7, closedOnArrival: arrival };
     return q;
   };
 
@@ -499,15 +498,14 @@ describeDb('opening hours (real database)', () => {
     });
   });
 
-  // --- the trust gate's evening rule ----------------------------------------------
+  // --- the trust gate's arrival rule ------------------------------------------------
 
-  describe('the evening rule uses real hours (QUEST_GATE_EVENING_UNKNOWN_HOURS)', () => {
+  describe('the arrival rule uses hand-verified hours (QUEST_GATE_CLOSED_ON_ARRIVAL)', () => {
     const names = (r: Awaited<ReturnType<QuestsService['today']>>, byId: Map<string, string>) =>
       [r.quest?.place.id, ...r.deck.map((d) => d.place.id)].filter((x): x is string => !!x).map((id) => byId.get(id)).sort();
 
     let at: Spot;
     let byId: Map<string, string>;
-    let open: string;
     beforeAll(async () => {
       at = spot();
       byId = new Map();
@@ -515,80 +513,35 @@ describeDb('opening hours (real database)', () => {
         const id = await place(at, name, northM);
         byId.set(id, name);
         await setup?.(id);
-        return id;
       };
-      open = await add('Open Now', 0, (id) => scheduleFact(id, DAILY_10_TO_23));
-      await add('Always Open', 40, (id) => scheduleFact(id, { ...DAILY_10_TO_23, always: true, weekly: [], holidays: null }));
-      await add('Closed Now', 80, (id) => scheduleFact(id, DAILY_9_TO_17));
+      const manual = { source: 'manual', confidence: 0.9 };
+      await add('Open Late', 0, (id) => scheduleFact(id, DAILY_10_TO_23, manual));
+      await add('Closes At Five', 80, (id) => scheduleFact(id, DAILY_9_TO_17, manual));
+      // Far enough that the walk is about ten minutes.
+      await add('Closes At Five, Far', 640, (id) => scheduleFact(id, DAILY_9_TO_17, manual));
       await add('No Hours', 120);
-      await add('Confirmed Only', 160, async (id) => observation(id, await user(), true, '2026-07-14T20:00:00Z')); // a check-in is not a schedule
-      await add('Low Confidence', 200, (id) => scheduleFact(id, DAILY_10_TO_23, { confidence: 0.4 }));
-      await add('Broken Hours', 240, (id) => scheduleFact(id, { v: 1 }, { confidence: 0.9 }));
-      await add('Partial Hours', 280, (id) => scheduleFact(id, { ...DAILY_10_TO_23, partial: 'restrictive' })); // open? cannot say
-      await add('Kitchen Only', 320, (id) => scheduleFact(id, DAILY_10_TO_23, { service: 'kitchen' }));
+      await add('Unverified Says Closed', 160, (id) => scheduleFact(id, DAILY_9_TO_17, { source: 'osm' }));
+      await add('Expired', 200, (id) => scheduleFact(id, DAILY_9_TO_17, { ...manual, fetchedAt: '2026-01-01T12:00:00Z' }));
     });
 
-    const ALL = ['Open Now', 'Always Open', 'Closed Now', 'No Hours', 'Confirmed Only', 'Low Confidence', 'Broken Hours', 'Partial Hours', 'Kitchen Only'];
+    const ALL = ['Open Late', 'Closes At Five', 'Closes At Five, Far', 'No Hours', 'Unverified Says Closed', 'Expired'];
+    const offeredAt = async (iso: string, arrival: boolean) =>
+      names(await service(arrival).today(await user(), at.lat, at.lng, RADIUS, false, new Date(iso)), byId);
 
-    it('on, in the evening: only places whose regular schedule says open now are offered', async () => {
-      const spy = jest.spyOn(pool, 'query');
-      try {
-        const r = await service(true).today(await user(), at.lat, at.lng, RADIUS, false, EVENING);
-        expect(names(r, byId)).toEqual(['Always Open', 'Open Now']);
-        const scheduleLoads = spy.mock.calls.filter(([sql]) => /service = 'regular'/.test(String(sql)));
-        expect(scheduleLoads).toHaveLength(1); // one query, for the candidates
-      } finally {
-        spy.mockRestore();
-      }
+    it('leaves out only what verified hours say will be closed when you get there', async () => {
+      // Wednesday 18:00 EDT: after five.
+      expect(await offeredAt('2026-07-15T22:00:00Z', true)).toEqual(['Expired', 'No Hours', 'Open Late', 'Unverified Says Closed']);
     });
 
-    it('on, in the evening: the same place is no longer offered once its schedule says closed (Wednesday 23:30, after closing)', async () => {
-      const lateNight = new Date('2026-07-16T03:30:00Z'); // Wednesday 23:30 EDT: after 23:00
-      const r = await service(true).today(await user(), at.lat, at.lng, RADIUS, false, lateNight);
-      expect(names(r, byId)).toEqual(['Always Open']);
+    it('counts the walk: open now but closed on arrival is left out', async () => {
+      // Wednesday 16:55 EDT: five minutes before closing.
+      expect(await offeredAt('2026-07-15T20:55:00Z', true)).toEqual(
+        ['Closes At Five', 'Expired', 'No Hours', 'Open Late', 'Unverified Says Closed'],
+      );
     });
 
-    it('on, in the daytime: everything is offered, and the hours are not even looked up', async () => {
-      const spy = jest.spyOn(pool, 'query');
-      try {
-        const r = await service(true).today(await user(), at.lat, at.lng, RADIUS, false, NOW);
-        expect(names(r, byId)).toEqual([...ALL].sort());
-        expect(spy.mock.calls.filter(([sql]) => /service = 'regular'/.test(String(sql)))).toHaveLength(0);
-      } finally {
-        spy.mockRestore();
-      }
-    });
-
-    it('off, in the evening: everything is offered', async () => {
-      const r = await service(false).today(await user(), at.lat, at.lng, RADIUS, false, EVENING);
-      expect(names(r, byId)).toEqual([...ALL].sort());
-    });
-
-    it('the daytime closing time of a place does not keep it from being the day\'s quest', async () => {
-      const r = await service(true).today(await user(), at.lat, at.lng, RADIUS, false, new Date('2026-07-15T09:00:00Z')); // 05:00 EDT: the evening window
-      expect(names(r, byId)).toEqual(['Always Open']); // 05:00: Open Now opens at 10:00
-      const day = await service(true).today(await user(), at.lat, at.lng, RADIUS, false, new Date('2026-07-15T10:00:00Z')); // 06:00 EDT: window over
-      expect(names(day, byId)).toEqual([...ALL].sort());
-    });
-
-    it('a quest the user already holds is kept when its place would not pass now', async () => {
-      const u = await user();
-      const first = await service(false).today(u, at.lat, at.lng, RADIUS, false, NOW);
-      const held = first.quest!;
-      const r = await service(true).today(u, at.lat, at.lng, RADIUS, false, EVENING);
-      expect(r.quest?.id).toBe(held.id);
-      const heldName = byId.get(held.place.id)!;
-      const leads = r.deck.map((d) => byId.get(d.place.id)!);
-      // The held quest stays whatever it is; the new leads are only open places (other than the held one).
-      expect(leads.every((n) => ['Open Now', 'Always Open'].includes(n) && n !== heldName)).toBe(true);
-      await owner.query(`UPDATE quests SET status = 'accepted' WHERE id = $1`, [held.id]);
-      const again = await service(true).today(u, at.lat, at.lng, RADIUS, false, EVENING);
-      expect(again.quest).toMatchObject({ id: held.id, status: 'accepted' });
-    });
-
-    it('an open place offered in the evening shows its hours as open', async () => {
-      const r = await service(true).today(await user(), at.lat, at.lng, RADIUS, false, EVENING);
-      expect(hoursOf(r, open).hours).toMatchObject({ status: 'known', state: 'open', nextChange: { at: '23:00', to: 'closed' } });
+    it('off: everything is offered', async () => {
+      expect(await offeredAt('2026-07-15T22:00:00Z', false)).toEqual([...ALL].sort());
     });
   });
 });

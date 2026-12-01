@@ -1,3 +1,4 @@
+import type { Schedule } from '../hours/schedule';
 import {
   applyStaticGate,
   CATEGORY_EXCEPTION_IDS,
@@ -6,16 +7,14 @@ import {
   blockedGroup,
   dedupe,
   DEFAULT_MIN_CONFIDENCE,
-  eveningGateFromEnv,
   isBlockedCategory,
-  isEveningInNyc,
   meetsConfidence,
   minConfidenceFromEnv,
   normalizeName,
-  nycHour,
-  passesHoursRule,
   type BlockedGroup,
   type DedupeItem,
+  arrivalGateFromEnv,
+  openOnArrival,
 } from './eligibility';
 import { haversineM } from './geo';
 
@@ -396,78 +395,28 @@ describe('applyStaticGate', () => {
   });
 });
 
-describe('the evening rule: unknown hours after 6pm in New York', () => {
-  const at = (iso: string) => new Date(iso);
+describe('closed on arrival', () => {
+  const nineToFive: Schedule = {
+    v: 1, tz: 'America/New_York', always: false,
+    weekly: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, from: 540, to: 1020 })),
+    dates: [], holidays: 'open', partial: 'none',
+  };
+  const at = new Date('2026-07-15T20:55:00Z'); // Wednesday 16:55 EDT
 
-  // [label, UTC instant, expected NYC hour, expected in the evening window]
-  const cases: [string, string, number, boolean][] = [
-    // EST (January): 18:00 local is 23:00Z
-    ['EST 17:59:59', '2026-01-15T22:59:59Z', 17, false],
-    ['EST 18:00:00', '2026-01-15T23:00:00Z', 18, true],
-    ['EST 05:59:59', '2026-01-15T10:59:59Z', 5, true],
-    ['EST 06:00:00', '2026-01-15T11:00:00Z', 6, false],
-    ['EST midnight', '2026-01-15T05:00:00Z', 0, true],
-    ['EST noon', '2026-01-15T17:00:00Z', 12, false],
-    // EDT (July): 18:00 local is 22:00Z
-    ['EDT 17:59:59', '2026-07-15T21:59:59Z', 17, false],
-    ['EDT 18:00:00', '2026-07-15T22:00:00Z', 18, true],
-    ['EDT 05:59:59', '2026-07-15T09:59:59Z', 5, true],
-    ['EDT 06:00:00', '2026-07-15T10:00:00Z', 6, false],
-    ['EDT midnight', '2026-07-15T04:00:00Z', 0, true],
-    // The UTC date is not the New York date: 23:30Z in July is 19:30 the same day, 02:00Z is 22:00 the day before
-    ['EDT 19:30 (23:30Z)', '2026-07-15T23:30:00Z', 19, true],
-    ['EDT 22:00 (02:00Z next day)', '2026-07-16T02:00:00Z', 22, true],
-    // Spring forward, 2026-03-08: 02:00 EST becomes 03:00 EDT at 07:00Z
-    ['03-08 01:59:59 EST (last second before the jump)', '2026-03-08T06:59:59Z', 1, true],
-    ['03-08 03:00:00 EDT (first second after the jump)', '2026-03-08T07:00:00Z', 3, true],
-    ['03-08 05:59:59 EDT', '2026-03-08T09:59:59Z', 5, true],
-    ['03-08 06:00:00 EDT', '2026-03-08T10:00:00Z', 6, false],
-    ['03-08 17:59:59 EDT', '2026-03-08T21:59:59Z', 17, false],
-    ['03-08 18:00:00 EDT', '2026-03-08T22:00:00Z', 18, true],
-    ['03-07 18:00:00 EST (the day before)', '2026-03-07T23:00:00Z', 18, true],
-    ['03-07 17:59:59 EST', '2026-03-07T22:59:59Z', 17, false],
-    // Fall back, 2026-11-01: 02:00 EDT becomes 01:00 EST at 06:00Z, so 01:00-01:59 happens twice
-    ['11-01 01:30 EDT (first)', '2026-11-01T05:30:00Z', 1, true],
-    ['11-01 01:30 EST (second)', '2026-11-01T06:30:00Z', 1, true],
-    ['11-01 05:59:59 EST', '2026-11-01T10:59:59Z', 5, true],
-    ['11-01 06:00:00 EST', '2026-11-01T11:00:00Z', 6, false],
-    ['11-01 17:59:59 EST', '2026-11-01T22:59:59Z', 17, false],
-    ['11-01 18:00:00 EST', '2026-11-01T23:00:00Z', 18, true],
-    ['10-31 18:00:00 EDT (the day before)', '2026-10-31T22:00:00Z', 18, true],
-    ['10-31 17:59:59 EDT', '2026-10-31T21:59:59Z', 17, false],
-  ];
-
-  it.each(cases)('%s', (_label, iso, hour, evening) => {
-    expect(nycHour(at(iso))).toBe(hour);
-    expect(isEveningInNyc(at(iso))).toBe(evening);
+  it('holds a place back only when its schedule says closed at the arrival time', () => {
+    expect(openOnArrival(nineToFive, at, 4)).toBe(true);
+    expect(openOnArrival(nineToFive, at, 5)).toBe(false);
   });
 
-  it('with the rule on: unknown hours fail in the evening and pass in the day', () => {
-    expect(passesHoursRule(false, at('2026-07-15T22:00:00Z'), true)).toBe(false); // 18:00 EDT
-    expect(passesHoursRule(false, at('2026-07-15T09:59:59Z'), true)).toBe(false); // 05:59:59 EDT
-    expect(passesHoursRule(false, at('2026-07-15T21:59:59Z'), true)).toBe(true); // 17:59:59 EDT
-    expect(passesHoursRule(false, at('2026-07-15T10:00:00Z'), true)).toBe(true); // 06:00 EDT
-    expect(passesHoursRule(false, at('2026-01-15T23:00:00Z'), true)).toBe(false); // 18:00 EST
-    expect(passesHoursRule(false, at('2026-01-15T22:59:59Z'), true)).toBe(true); // 17:59:59 EST
+  it('never holds back unknown hours', () => {
+    expect(openOnArrival(undefined, at, 500)).toBe(true);
+    expect(openOnArrival({ ...nineToFive, partial: 'restrictive' }, at, 0)).toBe(true);
   });
 
-  it('known hours pass in the evening', () => {
-    expect(passesHoursRule(true, at('2026-07-15T22:00:00Z'), true)).toBe(true);
-    expect(passesHoursRule(true, at('2026-01-15T05:00:00Z'), true)).toBe(true);
-  });
-
-  it('with the rule off, nothing is held back at any hour', () => {
-    expect(passesHoursRule(false, at('2026-07-15T22:00:00Z'), false)).toBe(true);
-    expect(passesHoursRule(false, at('2026-01-15T05:00:00Z'), false)).toBe(true);
-  });
-
-  it('QUEST_GATE_EVENING_UNKNOWN_HOURS: on / off, default off, anything else is an error', () => {
-    expect(eveningGateFromEnv(undefined)).toBe(false);
-    expect(eveningGateFromEnv('')).toBe(false);
-    expect(eveningGateFromEnv('off')).toBe(false);
-    expect(eveningGateFromEnv('on')).toBe(true);
-    expect(eveningGateFromEnv(' ON ')).toBe(true);
-    expect(() => eveningGateFromEnv('true')).toThrow(/QUEST_GATE_EVENING_UNKNOWN_HOURS/);
-    expect(() => eveningGateFromEnv('1')).toThrow(/QUEST_GATE_EVENING_UNKNOWN_HOURS/);
+  it('QUEST_GATE_CLOSED_ON_ARRIVAL: on / off, default off, anything else is an error', () => {
+    expect(arrivalGateFromEnv(undefined)).toBe(false);
+    expect(arrivalGateFromEnv('off')).toBe(false);
+    expect(arrivalGateFromEnv(' ON ')).toBe(true);
+    expect(() => arrivalGateFromEnv('true')).toThrow(/QUEST_GATE_CLOSED_ON_ARRIVAL/);
   });
 });

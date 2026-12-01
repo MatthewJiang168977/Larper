@@ -22,7 +22,7 @@ export function accountMenuItems({ weeklyEmail = false }: { weeklyEmail?: boolea
     <UserButton.MenuItems>
       <UserButton.Action label="manageAccount" />
       <UserButton.Link label="journal" href="/journal" labelIcon={ICONS.journal} />
-      <UserButton.Link label="your data" href="/journal#your-data" labelIcon={ICONS.data} />
+      <UserButton.Link label="your data" href="/account/your-data" labelIcon={ICONS.data} />
       {weeklyEmail && <UserButton.Link label="weekly email" href="/account/weekly-email" labelIcon={ICONS.email} />}
       <UserButton.Link label="privacy" href="/privacy" labelIcon={ICONS.privacy} />
     </UserButton.MenuItems>

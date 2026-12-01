@@ -19,7 +19,7 @@ describe("accountMenuItems", () => {
     expect(items()).toEqual([
       { label: "manageAccount", href: undefined },
       { label: "journal", href: "/journal" },
-      { label: "your data", href: "/journal#your-data" },
+      { label: "your data", href: "/account/your-data" },
       { label: "privacy", href: "/privacy" },
     ]);
   });

@@ -53,7 +53,9 @@ export interface Candidate {
 
 export interface Reasons {
   liked: string[]; // the place's tags the user leans toward, strongest first
-  rarest: { tag: string; nearby: number } | null; // its rarest tag and how many share it nearby
+  // Its rarest tag and how many places share it in the area stats. nearby 0 = the tag isn't in
+  // the stats: the count is unknown (the score still treats it as one), so say nothing about it.
+  rarest: { tag: string; nearby: number } | null;
   indie: boolean;
 }
 
@@ -67,10 +69,12 @@ export function rarity(tags: string[], area: AreaStats): { value: number; tag: s
   let best = { value: 0, tag: null as string | null, nearby: 0 };
   if (area.total < 2) return best;
   for (const tag of tags) {
-    // A tag missing from the stats is at least as rare as one occurrence.
-    const n = Math.max(1, area.tagCounts[tag] ?? 1);
+    // The score treats a tag missing from the stats as at least as rare as one occurrence, but
+    // that is a guess, not a count: report the real count, 0 when unknown.
+    const known = area.tagCounts[tag] ?? 0;
+    const n = Math.max(1, known);
     const value = Math.log(area.total / n) / Math.log(area.total);
-    if (value > best.value) best = { value, tag, nearby: n };
+    if (value > best.value) best = { value, tag, nearby: known };
   }
   return best;
 }

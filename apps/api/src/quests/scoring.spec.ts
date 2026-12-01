@@ -21,6 +21,12 @@ describe('rarity', () => {
     expect(rarity(['cafe'], area).value).toBeLessThan(rarity(['matcha'], area).value);
   });
 
+  it('reports 0 nearby for a tag the stats lack, though the score still counts it as one', () => {
+    const r = rarity(['unlisted'], area);
+    expect(r).toMatchObject({ tag: 'unlisted', nearby: 0 });
+    expect(r.value).toBeCloseTo(1);
+  });
+
   it('is 0 when the area has no stats', () => {
     expect(rarity(['matcha'], { total: 0, tagCounts: {} }).value).toBe(0);
   });

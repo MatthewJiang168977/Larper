@@ -70,15 +70,21 @@ describe('QuestsController: was it open?', () => {
     return app.close();
   });
 
-  it('refuses the shared demo account with 403 demo_account, before the service', async () => {
+  // The service answers the demo account with the 409 a simulated check-in gets (the web turns
+  // that into "off"): the controller must say who is asking, as act() and giveReason() do.
+  it.each([
+    ['was-open', { answer: 'yes' }],
+    ['worth-it', { answer: 'yes' }],
+  ])('tells the service when %s comes from the shared demo account', async (path, body) => {
     const who = `demo-${Date.now()}`;
     process.env.DEMO_CLERK_USER_ID = `test_${who}`;
-    const res = await fetch(`${url}/quests/7/was-open`, {
-      method: 'POST',
-      headers: { 'x-test-user': who, 'x-forwarded-for': '198.51.100.250', 'content-type': 'application/json' },
-      body: JSON.stringify({ answer: 'yes' }),
-    });
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ code: 'demo_account' });
+    const call = async (user: string, ip: string) =>
+      (await fetch(`${url}/quests/7/${path}`, {
+        method: 'POST',
+        headers: { 'x-test-user': user, 'x-forwarded-for': ip, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }).then((r) => r.json())) as { demo: boolean };
+    expect((await call(who, '198.51.100.250')).demo).toBe(true);
+    expect((await call(`${who}-other`, '198.51.100.251')).demo).toBe(false);
   });
 });

@@ -105,14 +105,33 @@ export const CLERK_APPEARANCE = {
   },
 };
 
-// These forms sit inside an OSWindow, which supplies the surrounding chrome.
+const tapLink = { ...osLink, display: "inline-flex", alignItems: "center", minHeight: "var(--larper-os-tap-min)" };
+const flat = { background: "none", border: "none", borderRadius: 0, boxShadow: "none" };
+
+// These forms sit inside an OSWindow, which supplies the only frame.
 export const larperOsAuthAppearance = {
+  theme: CLERK_APPEARANCE.theme,
+  options: { socialButtonsVariant: "blockButton" as const, socialButtonsPlacement: "top" as const },
   variables: CLERK_APPEARANCE.variables,
   elements: {
     ...CLERK_APPEARANCE.elements,
     rootBox: { width: "100%", minWidth: 0 },
-    cardBox: { width: "100%", maxWidth: "100%", backgroundColor: osWindow, border: "none", boxShadow: "none" },
-    card: { width: "100%", padding: "16px", backgroundColor: osWindow },
+    cardBox: { ...flat, width: "100%", maxWidth: "100%", overflow: "visible" },
+    card: { ...flat, width: "100%", padding: "4px 2px" },
+    footer: { ...flat, margin: 0 },
+    socialButtonsBlockButton: { ...osButton, width: "100%" },
+    formButtonPrimary: {
+      ...CLERK_APPEARANCE.elements.formButtonPrimary,
+      borderWidth: "2px",
+      boxShadow: "var(--larper-os-shadow-primary)",
+    },
+    footerActionLink: tapLink,
+    formFieldAction: tapLink,
+    formResendCodeLink: tapLink,
+    identityPreviewEditButton: { ...tapLink, minWidth: "var(--larper-os-tap-min)" },
+    backLink: tapLink,
+    headerBackLink: tapLink,
+    formFieldInputShowPasswordButton: { minWidth: "var(--larper-os-tap-min)", minHeight: "var(--larper-os-tap-min)" },
   },
 };
 
@@ -178,14 +197,33 @@ export function avatarInitialsAppearance(user: AvatarUser | null | undefined) {
   };
 }
 
+const osBody = "var(--larper-os-font-body), system-ui, sans-serif";
+
+// The profile sits inside the account page's OS window (striped title bar "account"), which
+// is the one frame: Clerk's card, navbar header and sections draw no frame of their own.
+// Section labels are lowercase body type, and its links and buttons are OS buttons.
 export function userProfileAppearance(user: AvatarUser | null | undefined) {
   return {
     elements: {
       rootBox: "larper-os-clerk-profile",
+      cardBox: { width: "100%", maxWidth: "100%", height: "auto", minHeight: 0, background: "none", border: "none", borderRadius: 0, boxShadow: "none" },
+      card: { background: "none", border: "none", borderRadius: 0, boxShadow: "none" },
       navbar: "larper-os-clerk-profile-nav",
       navbarButton: "larper-os-clerk-profile-nav-button",
+      pageScrollBox: { padding: "8px 0 0" },
+      scrollBox: { background: "none", borderRadius: 0, boxShadow: "none" },
+      headerTitle: { fontFamily: osBody, fontWeight: 600, fontSize: "20px", textTransform: "lowercase" },
       profileSectionTitle: "larper-os-clerk-profile-title",
-      profileSectionPrimaryButton: osLink,
+      menuButton: { minWidth: "var(--larper-os-tap-min)", minHeight: "var(--larper-os-tap-min)" },
+      accordionTriggerButton: { minHeight: "var(--larper-os-tap-min)" },
+      navbarMobileMenuButton: { minWidth: "var(--larper-os-tap-min)", minHeight: "var(--larper-os-tap-min)" },
+      profileSectionTitleText: { fontFamily: osBody, fontWeight: 600, fontSize: "16px", textTransform: "lowercase", color: osInk },
+      profileSectionPrimaryButton: { ...osButton, borderRadius: "var(--larper-os-radius-tag)", color: osInk, textDecoration: "none", textTransform: "lowercase", fontFamily: osBody, "&:hover": { backgroundColor: "var(--larper-os-butter)", color: osInk } },
+      formButtonPrimary: { ...CLERK_APPEARANCE.elements.formButtonPrimary, borderRadius: "var(--larper-os-radius-tag)", textTransform: "lowercase" },
+      formButtonReset: { ...osButton, borderRadius: "var(--larper-os-radius-tag)", textTransform: "lowercase" },
+      // Deleting an account goes through "your data" and DELETE /me, never Clerk's own button.
+      "profileSection__danger": { display: "none" },
+      "profilePage__danger": { display: "none" },
       ...avatarInitialsAppearance(user)?.elements,
     },
   };
