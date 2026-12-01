@@ -708,6 +708,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // accepted (the local calendar day in DAY_TIME_ZONE; accepted_at, or updated_at for rows
   // from before migration 0016). Expiry is neutral: no QuestEvent, no place report, and the
   // place can be offered again (recentlyDone only looks at skipped and completed quests).
+  // `now` is used only for the accepted branch; the offered branch still uses the database clock.
   // The boundary is local wall-clock arithmetic, so a DST change moves it with the clock.
   private async expireStaleOffer(userId: string, lat: number, lng: number, now = new Date()) {
     await this.pg.query(

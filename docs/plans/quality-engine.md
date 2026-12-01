@@ -96,7 +96,7 @@ same person looking.
 - A latest verdict of `closed` or `bad_fit`: not offered, as quest or lead. Applied after
   the deck cache, so a tap takes effect on the next request.
 - A note: the quest response carries it with its date; "Why this place" shows it first.
-- A quest the user already has is never revoked.
+- A quest the user already has is never revoked mid-day (it ends at 04:00 the next morning, section 6).
 
 ### The page
 
