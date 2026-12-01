@@ -77,7 +77,7 @@ as soon as the offer is resolved: when a quest is skipped, completed or expired 
 statement that does it), and by a sweep on API start and every six hours for the rest
 (`SCRUB_ORIGINS_SQL`). Migration 0020 also clears every existing resolved quest; that backfill holds an ACCESS EXCLUSIVE lock on `quests` while it runs (it is the `ALTER TABLE`'s lock, held to the end of the migration's transaction; fine at today's size). It is only
 needed while the offer is open (the 5 km stale-offer check), so open and accepted quests keep
-it. Apply the migration before the new pods: they write NULL.
+it (an accepted quest is expired at 04:00 New York time the next morning, which clears it). Apply the migration before the new pods: they write NULL.
 
 ### Events already in flight
 
