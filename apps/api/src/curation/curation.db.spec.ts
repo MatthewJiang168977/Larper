@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 import type { CacheService } from '../cache/cache.service';
 import { createPool } from '../db/db.module';
 import { assertDisposableDatabase } from '../db/test-guard';
-import { loadPlaceHours, loadRegularSchedules } from '../hours/place-hours';
+import { loadPlaceHours, loadVerifiedSchedules } from '../hours/place-hours';
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from '../quests/areas.service';
 import { QuestsService } from '../quests/quests.service';
@@ -104,12 +104,12 @@ describeDb('curation facts (real database)', () => {
     await curation.record(admin, id, { kind: 'hours', hours: '24/7' });
     const hours = (await loadPlaceHours(pool, [id], NOW)).get(id)!.hours;
     expect(hours).toMatchObject({ status: 'known', state: 'open', source: 'hand-verified' });
-    expect((await loadRegularSchedules(pool, [id], NOW)).get(id)?.always).toBe(true);
+    expect((await loadVerifiedSchedules(pool, [id], NOW)).get(id)?.always).toBe(true);
 
     // 91 days on, neither the curator's nor the older import's hours are used.
     const later = new Date(NOW.getTime() + 91 * DAY_MS);
     expect((await loadPlaceHours(pool, [id], later)).get(id)!.hours).toEqual({ status: 'unverified' });
-    expect(await loadRegularSchedules(pool, [id], later)).toEqual(new Map());
+    expect(await loadVerifiedSchedules(pool, [id], later)).toEqual(new Map());
 
     // Clearing masks the older import too.
     await curation.record(admin, id, { kind: 'hours', hours: '' });

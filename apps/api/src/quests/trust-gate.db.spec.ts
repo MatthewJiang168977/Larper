@@ -32,7 +32,7 @@ describeDb('the trust gate (real database)', () => {
   const cache = { getOrSet: async (_k: string, _t: number, fn: () => Promise<unknown>) => ({ value: await fn(), hit: false }) };
   const areas = { survey: async () => ({ pending: [], failed: [], outside: [] }) };
   const tags = { ready: async () => undefined, slotOf: () => undefined } as unknown as TagsService;
-  const service = (gate = { minConfidence: 0.7, eveningUnknownHours: false }, c: unknown = cache) => {
+  const service = (gate = { minConfidence: 0.7, closedOnArrival: false }, c: unknown = cache) => {
     const q = new QuestsService(pool, c as CacheService, tags, areas as unknown as AreasService);
     q.gate = gate;
     return q;
@@ -153,7 +153,7 @@ describeDb('the trust gate (real database)', () => {
   });
 
   it('a threshold override reaches the query: at 0.9 only the places at or above it remain', async () => {
-    const r = await service({ minConfidence: 0.9, eveningUnknownHours: false }).today(
+    const r = await service({ minConfidence: 0.9, closedOnArrival: false }).today(
       await user(),
       HERE.lat,
       HERE.lng,
@@ -174,38 +174,12 @@ describeDb('the trust gate (real database)', () => {
     expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v6:/)]);
   });
 
-  describe('unknown hours in the evening (QUEST_GATE_EVENING_UNKNOWN_HOURS)', () => {
-    const EVENING = new Date('2026-07-15T22:00:00Z'); // 18:00 EDT
-    const AFTERNOON = new Date('2026-07-15T21:59:59Z'); // 17:59:59 EDT
-    const on = () => service({ minConfidence: 0.7, eveningUnknownHours: true });
-
-    it('on, in the evening: no quest and no leads, the usual empty state', async () => {
-      const r = await on().today(await user(), HERE.lat, HERE.lng, RADIUS, false, EVENING);
-      expect(r.quest).toBeNull();
-      expect(r.deck).toEqual([]);
-    });
-
-    it('on, a second before 6pm: offers as usual', async () => {
-      const r = await on().today(await user(), HERE.lat, HERE.lng, RADIUS, false, AFTERNOON);
-      expect(r.quest).not.toBeNull();
-      expect(r.deck.length).toBeGreaterThan(0);
-    });
-
-    it('off, in the evening: offers as usual', async () => {
-      const r = await quests.today(await user(), HERE.lat, HERE.lng, RADIUS, false, EVENING);
-      expect(r.quest).not.toBeNull();
-    });
-
-    it('on, in the evening: a quest already offered or accepted stays, with no new leads', async () => {
-      const u = await user();
-      const held = (await quests.today(u, HERE.lat, HERE.lng, RADIUS, false, AFTERNOON)).quest!;
-      const r = await on().today(u, HERE.lat, HERE.lng, RADIUS, false, EVENING);
-      expect(r.quest).toMatchObject({ id: held.id, status: 'offered' });
-      expect(r.deck).toEqual([]);
-      await quests.act(u, held.id, 'accept');
-      const again = await on().today(u, HERE.lat, HERE.lng, RADIUS, false, EVENING);
-      expect(again.quest).toMatchObject({ id: held.id, status: 'accepted' });
-    });
+  it('closed on arrival (QUEST_GATE_CLOSED_ON_ARRIVAL): places with no verified hours are still offered in the evening', async () => {
+    const r = await service({ minConfidence: 0.7, closedOnArrival: true }).today(
+      await user(), HERE.lat, HERE.lng, RADIUS, false, new Date('2026-07-15T22:00:00Z'),
+    );
+    expect(r.quest).not.toBeNull();
+    expect(r.deck.length).toBeGreaterThan(0);
   });
 
   it('a live quest at a place that is no longer eligible is kept, not revoked', async () => {

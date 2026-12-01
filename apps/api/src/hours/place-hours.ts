@@ -128,16 +128,20 @@ const HAND_FACTS = `SELECT DISTINCT ON (place_id) place_id::text AS "placeId", i
        FROM place_facts WHERE place_id = ANY($1::bigint[]) AND kind = 'hours'
        ORDER BY place_id, created_at DESC, id DESC`;
 
-/** The best regular schedule of each of these places that has one (the trust gate's evening rule). One query. */
-export async function loadRegularSchedules(pg: Pool, placeIds: readonly string[], now: Date): Promise<Map<string, Schedule>> {
+/**
+ * The current hand-verified regular schedule (pilot import or curation page, under 90 days old)
+ * of each of these places that has one, for the trust gate's arrival rule. One query.
+ */
+export async function loadVerifiedSchedules(pg: Pool, placeIds: readonly string[], now: Date): Promise<Map<string, Schedule>> {
   if (!placeIds.length) return new Map();
   const { rows } = await pg.query<ScheduleFact>(
     `SELECT ${SCHEDULE_COLUMNS}
      FROM place_hours_facts
      WHERE place_id = ANY($1::bigint[]) AND kind = 'schedule' AND service = 'regular' AND confidence >= $2::real
+       AND source = ANY($3::text[])
      UNION ALL
      SELECT * FROM (${HAND_FACTS}) h`,
-    [placeIds, MIN_HOURS_CONFIDENCE],
+    [placeIds, MIN_HOURS_CONFIDENCE, BY_HAND],
   );
   const out = new Map<string, Schedule>();
   for (const [placeId, byService] of chooseSchedules(currentFacts(rows, now))) {
