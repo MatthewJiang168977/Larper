@@ -4,25 +4,55 @@ import { describe, expect, it } from "vitest";
 import { clockParts } from "./auth-menu-bar";
 import { larperOsAuthAppearance } from "./clerk-appearance";
 import { larperOsLocalization } from "./clerk-localization";
-import { WALLPAPER_MAX_BYTES, WALLPAPER_PHASES, WALLPAPER_SIZES, wallpaperUrl } from "./wallpaper-stills";
+import {
+  WALLPAPER_MAX_BYTES_2X, WALLPAPER_PHASES, WALLPAPER_SCALES, WALLPAPER_SIZES, wallpaperSrcSet, wallpaperUrl,
+} from "./wallpaper-stills";
 
 const web = join(__dirname, "../..");
 const css = readFileSync(join(__dirname, "larper-os-auth.css"), "utf8");
 
+// Image sizes read from the file headers, so the test needs no decoder.
+function webpSize(b: Buffer) {
+  expect(b.toString("ascii", 8, 12)).toBe("WEBP");
+  // Lossy WebP keeps its size in the VP8 frame header; extended files in VP8X.
+  return b.toString("ascii", 12, 16) === "VP8X"
+    ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]
+    : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+function avifSize(b: Buffer) {
+  expect(b.toString("ascii", 4, 12)).toBe("ftypavif");
+  // The image spatial extents box: 'ispe', 4 bytes of version and flags, then width and height.
+  const at = b.indexOf("ispe", 0, "ascii");
+  expect(at).toBeGreaterThan(0);
+  return [b.readUInt32BE(at + 8), b.readUInt32BE(at + 12)];
+}
+
 describe("wallpaper stills", () => {
   const files = WALLPAPER_PHASES.flatMap((phase) =>
-    (["phone", "desktop"] as const).map((size) => ({ url: wallpaperUrl(phase, size), ...WALLPAPER_SIZES[size] })));
+    (["phone", "desktop"] as const).flatMap((size) =>
+      WALLPAPER_SCALES.flatMap((scale) =>
+        (["avif", "webp"] as const).map((format) => ({
+          url: wallpaperUrl(phase, size, scale, format), size, scale, format,
+          width: WALLPAPER_SIZES[size].width * scale, height: WALLPAPER_SIZES[size].height * scale,
+        })))));
 
-  it.each(files)("$url is a WebP of the right size within budget", ({ url, width, height }) => {
-    const path = join(web, "public", url);
-    expect(statSync(path).size).toBeLessThanOrEqual(WALLPAPER_MAX_BYTES);
-    const b = readFileSync(path);
-    expect(b.toString("ascii", 8, 12)).toBe("WEBP");
-    // Lossy WebP keeps its size in the VP8 frame header; extended files in VP8X.
-    const size = b.toString("ascii", 12, 16) === "VP8X"
-      ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]
-      : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
-    expect(size).toEqual([width, height]);
+  it.each(files)("$url is a $width x $height $format", ({ url, width, height, format }) => {
+    const b = readFileSync(join(web, "public", url));
+    expect(format === "avif" ? avifSize(b) : webpSize(b)).toEqual([width, height]);
+  });
+
+  // The 2x stills are the big ones; the AVIF is what current browsers fetch, so it carries the budget.
+  it.each(files.filter((f) => f.scale === 2 && f.format === "avif"))("$url is within its budget", ({ url, size }) => {
+    expect(statSync(join(web, "public", url)).size).toBeLessThanOrEqual(WALLPAPER_MAX_BYTES_2X[size]);
+  });
+
+  it("a size's srcset lists its 1x and 2x still", () => {
+    expect(wallpaperSrcSet("day", "desktop", "avif")).toBe("/wallpaper/day-desktop.avif 1x, /wallpaper/day-desktop-2x.avif 2x");
+  });
+
+  it("fades the still in over 200ms, and not at all under reduced motion", () => {
+    expect(css).toMatch(/\.larper-auth-wallpaper-still\s*\{[^}]*opacity:\s*0;[^}]*transition:\s*opacity 200ms/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.larper-auth-wallpaper-still\s*\{\s*transition:\s*none/);
   });
 });
 
