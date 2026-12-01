@@ -77,12 +77,10 @@ describe("axe: no serious accessibility violations", () => {
     expect(report(await violations(<JournalView entries={entries} error={null} retry={() => {}} />))).toEqual([]);
   });
 
-  // The account area on main today is the weekly-email page (Clerk's own profile can't render
-  // in jsdom). Once the OS account window (/account) lands, point this at its page too.
+  // The account window's "your data" page (Clerk's own profile pages can't render in jsdom).
   it("account", async () => {
-    vi.stubEnv("NEXT_PUBLIC_WEEKLY_EMAIL_ENABLED", "1");
-    const { default: AccountPage } = await import("@/app/account/weekly-email/page");
-    expect(report(await violations(<AccountPage />))).toEqual([]);
-    vi.unstubAllEnvs();
+    const { AccountDataPage } = await import("@/components/auth/account-data-page");
+    const privacy = { export: true, deleteHistory: true, deleteAccount: true };
+    expect(report(await violations(<AccountDataPage privacy={privacy} onAccountDeleted={() => {}} />))).toEqual([]);
   });
 });
