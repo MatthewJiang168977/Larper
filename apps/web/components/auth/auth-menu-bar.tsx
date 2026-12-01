@@ -6,7 +6,7 @@ import Link from "next/link";
 export function AuthMenuBar({ page }: { page: "sign in" | "sign up" | "account" }) {
   return (
     <header className="larper-auth-menu">
-      <nav aria-label="larper">
+      <nav aria-label="menu">
         <Link href="/" className="larper-auth-brand">larper</Link>
         {page === "account" && (
           <>
