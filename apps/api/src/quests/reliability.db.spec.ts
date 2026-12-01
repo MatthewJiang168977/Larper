@@ -242,11 +242,12 @@ describeDb('place reliability (real database)', () => {
 
     it('deletes reports with no quest or a simulated one, keeps the rest, and marks the places stale', async () => {
       const at = spot();
-      const [orphan, simulated, real, curated] = [
+      const [orphan, simulated, real, curated, dangling] = [
         await place(at, 'Orphan', 0),
         await place(at, 'Simulated', 60),
         await place(at, 'Real', 120),
         await place(at, 'Curated', 180),
+        await place(at, 'Dangling', 240),
       ];
       const [demo, person] = [await user(), await user()];
       await report(orphan, demo, null, 'confirmed_open'); // a backfilled answer whose quest a demo reset deleted
@@ -254,6 +255,7 @@ describeDb('place reliability (real database)', () => {
       await report(real, person, await quest(person, real, {}), 'confirmed_open');
       await report(real, demo, null, 'confirmed_open'); // the demo account's, at a place a person also reported
       await report(curated, null, null, 'hand_verified'); // the curator: no user, no quest
+      await report(dangling, demo, '987654321012', 'confirmed_open'); // its quest was deleted by a demo reset
       // Reliability on file stays as it was, apart from stale; a suspension is not lifted.
       await owner.query(
         `INSERT INTO place_reliability (place_id, successes, suspended_at) VALUES ($1, 1, now()), ($2, 1, NULL)`,
@@ -266,7 +268,7 @@ describeDb('place reliability (real database)', () => {
         await tx.query(sql);
         const left = await tx.query<{ place_id: string; kind: string }>(
           'SELECT place_id::text, kind FROM place_reports WHERE place_id = ANY($1::bigint[]) ORDER BY place_id, kind',
-          [[orphan, simulated, real, curated]],
+          [[orphan, simulated, real, curated, dangling]],
         );
         expect(left.rows.map((r) => [r.place_id, r.kind]).sort()).toEqual(
           [[real, 'confirmed_open'], [curated, 'hand_verified']].sort(),
@@ -274,15 +276,16 @@ describeDb('place reliability (real database)', () => {
         const rel = await tx.query<{ place_id: string; stale: boolean; suspended: boolean; successes: number }>(
           `SELECT place_id::text, stale, suspended_at IS NOT NULL AS suspended, successes FROM place_reliability
            WHERE place_id = ANY($1::bigint[]) ORDER BY place_id`,
-          [[orphan, simulated, real, curated]],
+          [[orphan, simulated, real, curated, dangling]],
         );
         const by = Object.fromEntries(rel.rows.map((r) => [r.place_id, r]));
         expect(by[orphan]).toMatchObject({ stale: true, suspended: true, successes: 1 });
         expect(by[simulated]).toMatchObject({ stale: true, suspended: false });
         expect(by[real]).toMatchObject({ stale: true }); // one of its two reports went
+        expect(by[dangling]).toMatchObject({ stale: true });
         expect(by[curated]).toMatchObject({ stale: false }); // untouched
         await tx.query(sql); // twice is the same
-        expect((await tx.query('SELECT 1 FROM place_reports WHERE place_id = ANY($1::bigint[])', [[orphan, simulated, real, curated]])).rowCount).toBe(2);
+        expect((await tx.query('SELECT 1 FROM place_reports WHERE place_id = ANY($1::bigint[])', [[orphan, simulated, real, curated, dangling]])).rowCount).toBe(2);
       } finally {
         await tx.query('ROLLBACK');
         tx.release();
