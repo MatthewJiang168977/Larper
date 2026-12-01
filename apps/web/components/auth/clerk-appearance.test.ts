@@ -43,8 +43,15 @@ describe("CLERK_APPEARANCE", () => {
   it("uses the OS button treatment and leaves motion off", () => {
     const b = CLERK_APPEARANCE.elements.formButtonPrimary;
     expect(CLERK_APPEARANCE.variables.borderRadius).toBe("var(--larper-os-radius-tag)");
+    // The primary button (DESIGN.md): pool, black text, 2px border, the deeper offset shadow, Jersey.
     expect(b.border).toBe("1px solid var(--larper-os-ink)");
-    expect(b.boxShadow).toBe("var(--larper-os-shadow-raised)");
+    expect(b.borderWidth).toBe("2px");
+    expect(b.boxShadow).toBe("var(--larper-os-shadow-primary)");
+    expect(b.backgroundColor).toBe("var(--larper-os-pool)");
+    expect(b.color).toBe("var(--larper-os-ink)");
+    expect(b.fontFamily).toMatch(/^var\(--larper-os-font-pixel\)/);
+    expect(CLERK_APPEARANCE.elements.socialButtonsBlockButton.boxShadow).toBe("var(--larper-os-shadow-raised)");
+    expect(CLERK_APPEARANCE.elements.formFieldLabel.textTransform).toBe("lowercase");
     expect(b.backgroundImage).toBe("none");
     expect(CLERK_APPEARANCE.theme).toBe("simple");
     expect(b.transition).toBe("none");

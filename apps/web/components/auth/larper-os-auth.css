@@ -36,15 +36,28 @@
   object-fit: cover;
   opacity: 0;
   transition: opacity 200ms ease-out;
+  /* A slow drift across the city: zoomed 8% so the 3% pan never shows an edge (3% x 1.08 is
+     under the 4% spare on each side). Transform only, on its own layer: no layout, no repaint.
+     A hidden tab draws no frames, so it costs nothing there. */
+  display: block;
+  transform: scale(1.08);
+  animation: larper-auth-drift 90s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes larper-auth-drift {
+  from { transform: scale(1.08) translate(-3%, -2%); }
+  to { transform: scale(1.08) translate(3%, 2%); }
 }
 
 .larper-auth-wallpaper-still[data-shown] { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .larper-auth-wallpaper-still { transition: none; }
+  .larper-auth-wallpaper-still { transition: none; animation: none; }
 }
 
-/* The signed-in menu bar (quest-screen.css): the wordmark, then the controls. */
+/* The map screen's menu bar (quest-screen.css): the wordmark, then the menu items, each word with
+   the same 8px either side and no flex gap, so larper, journal and account sit evenly. */
 .larper-auth-menu {
   display: flex;
   flex-wrap: wrap;
@@ -58,25 +71,24 @@
   border-bottom: 1px solid var(--larper-os-ink);
 }
 
-.larper-auth-menu > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.larper-auth-brand { font: 400 28px/1 var(--larper-os-font-pixel), system-ui, sans-serif; }
+.larper-auth-menu nav { display: flex; flex-wrap: wrap; align-items: center; }
 
+.larper-auth-brand,
 .larper-auth-menu-link {
   display: grid;
   min-width: var(--larper-os-tap-min);
   min-height: var(--larper-os-tap-min);
   place-items: center;
-  padding-inline: 8px;
-  font: 400 24px/1 var(--larper-os-font-pixel), system-ui, sans-serif;
+  color: var(--larper-os-ink);
+  text-decoration: none;
 }
 
-.larper-auth-menu-link:hover { background: var(--larper-os-butter); }
-.larper-auth-menu-link[aria-current="page"] { background: var(--larper-os-ink); color: var(--larper-os-window); }
+.larper-auth-brand { padding-inline-end: 8px; font: 400 28px/1 var(--larper-os-font-pixel), system-ui, sans-serif; }
+.larper-auth-menu-link { padding-inline: 8px; font: 400 24px/1 var(--larper-os-font-pixel), system-ui, sans-serif; }
+.larper-auth-menu-link[aria-current="page"] { background: var(--larper-os-butter); }
 
-.larper-auth-clock {
-  white-space: nowrap;
-  font-size: 15px;
-  font-weight: 600;
+@media (hover: hover) {
+  .larper-auth-menu-link:hover { background: var(--larper-os-butter); }
 }
 
 .larper-auth-stage {
@@ -145,6 +157,18 @@
 .larper-os-auth :is(.cl-card, .cl-footer)::after {
   content: none;
 }
+
+/* Clerk sets its own type on the text inside a button: the button's Jersey wins (clerk-appearance.ts). */
+.larper-os-auth :is(.cl-socialButtonsBlockButton, .cl-formButtonPrimary, .cl-formButtonReset, .cl-profileSectionPrimaryButton, .cl-alternativeMethodsBlockButton) :is(span, p) {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.larper-os-auth .cl-dividerText { font-size: 16px; color: var(--larper-os-ink); }
+/* "already have an account?" and its 44px-tall link on one centred line, not off the baseline.
+   No display here: sign-in hides this row through its appearance (demo-account.ts). */
+.larper-os-auth .cl-footerAction { flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; }
+/* Clerk's ▸ after "continue": OS buttons carry no arrow. */
+.larper-os-auth .cl-buttonArrowIcon { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .larper-os-auth .cl-rootBox * {
