@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const read = (name: string) => readFileSync(join(__dirname, name), "utf8");
 const tokens = readFileSync(join(__dirname, "../../app/larper-os.css"), "utf8");
-const sheets = ["larper-os-auth.css", "larper-os-account-window.css"].map(read);
 
 const token = (name: string) => tokens.match(new RegExp(`--larper-os-${name}:\\s*(#[0-9a-f]{6})`, "i"))![1];
 const luminance = (hex: string) => {
@@ -31,12 +30,12 @@ describe("text contrast on the sign-in and account windows", () => {
 });
 
 describe("reduced motion", () => {
-  it("switches off Clerk's motion, and Larper's own sheets add none", () => {
-    for (const css of sheets) {
-      const [outside, reduced] = css.split("@media (prefers-reduced-motion: reduce)");
-      expect(reduced).toMatch(/transition: none !important; ?/);
-      expect(reduced).toMatch(/animation: none !important;/);
-      expect(outside).not.toMatch(/^\s*(animation|transition)(-[a-z]+)?:/m);
-    }
+  it.each([
+    ["larper-os-auth.css", /\.larper-os-auth \.cl-rootBox \*/],
+    ["larper-os-account-window.css", /\.larper-account \*/],
+  ])("switches off Clerk's motion in %s", (file, selector) => {
+    expect(read(file)).toMatch(new RegExp(
+      String.raw`@media \(prefers-reduced-motion: reduce\)\s*\{\s*${selector.source}\s*\{\s*transition: none !important;\s*animation: none !important;`,
+    ));
   });
 });

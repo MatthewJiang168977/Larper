@@ -131,6 +131,18 @@ export async function demoTicket(): Promise<string> {
   return ticket;
 }
 
+/** POST /quests/:id/worth-it. The same refusals as was-open. */
+export async function postWorthIt(
+  api: <T>(path: string, init?: RequestInit) => Promise<T>,
+  questId: string,
+  answer: WorthItAnswer,
+): Promise<{ worthIt: WorthItAnswer }> {
+  return api<{ worthIt: WorthItAnswer }>(`/quests/${questId}/worth-it`, {
+    method: "POST",
+    body: JSON.stringify({ answer }),
+  });
+}
+
 /** POST /quests/:id/was-open. 404/405: an API without it. 409: a simulated (demo) check-in. */
 export async function postWasOpen(
   api: <T>(path: string, init?: RequestInit) => Promise<T>,
@@ -156,7 +168,7 @@ export interface HoursSpan {
   to: string;
   nextDay: boolean;
 }
-export type HoursSource = "osm" | "website" | "nyc_open_data" | "alltheplaces" | "manual";
+export type HoursSource = "osm" | "website" | "nyc_open_data" | "alltheplaces" | "manual" | "hand-verified";
 export type PlaceHours =
   /** No hours on file. Never shown as "closed". */
   | { status: "unverified" }
@@ -184,6 +196,8 @@ export interface OpenConfirmations {
 }
 /** One person's answer to "was it open?" after a check-in. */
 export type WasOpenAnswer = "yes" | "no" | "didnt_check";
+/** After a check-in: was it worth the walk? */
+export type WorthItAnswer = "yes" | "meh" | "no";
 
 export interface PlaceView {
   id: string;
@@ -198,6 +212,8 @@ export interface PlaceView {
   phone: string | null;
   hours?: PlaceHours;
   openConfirmations?: OpenConfirmations | null;
+  /** A curator's one-line note, with when it was written. Older APIs omit it. */
+  insiderNote?: { text: string; source: "hand-verified"; notedAt: string } | null;
 }
 
 export interface Reasons {
@@ -220,6 +236,8 @@ export interface QuestView {
   place: PlaceView;
   /** This user's answer to "was it open?" for this quest; null or missing: not answered. */
   wasOpen?: WasOpenAnswer | null;
+  /** The answer to "worth it?"; null: not answered; missing: an API without the question. */
+  worthIt?: WorthItAnswer | null;
 }
 
 export interface DeckItem {

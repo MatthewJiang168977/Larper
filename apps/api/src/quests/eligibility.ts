@@ -6,14 +6,13 @@
 //   b) Not in a blocked category (medical, adult, worship, schools, government, residential,
 //      day care, funeral, courts and jails, gambling).
 //   c) Not a duplicate of a better-confidence place with the same name within 50 m.
-//   d) In the evening, New York time, only a place whose regular schedule says it is open right
-//      now is offered (behind a flag). Unknown hours and closed places are not.
+//   d) Not a place whose hand-verified hours say it will be closed when the walk there ends
+//      (behind a flag). Unverified and unknown hours are still offered.
 //
 // The gate never revokes a quest the user already has: it decides what gets offered next.
 
+import { stateAt, type Schedule } from '../hours/schedule';
 import { haversineM } from './geo';
-
-const DAY_TIME_ZONE = 'America/New_York'; // the same zone quests.service ends "today" in
 
 // --- a) confidence ----------------------------------------------------------------
 
@@ -263,53 +262,32 @@ export function applyStaticGate<T extends GateItem>(items: readonly T[], minConf
   ));
 }
 
-// --- d) unknown hours in the evening ----------------------------------------------
-
-// New York local time: from 18:00 (inclusive) to 06:00 (exclusive).
-export const EVENING_START_HOUR = 18;
-export const EVENING_END_HOUR = 6;
-
-const hourFormat = new Intl.DateTimeFormat('en-US', { timeZone: DAY_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' });
-
-/** The hour (0-23) it is in New York at this instant, DST included. */
-export function nycHour(now: Date): number {
-  const h = hourFormat.formatToParts(now).find((p) => p.type === 'hour')?.value;
-  return Number(h) % 24; // 'h23' never says 24; the modulo is a guard for engines that do
-}
-
-export function isEveningInNyc(now: Date): boolean {
-  const h = nycHour(now);
-  return h >= EVENING_START_HOUR || h < EVENING_END_HOUR;
-}
+// --- d) closed on arrival ---------------------------------------------------------
 
 export interface GateConfig {
   minConfidence: number;
-  // QUEST_GATE_EVENING_UNKNOWN_HOURS=on: in the evening nothing with unknown hours is offered.
-  eveningUnknownHours: boolean;
+  // QUEST_GATE_CLOSED_ON_ARRIVAL=on: nothing is offered that will be closed when you get there.
+  closedOnArrival: boolean;
 }
 
-// "on" or "off", parsed here and nowhere else. Off by default: few places have hours on file
-// (place_hours_facts, migration 0018), so turning it on holds back most new quests after 6pm.
-// The name says "unknown hours"; the rule is stricter than that, an unknown or closed place is
-// held back and only one known to be open at that moment passes. A typo throws.
-export function eveningGateFromEnv(raw = process.env.QUEST_GATE_EVENING_UNKNOWN_HOURS): boolean {
+// "on" or "off", parsed here and nowhere else. Off by default. A typo throws.
+export function arrivalGateFromEnv(raw = process.env.QUEST_GATE_CLOSED_ON_ARRIVAL): boolean {
   const v = (raw ?? '').trim().toLowerCase();
   if (v === '' || v === 'off') return false;
   if (v === 'on') return true;
-  throw new Error(`QUEST_GATE_EVENING_UNKNOWN_HOURS must be "on" or "off", got ${JSON.stringify(raw)}`);
+  throw new Error(`QUEST_GATE_CLOSED_ON_ARRIVAL must be "on" or "off", got ${JSON.stringify(raw)}`);
 }
 
 export const gateConfigFromEnv = (): GateConfig => ({
   minConfidence: minConfidenceFromEnv(),
-  eveningUnknownHours: eveningGateFromEnv(),
+  closedOnArrival: arrivalGateFromEnv(),
 });
 
 /**
- * Whether the evening rule lets a place be offered at this instant. `openNow` is whether the
- * place's regular schedule says it is open at `now` (hours/schedule.ts stateAt); the caller
- * only has to look that up when the rule is active (enabled and in the evening window).
- * Outside the window, or disabled, hours never filter anything.
+ * Whether the place may be offered to someone who would get there `walkMinutes` from `now`.
+ * `schedule` is its hand-verified regular schedule, if it has a current one. Only a schedule
+ * that says "closed" holds a place back: no hours, or hours that cannot say, never do.
  */
-export function passesHoursRule(openNow: boolean, now: Date, enabled: boolean): boolean {
-  return !enabled || openNow || !isEveningInNyc(now);
+export function openOnArrival(schedule: Schedule | null | undefined, now: Date, walkMinutes: number): boolean {
+  return stateAt(schedule ?? null, new Date(now.getTime() + walkMinutes * 60_000)) !== 'closed';
 }

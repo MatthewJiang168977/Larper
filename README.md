@@ -233,11 +233,16 @@ flowchart LR
      `QUEST_MIN_CONFIDENCE` (default 0.7), in a blocked category (medical, adult, worship, schools,
      government, residential, day care, funeral homes, courts and jails, casinos and other gambling venues)
      and duplicates (same name within 50 m), before anything is scored.
-     `QUEST_GATE_EVENING_UNKNOWN_HOURS=on` also offers, from 6pm to 6am New York time, only places whose
-     regular schedule (`place_hours_facts`, migration 0018) says they are open right then: unknown or closed
-     places are held back (off by default: few places have hours on file yet); it is applied after the cache.
-     On the cluster both are Helm values: `api.questGate.minConfidence` and `api.questGate.eveningUnknownHours`.
+     `QUEST_GATE_CLOSED_ON_ARRIVAL=on` also leaves out places whose hand-verified hours (under 90 days
+     old) say they will be closed at now plus the estimated walk; places without verified hours are still
+     offered (off by default; applied after the cache).
+     On the cluster both are Helm values: `api.questGate.minConfidence` and `api.questGate.closedOnArrival`.
    - Candidates are scored in TypeScript, and the top 200 are cached for 10 min.
+   - The curator's "closed" and "bad fit" (`place_facts`, migration 0023) are applied after the cache.
+     Curators are named in `ADMIN_USER_IDS` (Helm `api.adminUserIds`) and use `/admin/places`.
+   - What people report (wasn't open, skipped as closed, check-ins) feeds `reliability-worker`, which keeps
+     `place_reliability` (migration 0024): doubtful places drop down, suspended ones are not offered until
+     hand-verified ([design](docs/plans/quality-engine.md)).
 6. **Re-rank.** Places finished recently are dropped, for a window that depends on how the
    quest ended (`REOFFER_AFTER_DAYS` in `quests/transitions.ts`):
    - 30 days for a completed quest, a plain Skip, or "Not my thing"

@@ -11,36 +11,35 @@ import {
 } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { CacheService } from '../cache/cache.service';
+import { loadInsiderNotes, loadRejected, type InsiderNote } from '../curation/place-facts';
 import { PG } from '../db/db.module';
-import { enqueueQuestEvent } from '../events/outbox';
-import { QuestAction as EventAction, SkipReason as EventSkipReason } from '../gen/larper/events/v1/events_pb';
+import { enqueuePlaceReport, enqueueQuestEvent } from '../events/outbox';
+import { PlaceReportKind, QuestAction as EventAction, SkipReason as EventSkipReason } from '../gen/larper/events/v1/events_pb';
+import { watchExcludedPlaces } from '../metrics/metrics';
 import { TagsService } from '../profile/tags.service';
 import { AreasService } from './areas.service';
 import { attemptParams, CheckInAttempt, checkInLogLine, judgeCheckIn, RECORD_ATTEMPT_SQL, rejection } from './checkin';
-import { loadPlaceHours, requireObserver, loadRegularSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
-import { type Schedule, stateAt } from '../hours/schedule';
+import { loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
 import {
-  applyStaticGate,
   BLOCKED_CATEGORIES,
   CATEGORY_EXCEPTION_IDS,
   GateConfig,
   gateConfigFromEnv,
-  isEveningInNyc,
-  passesHoursRule,
+  openOnArrival,
 } from './eligibility';
 import { cellOf, cellsCovering, haversineM } from './geo';
-import { AreaStats, Candidate, mmr, Reasons, score, Scored, weightsFromEnv } from './scoring';
+import { estimateWalk } from './walk';
+import { applyReliability, loadReliability } from './reliability';
+import { DECK_SIZE, MAX_CANDIDATES, rankCandidates } from './ranker';
+import { AreaStats, Candidate, mmr, Reasons, Scored, weightsFromEnv } from './scoring';
 import { QuestAction, QuestStatus, REOFFER_AFTER_DAYS, SkipReason, TRANSITIONS } from './transitions';
 
-const DECK_SIZE = 10;
-const CACHED_TOP_N = 200; // enough headroom to survive exclusions + MMR
-const MAX_CANDIDATES = 3000;
 const SAVED_PLACES_LIMIT = 100;
 const DECK_TTL_S = 600;
 const AREA_TTL_S = 3600;
 const OFFER_STALE_AFTER = '20 hours';
 const OFFER_STALE_METERS = 5000;
-const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday); the evening rule's clock too (eligibility.ts)
+const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
 const DECK_CACHE_VERSION = 'v6'; // Category exceptions and the liquor-store/shooting-range exclusions.
@@ -98,6 +97,8 @@ export interface PlaceView {
   // How many different people said it was open when they checked in (last 180 days), and the
   // newest one's day and part of day in New York. No dates, no times, no people.
   openConfirmations: OpenConfirmations | null;
+  // The curator's one-line note (place_facts), shown first under "Why this place".
+  insiderNote: InsiderNote | null;
 }
 
 export interface SavedPlaceView {
@@ -114,6 +115,17 @@ export type WasOpenAnswer = (typeof WAS_OPEN_ANSWERS)[number];
 export const isWasOpenAnswer = (x: unknown): x is WasOpenAnswer =>
   typeof x === 'string' && (WAS_OPEN_ANSWERS as readonly string[]).includes(x);
 
+export const WORTH_IT_ANSWERS = ['yes', 'meh', 'no'] as const;
+export type WorthItAnswer = (typeof WORTH_IT_ANSWERS)[number];
+export const isWorthItAnswer = (x: unknown): x is WorthItAnswer =>
+  typeof x === 'string' && (WORTH_IT_ANSWERS as readonly string[]).includes(x);
+
+const WORTH_IT_ACTION: Record<WorthItAnswer, EventAction> = {
+  yes: EventAction.WORTH_IT_YES,
+  meh: EventAction.WORTH_IT_MEH,
+  no: EventAction.WORTH_IT_NO,
+};
+
 export interface QuestView {
   id: string;
   status: QuestStatus;
@@ -123,6 +135,8 @@ export interface QuestView {
   place: PlaceView;
   // This user's answer to "was it open?" for this quest (null: not asked, or not yet answered).
   wasOpen: WasOpenAnswer | null;
+  // This user's answer to "worth it?" (null: not answered).
+  worthIt: WorthItAnswer | null;
 }
 
 export interface DeckItem {
@@ -173,18 +187,25 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       : { value: await rank(), hit: false };
 
     // The cached deck already holds only places that pass the gate's static rules (rank).
-    // The evening rule depends on the clock, so it is applied here, like the exclusions:
-    // an empty deck is the usual empty state, and a quest the user already has stays.
-    // Its hours are looked up only when the rule is active (flag on, New York evening), in
-    // one query for the candidates that survive the exclusions.
+    // The arrival rule depends on the clock and on where the user is, so it is applied here,
+    // like the exclusions: an empty deck is the usual empty state, and a quest the user
+    // already has stays. Its hours are looked up only when the flag is on, in one query.
     const excluded = await this.recentlyDone(userId);
-    const candidates = ranked.filter((p) => !excluded.has(p.id));
-    const eveningRule = this.gate.eveningUnknownHours && isEveningInNyc(now);
-    const schedules = eveningRule ? await loadRegularSchedules(this.pg, candidates.map((p) => p.id)) : null;
-    const deck = mmr(
-      candidates.filter((p) => passesHoursRule(openAt(schedules, p.id, now), now, this.gate.eveningUnknownHours)),
-      DECK_SIZE,
-    );
+    const unseen = ranked.filter((p) => !excluded.has(p.id));
+    // The curator's "closed" and "bad fit", applied after the cache like the exclusions, so a
+    // tap takes effect on the next request.
+    const rejected = await loadRejected(this.pg, unseen.map((p) => p.id));
+    // Then what people reported (place_reliability): suspended places go, doubtful ones drop
+    // down. Also after the cache, so a report takes effect on the next request.
+    const kept = unseen.filter((p) => !rejected.has(p.id));
+    const candidates = applyReliability(kept, await loadReliability(this.pg, kept.map((p) => p.id)), now);
+    const schedules = this.gate.closedOnArrival
+      ? await loadVerifiedSchedules(this.pg, candidates.map((p) => p.id), now)
+      : null;
+    const reachable = schedules
+      ? candidates.filter((p) => openOnArrival(schedules.get(p.id), now, estimateWalk({ lat, lng }, p).minutes))
+      : candidates;
+    const deck = mmr(reachable, DECK_SIZE);
 
     // One quest a day: once checked in, today's page stays on that quest, with no leads,
     // until the day turns over. Not for the demo account: visitors share it, and the
@@ -197,8 +218,13 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
 
     // Hours and confirmations for the places in this response (the quest and the leads, at
     // most ten), in one query. The deck cache never holds them: they change with the clock.
-    const hours = await loadPlaceHours(this.pg, [...(quest ? [quest.place.id] : []), ...leads.map((p) => p.id)], now);
-    const withHours = (p: PlaceView): PlaceView => ({ ...p, ...(hours.get(p.id) ?? NO_HOURS) });
+    const shown = [...(quest ? [quest.place.id] : []), ...leads.map((p) => p.id)];
+    const [hours, notes] = await Promise.all([loadPlaceHours(this.pg, shown, now), loadInsiderNotes(this.pg, shown)]);
+    const withHours = (p: PlaceView): PlaceView => ({
+      ...p,
+      ...(hours.get(p.id) ?? NO_HOURS),
+      insiderNote: notes.get(p.id) ?? null,
+    });
 
     return {
       quest: quest ? { ...quest, place: withHours(quest.place) } : quest,
@@ -257,6 +283,11 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
         );
       }
       await enqueueQuestEvent(tx, { userId, questId, placeId: rows[0].placeId, action: EVENT_ACTION[action] });
+      // A real check-in says the place was there. Not the shared demo account's, nor a
+      // simulated one: nobody went.
+      if (action === 'complete' && !demo && !checkIn?.simulated) {
+        await enqueuePlaceReport(tx, { userId, questId, placeId: rows[0].placeId, kind: PlaceReportKind.CHECKED_IN });
+      }
       await tx.query('COMMIT');
       // A simulated demo check-in keeps the geofence's own outcome on record.
       if (checkIn && !checkIn.simulated) checkIn.outcome = 'accepted';
@@ -306,6 +337,12 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // from before and anything a path missed.
   private pruneTimer?: NodeJS.Timeout;
   onModuleInit() {
+    watchExcludedPlaces(async () => {
+      const { rows } = await this.pg.query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM place_reliability WHERE suspended_at IS NOT NULL',
+      );
+      return rows[0].n;
+    });
     const prune = () =>
       Promise.resolve()
         .then(() => this.pg.query<{ n: string }>('SELECT prune_checkin_attempts() AS n'))
@@ -336,7 +373,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // After "Not today": the one reason the user gives, if any. "Not my thing" is a real
   // skip (a SKIPPED event, which taste-worker turns into the usual penalty); the other
   // reasons are only recorded. Either way the event carries the reason.
-  async giveReason(userId: string, questId: string, reason: SkipReason) {
+  async giveReason(userId: string, questId: string, reason: SkipReason, demo = false) {
     const tx = await this.pg.connect();
     try {
       await tx.query('BEGIN');
@@ -367,6 +404,9 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
         action: eventActionForReason(reason),
         skipReason: EVENT_SKIP_REASON[reason],
       });
+      if (reason === 'closed' && !demo) {
+        await enqueuePlaceReport(tx, { userId, questId, placeId: rows[0].placeId, kind: PlaceReportKind.SKIPPED_CLOSED });
+      }
       await tx.query('COMMIT');
       return { id: questId, status: 'skipped' as const, reason };
     } catch (err) {
@@ -380,8 +420,8 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // After a check-in: "was it open?". Stored as a hours fact (source 'check-in', migration 0018),
   // one per quest, and the FIRST answer stands: a repeat call changes nothing and returns it.
   // The place, the user and the time come from the quest row, never from the request. Nobody
-  // went on a simulated demo check-in, so it has nothing to say. A "no" is only recorded:
-  // nothing reacts to it yet (no event, no taste, no effect on the schedule).
+  // went on a simulated demo check-in, so it has nothing to say. A first yes or no is also a
+  // PlaceReport for the place's reliability score; it moves no taste and no schedule.
   async wasOpen(userId: string, questId: string, answer: WasOpenAnswer): Promise<{ wasOpen: WasOpenAnswer }> {
     requireObserver(userId); // an observation always has a user (also a CHECK in migration 0019)
     const tx = await this.pg.connect();
@@ -399,12 +439,16 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       if (q.status !== 'completed') throw new ConflictException('only a quest you checked in at can be asked about');
       if (q.simulated) throw new ConflictException('a simulated check-in has no answer: nobody went');
 
-      await tx.query(
+      const inserted = await tx.query(
         `INSERT INTO place_hours_facts (place_id, kind, source, fetched_at, confidence, was_open, quest_id, user_id)
          VALUES ($1, 'observation', 'check-in', $2, $3::real, $4::boolean, $5, $6)
          ON CONFLICT (quest_id) WHERE quest_id IS NOT NULL DO NOTHING`,
         [q.placeId, q.at, answer === 'didnt_check' ? 0 : 0.9, answer === 'didnt_check' ? null : answer === 'yes', questId, userId],
       );
+      if (inserted.rowCount && answer !== 'didnt_check') {
+        const kind = answer === 'yes' ? PlaceReportKind.CONFIRMED_OPEN : PlaceReportKind.WASNT_OPEN;
+        await enqueuePlaceReport(tx, { userId, questId, placeId: q.placeId, kind, at: q.at });
+      }
       const stored = await tx.query<{ wasOpen: boolean | null }>(
         'SELECT was_open AS "wasOpen" FROM place_hours_facts WHERE quest_id = $1 AND user_id = $2',
         [questId, userId],
@@ -412,6 +456,44 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       await tx.query('COMMIT');
       const w = stored.rows[0]?.wasOpen;
       return { wasOpen: w === true ? 'yes' : w === false ? 'no' : 'didnt_check' };
+    } catch (err) {
+      await tx.query('ROLLBACK');
+      throw err;
+    } finally {
+      tx.release();
+    }
+  }
+
+  // After a check-in: "worth it?". Stored on the quest, and the FIRST answer stands, as with
+  // "was it open?". It also goes to the taste worker, as a stronger signal than accepting or
+  // skipping. updated_at stays: it drives re-offering and "done today".
+  async worthIt(userId: string, questId: string, answer: WorthItAnswer): Promise<{ worthIt: WorthItAnswer }> {
+    const tx = await this.pg.connect();
+    try {
+      await tx.query('BEGIN');
+      await this.lockUserQuest(tx, userId, questId);
+      const { rows } = await tx.query<{ status: QuestStatus; placeId: string; simulated: boolean }>(
+        `SELECT status, place_id::text AS "placeId", coalesce((reasons->>'simulated')::boolean, false) AS simulated
+         FROM quests WHERE id = $1 AND user_id = $2`,
+        [questId, userId],
+      );
+      if (!rows.length) throw new NotFoundException('no such quest');
+      if (rows[0].status !== 'completed') throw new ConflictException('only a quest you checked in at can be asked about');
+      if (rows[0].simulated) throw new ConflictException('a simulated check-in has no answer: nobody went');
+
+      const set = await tx.query(
+        `UPDATE quests SET worth_it = $3, worth_it_at = now() WHERE id = $1 AND user_id = $2 AND worth_it IS NULL`,
+        [questId, userId, answer],
+      );
+      if (set.rowCount) {
+        await enqueueQuestEvent(tx, { userId, questId, placeId: rows[0].placeId, action: WORTH_IT_ACTION[answer] });
+      }
+      const stored = await tx.query<{ worthIt: WorthItAnswer }>(
+        'SELECT worth_it AS "worthIt" FROM quests WHERE id = $1 AND user_id = $2',
+        [questId, userId],
+      );
+      await tx.query('COMMIT');
+      return { worthIt: stored.rows[0].worthIt };
     } catch (err) {
       await tx.query('ROLLBACK');
       throw err;
@@ -496,25 +578,12 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       this.areaStats(cell, lat, lng, radiusM, cacheAreaStats),
       this.candidates(userId, lat, lng, radiusM),
     ]);
-    // The trust gate, before scoring, so the cached deck is already clean (the query
-    // filtered confidence and categories too, so its LIMIT isn't spent on them; this is
-    // the rules' source of truth, and the dedupe only happens here).
-    const candidates: Candidate[] = applyStaticGate(rows, this.gate.minConfidence).map((row) => {
-      const c: Candidate & { categories?: string[]; overtureId?: string } = { ...row };
-      delete c.categories;
-      delete c.overtureId;
-      return c;
-    });
     const weightOf = (tag: string) => {
       const slot = this.tags.slotOf(tag);
       return userVec && slot !== undefined ? userVec[slot] : 0;
     };
-    // A great match at the edge of the radius keeps ~37% of its score: worth the walk.
-    const ctx = { bestTaste: Math.max(0, ...candidates.map((c) => c.taste)), d0: radiusM };
-    return candidates
-      .map((c) => score(c, area, weightOf, ctx, this.weights))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, CACHED_TOP_N);
+    // The pure part (gate, score, order) is shared with the offline eval (ranker.ts).
+    return rankCandidates(rows, area, weightOf, { radiusM, minConfidence: this.gate.minConfidence, weights: this.weights });
   }
 
   // Shared by every user in the cell, so cached separately from the per-user deck.
@@ -684,7 +753,7 @@ const QUEST_SELECT = `
   SELECT q.id::text, q.status, q.score::float8 AS score, q.reasons, q.created_at AS "createdAt",
          p.id::text AS "placeId", p.name, ST_Y(p.geom::geometry) AS lat, ST_X(p.geom::geometry) AS lng,
          p.categories[array_length(p.categories, 1)] AS category, p.tags,
-         p.website, p.instagram, p.phone,
+         p.website, p.instagram, p.phone, q.worth_it AS "worthIt",
          (SELECT CASE WHEN h.was_open IS TRUE THEN 'yes' WHEN h.was_open IS FALSE THEN 'no' ELSE 'didnt_check' END
           FROM place_hours_facts h WHERE h.quest_id = q.id) AS "wasOpen"
   FROM quests q JOIN places p ON p.id = q.place_id`;
@@ -705,6 +774,7 @@ interface QuestRow {
   instagram: string | null;
   phone: string | null;
   wasOpen: WasOpenAnswer | null;
+  worthIt: WorthItAnswer | null;
 }
 
 function toQuestView(r: QuestRow, lat: number, lng: number): QuestView {
@@ -716,12 +786,13 @@ function toQuestView(r: QuestRow, lat: number, lng: number): QuestView {
     createdAt: r.createdAt.toISOString(),
     place: toPlaceView({ ...r, id: r.placeId }, lat, lng),
     wasOpen: r.wasOpen,
+    worthIt: r.worthIt,
   };
 }
 
 // Distances in the cached deck are from the cell center; report them from the user.
 function toPlaceView(
-  p: Omit<PlaceView, 'distanceM' | 'hours' | 'openConfirmations'>,
+  p: Omit<PlaceView, 'distanceM' | 'hours' | 'openConfirmations' | 'insiderNote'>,
   lat: number,
   lng: number,
 ): PlaceView {
@@ -737,12 +808,6 @@ function toPlaceView(
     instagram: p.instagram,
     phone: p.phone,
     ...NO_HOURS, // today() fills the real ones in, for the places it returns
+    insiderNote: null,
   };
-}
-
-// Whether the place's regular schedule says it is open at this instant. No schedule, an invalid
-// one, or one that cannot say (unknown) is NOT open: the evening rule only offers what is known
-// to be open. A check-in's "it was open" answer is not a schedule and never counts here.
-function openAt(schedules: Map<string, Schedule> | null, placeId: string, now: Date): boolean {
-  return stateAt(schedules?.get(placeId) ?? null, now) === 'open';
 }
