@@ -1,0 +1,7 @@
+[
+  {"from":{"lat":40.7308,"lng":-73.9973},"to":{"lat":40.7359,"lng":-73.9906},"distanceM":989,"minutes":12},
+  {"from":{"lat":40.7265,"lng":-73.9815},"to":{"lat":40.7286,"lng":-73.9876},"distanceM":608,"minutes":8},
+  {"from":{"lat":40.758,"lng":-73.9855},"to":{"lat":40.758,"lng":-73.9855},"distanceM":0,"minutes":1},
+  {"from":{"lat":40.6782,"lng":-73.9442},"to":{"lat":40.685,"lng":-73.95},"distanceM":1171,"minutes":15},
+  {"from":{"lat":40.73,"lng":-73.99},"to":{"lat":40.72,"lng":-73.957},"distanceM":3893,"minutes":49}
+]

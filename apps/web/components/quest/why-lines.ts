@@ -10,7 +10,7 @@ export const humanize = (s: string) => s.replaceAll("_", " ").replaceAll("-", " 
 /** A tag shared by more places than this nearby isn't evidence of anything rare. */
 export const RARE_MAX_NEARBY = 5;
 
-/** At most this many tags after "You marked". */
+/** At most this many tags after "You've leaned toward". */
 const LIKED_MAX = 3;
 
 // Overture categories (the most specific one, as the API sends it) that aren't
@@ -66,11 +66,26 @@ const SEQUEL = /\s(?:II|III|IV|V|VI|VII|VIII|IX|X|(?:#|No\.?\s?)[2-9]\d*)$/;
 const words = (s: string) => humanize(s).toLowerCase().split(/\s+/).filter(Boolean);
 const within = (inner: string[], outer: string[]) => inner.every((w) => outer.includes(w));
 
+// The curator's note, with its date: someone who went there wrote it, so it comes first.
+function noteLine(note: PlaceView["insiderNote"]): string | null {
+  if (!note || typeof note.text !== "string" || !note.text.trim()) return null;
+  const at = new Date(note.notedAt);
+  const date = Number.isNaN(at.getTime())
+    ? ""
+    : `, ${at.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}`;
+  return `Insider note: ${note.text.trim()} (checked by Larper${date})`;
+}
+
 /**
  * The lines under "Why this place", strongest first; empty when nothing holds up.
  */
-export function whyLines(place: Pick<PlaceView, "name" | "category">, reasons: Reasons): string[] {
+export function whyLines(
+  place: Pick<PlaceView, "name" | "category" | "insiderNote">,
+  reasons: Reasons,
+): string[] {
   const lines: string[] = [];
+  const note = noteLine(place.insiderNote);
+  if (note) lines.push(note);
   const category = words(place.category);
 
   // Drop tags the category already says (ramen at a ramen restaurant), and tags
@@ -82,13 +97,19 @@ export function whyLines(place: Pick<PlaceView, "name" | "category">, reasons: R
     kept.push(w);
     if (kept.length === LIKED_MAX) break;
   }
-  if (kept.length > 0) lines.push(`You marked ${kept.map((k) => k.join(" ")).join(" + ")}.`);
+  // "Leaned toward", not "marked": liked is every tag with a positive learned weight, and that
+  // includes tags an onboarding card's bundle carried along, which the person never picked.
+  if (kept.length > 0) lines.push(`You've leaned toward ${kept.map((k) => k.join(" ")).join(" + ")}.`);
 
   const rarest = reasons.rarest;
-  if (rarest && rarest.nearby <= RARE_MAX_NEARBY) {
+  // nearby 0 is "unknown" (the tag isn't in the area stats): say nothing rather than "the only".
+  // A count of 1 stored before the API sent 0 for unknown can't be told apart, and reads as 1.
+  if (rarest && rarest.nearby >= 1 && rarest.nearby <= RARE_MAX_NEARBY) {
     const tag = humanize(rarest.tag);
     lines.push(
-      rarest.nearby <= 1 ? `The only ${tag} spot around here.` : `1 of ${rarest.nearby} ${tag} spots around here.`,
+      rarest.nearby === 1
+        ? `The only ${tag} spot on Larper's map nearby.`
+        : `1 of ${rarest.nearby} ${tag} spots on Larper's map nearby.`,
     );
   }
 

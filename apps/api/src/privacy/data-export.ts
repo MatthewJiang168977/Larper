@@ -30,6 +30,18 @@ export interface DataExport {
   hoursAnswers: HoursAnswerEntry[];
   savedPlaces: SavedPlaceEntry[];
   weeklyEmail?: { optedInAt: string | null; lastAttemptDay: string | null };
+  /** Facts recorded from the curation page (admins only; absent otherwise). */
+  curation?: CurationEntry[];
+  /** What you reported about places, as the reliability score uses it. Absent if nothing. */
+  placeReports?: { kind: string; reportedAt: string; place: PlaceRef }[];
+}
+
+export interface CurationEntry {
+  kind: string;
+  note: string | null;
+  hours: string | null;
+  recordedAt: string;
+  place: PlaceRef;
 }
 
 interface PlaceRef {
@@ -54,6 +66,9 @@ export interface JournalEntry {
   /** Where you were when it was offered. Null once the offer is resolved (it is dropped then). */
   offeredFrom: { lat: number; lng: number } | null;
   place: PlaceRef;
+  /** Your answer to "worth it?" after checking in, and when. */
+  worthIt: string | null;
+  worthItAt: string | null;
 }
 export interface CheckInEntry {
   questId: string;
@@ -109,6 +124,8 @@ type QuestRow = PlaceCols & {
   completed_at: Date | null;
   origin_lat: number | null;
   origin_lng: number | null;
+  worth_it: string | null;
+  worth_it_at: Date | null;
 };
 type AttemptRow = {
   quest_id: string | null;
@@ -121,6 +138,8 @@ type AttemptRow = {
 };
 type AnswerRow = PlaceCols & { quest_id: string | null; was_open: boolean | null; created_at: Date };
 type SavedRow = PlaceCols & { quest_id: string | null; created_at: Date };
+type ReportRow = PlaceCols & { kind: string; occurred_at: Date };
+type CurationRow = PlaceCols & { kind: string; note: string | null; hours_raw: string | null; created_at: Date };
 
 @Injectable()
 export class DataExportService {
@@ -133,10 +152,10 @@ export class DataExportService {
   // reads only that user's rows. Nothing from another user, and nothing internal: no
   // outbox, jobs or processed-events rows.
   async export(userId: string, now = new Date()): Promise<DataExport> {
-    // One snapshot: the six reads see the same moment, on one connection, in a read-only
+    // One snapshot: the eight reads see the same moment, on one connection, in a read-only
     // REPEATABLE READ transaction (a delete or an accept in between can't tear the file).
     const db = await this.pg.connect();
-    let account, taste, quests, attempts, answers, saved;
+    let account, taste, quests, attempts, answers, saved, curation, reports;
     try {
       await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY');
       account = await db.query<{ id: string; clerk_id: string; created_at: Date; email_preference: boolean; opted_in_at: Date | null; last_attempt_day: string | null }>(
@@ -153,7 +172,7 @@ export class DataExportService {
         `SELECT q.id::text, q.status, q.skip_reason, q.score::float8 AS score, q.rarity::float8 AS rarity,
                 q.reasons - 'simulated' AS reasons,
                 coalesce((q.reasons->>'simulated')::boolean, false) AS simulated,
-                q.created_at, q.updated_at, q.accepted_at, q.completed_at,
+                q.created_at, q.updated_at, q.accepted_at, q.completed_at, q.worth_it, q.worth_it_at,
                 ST_Y(q.origin::geometry) AS origin_lat, ST_X(q.origin::geometry) AS origin_lng, ${PLACE_COLS}
          FROM quests q JOIN places p ON p.id = q.place_id
          WHERE q.user_id = $1 ORDER BY q.created_at DESC, q.id DESC`,
@@ -170,6 +189,18 @@ export class DataExportService {
         `SELECT s.quest_id::text, s.created_at, ${PLACE_COLS}
          FROM saved_places s JOIN places p ON p.id = s.place_id
          WHERE s.user_id = $1 ORDER BY s.created_at DESC, p.id DESC`,
+        [userId],
+      );
+      curation = await db.query<CurationRow>(
+        `SELECT f.kind, f.note, f.hours_raw, f.created_at, ${PLACE_COLS}
+         FROM place_facts f JOIN places p ON p.id = f.place_id
+         WHERE f.user_id = $1 ORDER BY f.created_at DESC, f.id DESC`,
+        [userId],
+      );
+      reports = await db.query<ReportRow>(
+        `SELECT r.kind, r.occurred_at, ${PLACE_COLS}
+         FROM place_reports r JOIN places p ON p.id = r.place_id
+         WHERE r.user_id = $1 ORDER BY r.occurred_at DESC, r.event_id`,
         [userId],
       );
       await db.query('COMMIT');
@@ -220,6 +251,8 @@ export class DataExportService {
         completedAt: iso(r.completed_at),
         offeredFrom: r.origin_lat === null ? null : { lat: r.origin_lat, lng: r.origin_lng! },
         place: place(r),
+        worthIt: r.worth_it,
+        worthItAt: iso(r.worth_it_at),
       })),
       checkIns: {
         completed: quests.rows
@@ -247,6 +280,18 @@ export class DataExportService {
         place: place(r),
       })),
       savedPlaces: saved.rows.map((r) => ({ questId: r.quest_id, savedAt: r.created_at.toISOString(), place: place(r) })),
+      ...(reports.rows.length > 0 && {
+        placeReports: reports.rows.map((r) => ({ kind: r.kind, reportedAt: r.occurred_at.toISOString(), place: place(r) })),
+      }),
+      ...(curation.rows.length > 0 && {
+        curation: curation.rows.map((r) => ({
+          kind: r.kind,
+          note: r.note,
+          hours: r.hours_raw,
+          recordedAt: r.created_at.toISOString(),
+          place: place(r),
+        })),
+      }),
       ...(acct.email_preference && { weeklyEmail: { optedInAt: iso(acct.opted_in_at), lastAttemptDay: acct.last_attempt_day } }),
     };
   }

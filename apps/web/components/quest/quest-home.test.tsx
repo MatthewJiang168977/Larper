@@ -17,7 +17,7 @@ vi.mock("@/app/larper-os", () => ({ larperOsClassName: "larper-os" }));
 
 // --- the component's world, replaced -------------------------------------------
 
-type UserButtonProps = { appearance?: unknown; userProfileProps?: { appearance?: unknown } };
+type UserButtonProps = { appearance?: unknown; userProfileMode?: string; userProfileUrl?: string };
 const userButton = vi.fn<(props: UserButtonProps) => null>(() => null);
 const signOut = vi.fn();
 let clerkUser: { hasImage: boolean; firstName: string | null; lastName: string | null } | null = null;
@@ -101,8 +101,9 @@ vi.mock("./quest-sheet", () => ({
       onStampSlammed?: () => void;
       onSnapChange?: (s: "peek" | "full") => void;
       wasOpen?: { answer: string | null; onAnswer: (a: "yes" | "no" | "didnt_check") => Promise<void> } | null;
+      worthIt?: { answer: string | null; onAnswer: (a: "yes" | "meh" | "no") => Promise<void>; onSkip: () => void } | null;
     }
-  >(function QuestSheet({ quest, deck, onAction, topLimit, onCoveredChange, note, onDismissNote, demo, stampSlam, onStampSlammed, onSnapChange, wasOpen }, ref) {
+  >(function QuestSheet({ quest, deck, onAction, topLimit, onCoveredChange, note, onDismissNote, demo, stampSlam, onStampSlammed, onSnapChange, wasOpen, worthIt }, ref) {
     useEffect(() => onCoveredChange({ bottom: SHEET_PEEK, right: 0 }), [onCoveredChange]);
     return (
       <section ref={ref} data-top-limit={topLimit}>
@@ -129,6 +130,9 @@ vi.mock("./quest-sheet", () => ({
         <button onClick={() => wasOpen?.onAnswer("yes").then(() => void answerResult.push("ok"), () => void answerResult.push("failed"))}>
           Answer yes
         </button>
+        <p>worth it: {worthIt ? `asked (${worthIt.answer ?? "unanswered"})` : "not asked"}</p>
+        <button onClick={() => void worthIt?.onAnswer("meh")}>Worth meh</button>
+        <button onClick={() => worthIt?.onSkip()}>Worth skip</button>
         <button onClick={onStampSlammed}>Slammed</button>
         <button onClick={() => onAction("accept")}>Accept</button>
         <button onClick={() => onAction("complete")}>I went</button>
@@ -615,11 +619,8 @@ describe("QuestHome: touch targets", () => {
           userButtonPopoverFooter: "larper-os-account-menu-footer",
         }),
       },
-      userProfileProps: {
-        appearance: {
-          elements: expect.objectContaining({ rootBox: "larper-os-clerk-profile" }),
-        },
-      },
+      userProfileMode: "navigation",
+      userProfileUrl: "/account",
     });
     expect(screen.getByRole("link", { name: "journal" }).classList).toContain("larper-quest-menu-link");
 
@@ -628,20 +629,17 @@ describe("QuestHome: touch targets", () => {
     expect(screen.getByLabelText("Dismiss").classList).toContain("hit-target");
   });
 
-  it("keeps the menu trigger styling and draws initials inside the popover and profile", async () => {
+  it("keeps the menu trigger styling and draws initials inside the popover", async () => {
     clerkUser = { hasImage: false, firstName: "Ada", lastName: "Byron" };
     render(<QuestHome />);
     await settle();
-    const { appearance, userProfileProps } = userButton.mock.lastCall![0] as {
+    const { appearance } = userButton.mock.lastCall![0] as {
       appearance: { elements: Record<string, unknown> };
-      userProfileProps: { appearance: { elements: Record<string, unknown> } };
     };
     expect(appearance.elements.userButtonTrigger).toContain("larper-quest-menu-link");
     expect(appearance.elements.userButtonPopoverCard).toBe("larper-os larper-os-account-menu");
     expect(appearance.elements.avatarImage).toEqual({ display: "none" });
     expect(appearance.elements.avatarBox).toMatchObject({ "&::after": { content: '"AB"' } });
-    // The profile modal ("Manage account") draws the same avatar.
-    expect(userProfileProps.appearance.elements.avatarImage).toEqual({ display: "none" });
   });
 
   it("offers only sign out for the demo, wired to Clerk", async () => {
@@ -1309,5 +1307,45 @@ describe("QuestHome: analytics", () => {
     fireEvent.click(screen.getByText("I went"));
     await settle();
     expect(tracked.events.filter(([e]) => e === "checkin_attempted")).toEqual([["checkin_attempted", props]]);
+  });
+});
+
+describe("QuestHome: worth it?", () => {
+  const done = (over: Record<string, unknown> = {}): Today => ({
+    ...withQuest,
+    quest: { ...withQuest.quest!, status: "completed", wasOpen: null, worthIt: null, ...over },
+    deck: [],
+  });
+  const load = async (today: Today) => {
+    routes["/quests/today"] = ok(today);
+    render(<QuestHome />);
+    await settle();
+  };
+
+  it("is asked beside was it open, sends the answer, and keeps it as answered", async () => {
+    routes["/quests/q1/worth-it"] = ok({ worthIt: "meh" });
+    await load(done());
+    screen.getByText("worth it: asked (unanswered)");
+    fireEvent.click(screen.getByText("Worth meh"));
+    await settle();
+    expect(bodies.find((b) => b.path === "/quests/q1/worth-it")?.body).toEqual({ answer: "meh" });
+    screen.getByText("worth it: asked (meh)");
+  });
+
+  it("can be skipped", async () => {
+    await load(done());
+    fireEvent.click(screen.getByText("Worth skip"));
+    await settle();
+    screen.getByText("worth it: not asked");
+    expect(bodies.some((b) => b.path === "/quests/q1/worth-it")).toBe(false);
+  });
+
+  it.each([
+    ["already answered", { worthIt: "yes" }],
+    ["it wasn't open", { wasOpen: "no" }],
+    ["an API without the question", { worthIt: undefined }],
+  ])("is not asked when %s", async (_why, over) => {
+    await load(done(over));
+    screen.getByText("worth it: not asked");
   });
 });

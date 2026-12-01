@@ -54,18 +54,21 @@ spec:
             - { name: CORS_ORIGINS, value: {{ include "larper.corsOrigins" . | quote }} }
             - { name: CORS_MAX_AGE_S, value: {{ .Values.api.cors.maxAgeSeconds | quote }} }
             - { name: INGEST_REGION, value: {{ .Values.api.ingestRegion | quote }} }
+            {{- with .Values.api.adminUserIds }}
+            - { name: ADMIN_USER_IDS, value: {{ . | quote }} }
+            {{- end }}
             {{- with .Values.api.questGate }}
             # The quest trust gate (apps/api/src/quests/eligibility.ts). Unset keeps the code's
-            # defaults (0.7, evening rule off); a bad value fails the API at startup.
+            # defaults (0.7, arrival rule off); a bad value fails the API at startup.
             {{- if not (kindIs "invalid" .minConfidence) }}
             - { name: QUEST_MIN_CONFIDENCE, value: {{ .minConfidence | toString | quote }} }
             {{- end }}
-            {{- if not (kindIs "invalid" .eveningUnknownHours) }}
-            {{- $evening := toString .eveningUnknownHours }}
+            {{- if not (kindIs "invalid" .closedOnArrival) }}
+            {{- $arrival := toString .closedOnArrival }}
             {{- /* YAML reads a bare on/off as true/false: accept both spellings. */}}
-            {{- $evening = ternary "on" $evening (eq $evening "true") }}
-            {{- $evening = ternary "off" $evening (eq $evening "false") }}
-            - { name: QUEST_GATE_EVENING_UNKNOWN_HOURS, value: {{ $evening | quote }} }
+            {{- $arrival = ternary "on" $arrival (eq $arrival "true") }}
+            {{- $arrival = ternary "off" $arrival (eq $arrival "false") }}
+            - { name: QUEST_GATE_CLOSED_ON_ARRIVAL, value: {{ $arrival | quote }} }
             {{- end }}
             {{- end }}
             {{- $deletes := include "larper.privacyDeletes" . }}

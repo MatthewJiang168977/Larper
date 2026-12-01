@@ -25,7 +25,9 @@ export async function limitTestApp(
           today: async () => ({ status: 'ok', quests: [] }),
           log: async () => [],
           act: async (_u: string, id: string, action: string) => ({ id, status: action }),
-          wasOpen: async (_u: string, id: string, answer: string) => ({ wasOpen: answer, id }),
+          // `demo` is echoed so a spec can tell the controller passed it on.
+          wasOpen: async (_u: string, id: string, answer: string, demo = false) => ({ wasOpen: answer, id, demo }),
+          worthIt: async (_u: string, id: string, answer: string, demo = false) => ({ worthIt: answer, id, demo }),
           giveReason: async (_u: string, id: string, reason: string) => ({ id, status: 'skipped', reason }),
         },
       },

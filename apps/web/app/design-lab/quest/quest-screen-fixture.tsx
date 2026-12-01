@@ -60,7 +60,7 @@ function Fixture({ scenario, controls }: { scenario: Scenario; controls: React.R
     status: scenario === "completed" || scenario === "answered" ? "completed" as const : scenario === "accepted" || scenario === "rejected" ? "accepted" as const : "offered" as const,
     place: { ...quest.place, category: "record_shop", tags: ["vinyl"], distanceM: 395, ...hoursFor[scenario] },
     wasOpen: scenario === "answered" ? ("yes" as WasOpenAnswer) : null,
-    reasons: { liked: ["vinyl"], rarest: null, indie: true },
+    reasons: { liked: ["vinyl"], rarest: { tag: "vinyl", nearby: 3 }, indie: true },
   });
   const failed = useRef(false);
   const api: ReturnType<typeof useApi> = useCallback(async <T,>(path: string, init?: RequestInit) => {
