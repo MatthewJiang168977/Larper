@@ -218,6 +218,7 @@ export interface PlaceView {
 
 export interface Reasons {
   liked: string[];
+  /** nearby: places sharing the tag in the area stats; 0 = unknown. */
   rarest: { tag: string; nearby: number } | null;
   indie: boolean;
 }
