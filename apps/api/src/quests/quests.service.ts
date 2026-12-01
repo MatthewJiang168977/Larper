@@ -420,9 +420,10 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // After a check-in: "was it open?". Stored as a hours fact (source 'check-in', migration 0018),
   // one per quest, and the FIRST answer stands: a repeat call changes nothing and returns it.
   // The place, the user and the time come from the quest row, never from the request. Nobody
-  // went on a simulated demo check-in, so it has nothing to say. A first yes or no is also a
+  // went on a simulated demo check-in, and the shared demo account is never a person, so it has
+  // nothing to say. A first yes or no is also a
   // PlaceReport for the place's reliability score; it moves no taste and no schedule.
-  async wasOpen(userId: string, questId: string, answer: WasOpenAnswer): Promise<{ wasOpen: WasOpenAnswer }> {
+  async wasOpen(userId: string, questId: string, answer: WasOpenAnswer, demo = false): Promise<{ wasOpen: WasOpenAnswer }> {
     requireObserver(userId); // an observation always has a user (also a CHECK in migration 0019)
     const tx = await this.pg.connect();
     try {
@@ -437,7 +438,9 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       if (!rows.length) throw new NotFoundException('no such quest');
       const q = rows[0];
       if (q.status !== 'completed') throw new ConflictException('only a quest you checked in at can be asked about');
-      if (q.simulated) throw new ConflictException('a simulated check-in has no answer: nobody went');
+      // The shared demo account is one "person" for every visitor, and checks in wherever the
+      // visitor stands, so only some of its check-ins are marked simulated: refuse all of them.
+      if (q.simulated || demo) throw new ConflictException('a simulated check-in has no answer: nobody went');
 
       const inserted = await tx.query(
         `INSERT INTO place_hours_facts (place_id, kind, source, fetched_at, confidence, was_open, quest_id, user_id)
@@ -467,7 +470,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // After a check-in: "worth it?". Stored on the quest, and the FIRST answer stands, as with
   // "was it open?". It also goes to the taste worker, as a stronger signal than accepting or
   // skipping. updated_at stays: it drives re-offering and "done today".
-  async worthIt(userId: string, questId: string, answer: WorthItAnswer): Promise<{ worthIt: WorthItAnswer }> {
+  async worthIt(userId: string, questId: string, answer: WorthItAnswer, demo = false): Promise<{ worthIt: WorthItAnswer }> {
     const tx = await this.pg.connect();
     try {
       await tx.query('BEGIN');
@@ -479,7 +482,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       );
       if (!rows.length) throw new NotFoundException('no such quest');
       if (rows[0].status !== 'completed') throw new ConflictException('only a quest you checked in at can be asked about');
-      if (rows[0].simulated) throw new ConflictException('a simulated check-in has no answer: nobody went');
+      if (rows[0].simulated || demo) throw new ConflictException('a simulated check-in has no answer: nobody went');
 
       const set = await tx.query(
         `UPDATE quests SET worth_it = $3, worth_it_at = now() WHERE id = $1 AND user_id = $2 AND worth_it IS NULL`,

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fromBinary } from '@bufbuild/protobuf';
+import { ConflictException } from '@nestjs/common';
 import { Pool } from 'pg';
 import type { CacheService } from '../cache/cache.service';
 import { CurationService } from '../curation/curation.service';
@@ -191,6 +194,103 @@ describeDb('place reliability (real database)', () => {
     await quests.act(u, quest.id, 'accept');
     await quests.act(u, quest.id, 'complete', { lat: 0, lng: 0, accuracyM: 5 }, true);
     await expect(quests.worthIt(u, quest.id, 'yes')).rejects.toThrow('simulated');
+  });
+
+  // The shared demo account's position is client-supplied, so a demo check-in AT the place is a
+  // real, unsimulated one: the controller says who is asking, and the service refuses.
+  it('stores and reports nothing when the demo account answers after a check-in at the place', async () => {
+    const at = spot();
+    const id = await place(at, 'Demo Answer Spot');
+    const u = await user();
+    const quest = await checkIn(u, at, true);
+    expect((await owner.query("SELECT reasons->>'simulated' AS s FROM quests WHERE id = $1", [quest.id])).rows[0].s).toBeNull(); // not simulated
+    const outbox = async () => (await owner.query('SELECT count(*)::int AS n FROM outbox WHERE key = $1 OR key = $2', [u, `place:${id}`])).rows[0].n;
+    const before = await outbox();
+
+    for (const answer of ['yes', 'no', 'didnt_check'] as const) {
+      await expect(quests.wasOpen(u, quest.id, answer, true)).rejects.toBeInstanceOf(ConflictException);
+    }
+    for (const answer of ['yes', 'meh', 'no'] as const) {
+      await expect(quests.worthIt(u, quest.id, answer, true)).rejects.toBeInstanceOf(ConflictException);
+    }
+
+    expect((await owner.query('SELECT 1 FROM place_hours_facts WHERE quest_id = $1', [quest.id])).rowCount).toBe(0);
+    expect((await owner.query('SELECT worth_it, worth_it_at FROM quests WHERE id = $1', [quest.id])).rows).toEqual([{ worth_it: null, worth_it_at: null }]);
+    expect(await outbox()).toBe(before); // no PlaceReport, no taste event
+    expect((await reports(id)).map((r) => r.kind)).toEqual([]); // act() reports no check-in for demo either
+    // A person's own answer on the same kind of check-in still goes through.
+    const person = await user();
+    const own = await checkIn(person, at);
+    await expect(quests.wasOpen(person, own.id, 'yes')).resolves.toEqual({ wasOpen: 'yes' });
+  });
+
+  describe('migration 0026 (drop the demo reports)', () => {
+    const sql = readFileSync(join(__dirname, '../../../../db/migrations/0026_drop_demo_reports.up.sql'), 'utf8');
+    const report = (placeId: string, userId: string | null, questId: string | null, kind: string) =>
+      owner.query(
+        `INSERT INTO place_reports (event_id, place_id, user_id, quest_id, kind, occurred_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, '2026-11-01T12:00:00Z')`,
+        [placeId, userId, questId, kind],
+      );
+    const quest = async (userId: string, placeId: string, reasons: object) =>
+      (await owner.query<{ id: string }>(
+        `INSERT INTO quests (user_id, place_id, status, score, reasons, origin, completed_at)
+         VALUES ($1, $2, 'completed', 1, $3::jsonb, ST_SetSRID(ST_MakePoint(0, 0), 4326)::geography, now())
+         RETURNING id::text`,
+        [userId, placeId, JSON.stringify(reasons)],
+      )).rows[0].id;
+
+    it('deletes reports with no quest or a simulated one, keeps the rest, and marks the places stale', async () => {
+      const at = spot();
+      const [orphan, simulated, real, curated, dangling] = [
+        await place(at, 'Orphan', 0),
+        await place(at, 'Simulated', 60),
+        await place(at, 'Real', 120),
+        await place(at, 'Curated', 180),
+        await place(at, 'Dangling', 240),
+      ];
+      const [demo, person] = [await user(), await user()];
+      await report(orphan, demo, null, 'confirmed_open'); // a backfilled answer whose quest a demo reset deleted
+      await report(simulated, demo, await quest(demo, simulated, { simulated: true }), 'wasnt_open');
+      await report(real, person, await quest(person, real, {}), 'confirmed_open');
+      await report(real, demo, null, 'confirmed_open'); // the demo account's, at a place a person also reported
+      await report(curated, null, null, 'hand_verified'); // the curator: no user, no quest
+      await report(dangling, demo, '987654321012', 'confirmed_open'); // its quest was deleted by a demo reset
+      // Reliability on file stays as it was, apart from stale; a suspension is not lifted.
+      await owner.query(
+        `INSERT INTO place_reliability (place_id, successes, suspended_at) VALUES ($1, 1, now()), ($2, 1, NULL)`,
+        [orphan, curated],
+      );
+
+      const tx = await owner.connect();
+      try {
+        await tx.query('BEGIN'); // rolled back: the statement sweeps the whole table, not only this spec's rows
+        await tx.query(sql);
+        const left = await tx.query<{ place_id: string; kind: string }>(
+          'SELECT place_id::text, kind FROM place_reports WHERE place_id = ANY($1::bigint[]) ORDER BY place_id, kind',
+          [[orphan, simulated, real, curated, dangling]],
+        );
+        expect(left.rows.map((r) => [r.place_id, r.kind]).sort()).toEqual(
+          [[real, 'confirmed_open'], [curated, 'hand_verified']].sort(),
+        );
+        const rel = await tx.query<{ place_id: string; stale: boolean; suspended: boolean; successes: number }>(
+          `SELECT place_id::text, stale, suspended_at IS NOT NULL AS suspended, successes FROM place_reliability
+           WHERE place_id = ANY($1::bigint[]) ORDER BY place_id`,
+          [[orphan, simulated, real, curated, dangling]],
+        );
+        const by = Object.fromEntries(rel.rows.map((r) => [r.place_id, r]));
+        expect(by[orphan]).toMatchObject({ stale: true, suspended: true, successes: 1 });
+        expect(by[simulated]).toMatchObject({ stale: true, suspended: false });
+        expect(by[real]).toMatchObject({ stale: true }); // one of its two reports went
+        expect(by[dangling]).toMatchObject({ stale: true });
+        expect(by[curated]).toMatchObject({ stale: false }); // untouched
+        await tx.query(sql); // twice is the same
+        expect((await tx.query('SELECT 1 FROM place_reports WHERE place_id = ANY($1::bigint[])', [[orphan, simulated, real, curated, dangling]])).rowCount).toBe(2);
+      } finally {
+        await tx.query('ROLLBACK');
+        tx.release();
+      }
+    });
   });
 
   // Deletions lock the shared place_reliability rows: in one order, or two of them deadlock.

@@ -32,7 +32,7 @@ Larper collects feedback but doesn't learn from it:
 - No OpenStreetMap data. The hours *syntax* is OSM's (as in the hours pilot); the values are
   typed by a person from the door or the venue's own site.
 - Merge order is the migration order: 0023 (curation), 0024 (reliability), 0025 (worth it).
-  M9's placeholder numbers move to 0026-0028.
+  0026 (drop the demo account's reports) follows them; M9's placeholder numbers move to 0027-0029.
 - Each migration is applied before the API and worker pods that need it. For 0025 the
   taste-worker also rolls before the API.
 
