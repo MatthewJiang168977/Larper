@@ -33,7 +33,8 @@ Larper collects feedback but doesn't learn from it:
   typed by a person from the door or the venue's own site.
 - Merge order is the migration order: 0023 (curation), 0024 (reliability), 0025 (worth it).
   M9's placeholder numbers move to 0026-0028.
-- Each migration is applied before the API and worker pods that need it.
+- Each migration is applied before the API and worker pods that need it. For 0025 the
+  taste-worker also rolls before the API.
 
 ## 1. Curation
 
@@ -128,7 +129,7 @@ type.
 | Field | |
 |---|---|
 | `event_id` | UUID, the dedupe key |
-| `user_id` | who |
+| `user_id` | who; empty for the curator's verdicts |
 | `place_id` | |
 | `quest_id` | empty for curation |
 | `kind` | `CHECKED_IN`, `CONFIRMED_OPEN`, `WASNT_OPEN`, `SKIPPED_CLOSED`, `HAND_VERIFIED`, `HAND_CLOSED` |
@@ -141,8 +142,8 @@ repeated "was it open?".
 
 - `place_reports(event_id PK, place_id, user_id, quest_id, kind, occurred_at)`: the
   evidence. It is in the data export, and `delete_my_history` (replaced by this migration)
-  removes the user's rows, except hand verdicts, which are facts about the place and stay
-  with the user id cleared.
+  removes the user's rows, Hand verdicts are facts about the place: they carry no user
+  id at all, so deleting the curator's history or account keeps them.
 - `place_reliability(place_id PK, successes, failures, as_of, suspended_at, stale,
   updated_at)`: the result.
 
@@ -152,9 +153,10 @@ tell the shared demo account's from a person's, and the demo account must report
 
 **How the worker stays correct:**
 
-- *Deleted users.* Like `taste-worker`, it takes the user (and quest) lock before inserting
-  (`lock_user_quest`, or the user alone for curation). An event whose user or quest is gone
-  is recorded as processed and adds no evidence.
+- *Deleted users.* Like `taste-worker`, it takes the user and quest lock before inserting a
+  person's report (`lock_user_quest`). If the user or quest is gone, the event is recorded as
+  processed and adds no evidence. The curator's verdicts name no user, so they apply even if
+  the curator has since deleted their account.
 - *Concurrency.* Reports about one place can arrive on different partitions, so it takes a
   per-place advisory lock before reading the evidence.
 - *Replays.* `processed_events` makes a redelivery a no-op. The score is a function of the
@@ -203,7 +205,8 @@ are outside both rules: they are not visits.
   - the curator marked it closed.
 - A suspension lasts until a later hand verification.
 - One report never suspends: one "wasn't open" on a place with no other evidence scores 0.67.
-- Demotion and exclusion apply after the 10-minute deck cache, as verdicts do.
+- Demotion and exclusion are applied to the cached deck on each request, as verdicts are, so
+  the 10-minute cache does not delay them.
 
 Metric: `places_excluded_by_reliability` (gauge, from the API; take the max across pods).
 
@@ -285,6 +288,8 @@ in the evening too.
 
 ## Not in this work
 
+- The industry-ready plan's "verified places rank first". Verification affects what is offered
+  (closed, bad fit, suspension, hours), not the order.
 - Importing hours from any outside source.
 - Street addresses.
 - Reacting to `bad_fit` beyond not offering the place.
