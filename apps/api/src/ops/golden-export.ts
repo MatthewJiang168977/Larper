@@ -40,6 +40,8 @@ async function main(): Promise<void> {
     await client.query('BEGIN TRANSACTION READ ONLY');
     const rows = await goldenRows(client, process.argv.includes('--notes'));
     await client.query('ROLLBACK');
+    // The wrong (or an empty) database must not wipe the set already on file.
+    if (!rows.length) throw new Error(`no rated places in this database: ${out} is left as it was`);
     writeFileSync(out, toGoldenCsv(rows), 'utf8');
     console.log(`${rows.length} rated places written to ${out}`);
   } finally {

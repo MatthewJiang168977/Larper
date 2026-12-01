@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { DEFAULT_WEIGHTS } from '../quests/scoring';
-import { evaluate, EvalResult, PROFILES, regressions } from './eval';
+import { deckFor, evaluate, EvalPlace, EvalResult, POINTS, PROFILES, regressions } from './eval';
+import { MAX_CANDIDATES } from '../quests/ranker';
 import { fixture } from './fixture';
 import { parseGoldenCsv, toGoldenCsv } from './golden';
 import { VIBE_CARDS } from '../profile/cards';
@@ -20,6 +21,17 @@ describe('offline eval', () => {
     const result = evaluate(places, golden);
     expect(regressions(result, baseline)).toEqual([]);
     expect(result.runs).toBe(baseline.runs);
+  });
+
+  it("applies the candidate limit after the gate's filters, as the service does", () => {
+    const at = POINTS[0];
+    const make = (id: number, confidence: number): EvalPlace => ({
+      id: String(id), overtureId: `synthetic-${id}`, name: `Synthetic ${id}`, lat: at.lat, lng: at.lng,
+      categories: ['synthetic'], tags: ['cafe'], vec: { cafe: 1 }, confidence, chainLocations: 1,
+    });
+    const doubtful = Array.from({ length: MAX_CANDIDATES }, (_, i) => make(i + 1, 0.6));
+    const deck = deckFor([...doubtful, make(MAX_CANDIDATES + 1, 0.99)], [], new Map(), at);
+    expect(deck.map((p) => p.id)).toEqual([String(MAX_CANDIDATES + 1)]);
   });
 
   it('has twenty profiles, of real cards', () => {
@@ -42,8 +54,8 @@ describe('offline eval', () => {
 });
 
 describe('golden set', () => {
-  it('starts as a header only', () => {
-    expect(parseGoldenCsv(readFileSync(join(ROOT, 'data/golden-places.csv'), 'utf8')).size).toBeGreaterThanOrEqual(0);
+  it('reads the committed file, and a header alone', () => {
+    expect(() => parseGoldenCsv(readFileSync(join(ROOT, 'data/golden-places.csv'), 'utf8'))).not.toThrow();
     expect(parseGoldenCsv('overture_id,rating,note,rated_at\n')).toEqual(new Map());
   });
 
