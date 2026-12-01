@@ -95,8 +95,8 @@ export function render(f: ReturnType<typeof funnel>, days: number, excluded: num
     `  accept -> check-in within 7 days   ${of(f.checkedInWithin7Days, f.accepted)}`,
     `  wasted walks (wasn't open / check-ins)   ${of(f.wastedWalks, f.checkedIn)}; answered: ${f.wasOpenAnswered}`,
     '',
-    'Weekly return (accepted or checked in during the week, then again the next):',
-    ...(f.weeklyReturn.length ? f.weeklyReturn.map((r) => `  week of ${r.week}: ${of(r.returned, r.active)}`) : ['  no complete pair of weeks yet']),
+    'Weekly return, all weeks (accepted or checked in during the week, then again the next):',
+    ...(f.weeklyReturn.length ? f.weeklyReturn.map((r) => `  week of ${r.week}: ${r.returned} of ${r.active}`) : ['  no complete pair of weeks yet']),
   ];
 }
 

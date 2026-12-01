@@ -1,3 +1,4 @@
+import ngeohash from 'ngeohash';
 import { Pool } from 'pg';
 import type { CacheService } from '../cache/cache.service';
 import { createPool } from '../db/db.module';
@@ -88,24 +89,86 @@ describeDb('pick-quality queries (real database)', () => {
     expect(rows[0]).toMatchObject({ userId: real, worthIt: 'yes', wasOpen: null });
   });
 
-  // The eval does the SQL part of ranking in memory: it must pick what the service picks.
+  // The eval does the SQL part of ranking in memory: it must pick what the service picks, with
+  // real vectors, a taste profile, area stats and places the gate refuses.
   it('ranks a snapshot in the same order as the service', async () => {
-    await place('Order Near', 60, 0.72);
-    await place('Order Sure', 400, 0.99);
-    await place('Order Far', 900, 0.8);
+    // The earlier tests' places have all-zero vectors, which no loaded place has (a place that
+    // fires no tag isn't loaded) and pgvector scores as NaN: start from none.
+    await owner.query('DELETE FROM places WHERE id = ANY($1::bigint[])', [placeIds]);
+    await owner.query(
+      `INSERT INTO tags (slot, tag) VALUES (0, 'matcha'), (6, 'cafe'), (9, 'bakery') ON CONFLICT DO NOTHING`,
+    );
+    const slots = new Map(
+      (await owner.query<{ slot: number; tag: string }>('SELECT slot, tag FROM tags')).rows.map((r) => [r.tag, r.slot]),
+    );
+    const dense = (weights: Record<string, number>) => {
+      const v = new Array<number>(160).fill(0);
+      for (const [tag, w] of Object.entries(weights)) v[slots.get(tag)!] = w;
+      return v;
+    };
+    const tagged = async (name: string, northM: number, confidence: number, tags: string[], category = 'cafe') => {
+      const p = await place(name, northM, confidence);
+      const vec = dense(Object.fromEntries(tags.map((t) => [t, 1 / Math.sqrt(tags.length)])));
+      await owner.query(`UPDATE places SET tags = $2, tag_vec = $3::vector, categories = $4 WHERE id = $1`, [
+        p.id,
+        tags,
+        `[${vec.join(',')}]`,
+        ['food_and_drink', category],
+      ]);
+    };
+    await tagged('Order Matcha Far', 900, 0.95, ['matcha']);
+    await tagged('Order Mixed', 400, 0.9, ['matcha', 'cafe']);
+    await tagged('Order Cafe Near', 60, 0.99, ['cafe']);
+    await tagged('Order Bakery', 200, 0.75, ['bakery']);
+    await tagged('Order Doubtful', 20, 0.6, ['matcha']);
+    await tagged('Order Blocked', 25, 0.99, ['matcha'], 'health_care');
+
+    const places = await snapshot(pool);
+    expect(places.find((p) => p.name === 'Order Mixed')!.vec).toEqual({
+      matcha: expect.closeTo(Math.SQRT1_2, 5),
+      cafe: expect.closeTo(Math.SQRT1_2, 5),
+    });
+
+    // The area stats the service reads, counted from the same places.
+    const totals = new Map<string, number>();
+    const counts = new Map<string, number>();
+    for (const p of places) {
+      const cell = ngeohash.encode(p.lat, p.lng, 6);
+      totals.set(cell, (totals.get(cell) ?? 0) + 1);
+      for (const t of p.tags) counts.set(`${cell} ${t}`, (counts.get(`${cell} ${t}`) ?? 0) + 1);
+    }
+    const cells = [...totals.keys()];
+    await owner.query('DELETE FROM area_stats WHERE geohash6 = ANY($1)', [cells]);
+    await owner.query('DELETE FROM area_totals WHERE geohash6 = ANY($1)', [cells]);
+    for (const [cell, n] of totals) await owner.query('INSERT INTO area_totals (geohash6, places) VALUES ($1, $2)', [cell, n]);
+    for (const [key, n] of counts) {
+      const [cell, tag] = key.split(' ');
+      await owner.query('INSERT INTO area_stats (geohash6, tag, count) VALUES ($1, $2, $3)', [cell, tag, n]);
+    }
+
+    const taste = dense({ matcha: 0.9, bakery: 0.3 });
+    const u = await user();
+    await owner.query(`INSERT INTO taste_profiles (user_id, vec, source) VALUES ($1, $2::vector, 'onboarding')`, [
+      u,
+      `[${taste.join(',')}]`,
+    ]);
     const cache = { getOrSet: async (_k: string, _t: number, fn: () => Promise<unknown>) => ({ value: await fn(), hit: false }) };
-    const stats = { total: 0, tagCounts: {} };
     const quests = new QuestsService(
       pool,
-      { getOrSet: async (k: string, t: number, fn: () => Promise<unknown>) => (k.startsWith('area:') ? { value: stats, hit: true } : cache.getOrSet(k, t, fn)) } as unknown as CacheService,
-      { ready: async () => undefined, slotOf: () => undefined } as unknown as TagsService,
+      cache as unknown as CacheService,
+      { ready: async () => undefined, slotOf: (t: string) => slots.get(t) } as unknown as TagsService,
       { survey: async () => ({ pending: [], failed: [], outside: [] }) } as unknown as AreasService,
     );
-    const res = await quests.today(await user(), AT.lat, AT.lng, RADIUS_M);
-    const served = [res.quest!.place.id, ...res.deck.map((d) => d.place.id)];
-    const places = (await snapshot(pool)).filter((p) => placeIds.includes(p.id));
-    // No area stats in either: rarity is 0, and with no taste the order is the other terms'.
-    const offline = deckFor(places, [], new Map(), AT).map((p) => p.id);
-    expect(served.filter((id) => placeIds.includes(id))).toEqual(offline);
+    try {
+      const res = await quests.today(u, AT.lat, AT.lng, RADIUS_M);
+      const served = [res.quest!.place.id, ...res.deck.map((d) => d.place.id)];
+      const offline = deckFor(places, taste, slots, AT).map((p) => p.id);
+      expect(served).toEqual(offline);
+      expect(served.length).toBeGreaterThanOrEqual(4);
+      expect(res.quest!.reasons.rarest).not.toBeNull();
+    } finally {
+      await owner.query('DELETE FROM area_stats WHERE geohash6 = ANY($1)', [cells]);
+      await owner.query('DELETE FROM area_totals WHERE geohash6 = ANY($1)', [cells]);
+    }
   });
 });
