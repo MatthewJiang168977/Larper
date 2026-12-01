@@ -19,17 +19,16 @@ import { watchExcludedPlaces } from '../metrics/metrics';
 import { TagsService } from '../profile/tags.service';
 import { AreasService } from './areas.service';
 import { attemptParams, CheckInAttempt, checkInLogLine, judgeCheckIn, RECORD_ATTEMPT_SQL, rejection } from './checkin';
-import { loadPlaceHours, requireObserver, loadRegularSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
-import { type Schedule, stateAt } from '../hours/schedule';
+import { loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
 import {
   BLOCKED_CATEGORIES,
   CATEGORY_EXCEPTION_IDS,
   GateConfig,
   gateConfigFromEnv,
-  isEveningInNyc,
-  passesHoursRule,
+  openOnArrival,
 } from './eligibility';
 import { cellOf, cellsCovering, haversineM } from './geo';
+import { estimateWalk } from './walk';
 import { applyReliability, loadReliability } from './reliability';
 import { DECK_SIZE, MAX_CANDIDATES, rankCandidates } from './ranker';
 import { AreaStats, Candidate, mmr, Reasons, Scored, weightsFromEnv } from './scoring';
@@ -40,7 +39,7 @@ const DECK_TTL_S = 600;
 const AREA_TTL_S = 3600;
 const OFFER_STALE_AFTER = '20 hours';
 const OFFER_STALE_METERS = 5000;
-const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday); the evening rule's clock too (eligibility.ts)
+const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
 const DECK_CACHE_VERSION = 'v6'; // Category exceptions and the liquor-store/shooting-range exclusions.
@@ -188,10 +187,9 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       : { value: await rank(), hit: false };
 
     // The cached deck already holds only places that pass the gate's static rules (rank).
-    // The evening rule depends on the clock, so it is applied here, like the exclusions:
-    // an empty deck is the usual empty state, and a quest the user already has stays.
-    // Its hours are looked up only when the rule is active (flag on, New York evening), in
-    // one query for the candidates that survive the exclusions.
+    // The arrival rule depends on the clock and on where the user is, so it is applied here,
+    // like the exclusions: an empty deck is the usual empty state, and a quest the user
+    // already has stays. Its hours are looked up only when the flag is on, in one query.
     const excluded = await this.recentlyDone(userId);
     const unseen = ranked.filter((p) => !excluded.has(p.id));
     // The curator's "closed" and "bad fit", applied after the cache like the exclusions, so a
@@ -201,12 +199,13 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     // down. Also after the cache, so a report takes effect on the next request.
     const kept = unseen.filter((p) => !rejected.has(p.id));
     const candidates = applyReliability(kept, await loadReliability(this.pg, kept.map((p) => p.id)), now);
-    const eveningRule = this.gate.eveningUnknownHours && isEveningInNyc(now);
-    const schedules = eveningRule ? await loadRegularSchedules(this.pg, candidates.map((p) => p.id), now) : null;
-    const deck = mmr(
-      candidates.filter((p) => passesHoursRule(openAt(schedules, p.id, now), now, this.gate.eveningUnknownHours)),
-      DECK_SIZE,
-    );
+    const schedules = this.gate.closedOnArrival
+      ? await loadVerifiedSchedules(this.pg, candidates.map((p) => p.id), now)
+      : null;
+    const reachable = schedules
+      ? candidates.filter((p) => openOnArrival(schedules.get(p.id), now, estimateWalk({ lat, lng }, p).minutes))
+      : candidates;
+    const deck = mmr(reachable, DECK_SIZE);
 
     // One quest a day: once checked in, today's page stays on that quest, with no leads,
     // until the day turns over. Not for the demo account: visitors share it, and the
@@ -811,11 +810,4 @@ function toPlaceView(
     ...NO_HOURS, // today() fills the real ones in, for the places it returns
     insiderNote: null,
   };
-}
-
-// Whether the place's regular schedule says it is open at this instant. No schedule, an invalid
-// one, or one that cannot say (unknown) is NOT open: the evening rule only offers what is known
-// to be open. A check-in's "it was open" answer is not a schedule and never counts here.
-function openAt(schedules: Map<string, Schedule> | null, placeId: string, now: Date): boolean {
-  return stateAt(schedules?.get(placeId) ?? null, now) === 'open';
 }
