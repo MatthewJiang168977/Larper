@@ -307,8 +307,8 @@ describe("QuestSheet on a phone: full", () => {
     sheet("offered");
     const why = within(rest()).getByRole("list", { name: "Why this place" });
     // ramen is dropped: the category (ramen restaurant) already says it.
-    expect(why.textContent).toContain("You marked noodles.");
-    expect(why.textContent).toContain("1 of 2 hand pulled noodles spots around here.");
+    expect(why.textContent).toContain("You've leaned toward noodles.");
+    expect(why.textContent).toContain("1 of 2 hand pulled noodles spots on Larper's map nearby.");
     expect(why.textContent).toContain("Independent.");
     expect(rest().textContent).toContain("ramen · noodles");
   });

@@ -10,7 +10,7 @@ export const humanize = (s: string) => s.replaceAll("_", " ").replaceAll("-", " 
 /** A tag shared by more places than this nearby isn't evidence of anything rare. */
 export const RARE_MAX_NEARBY = 5;
 
-/** At most this many tags after "You marked". */
+/** At most this many tags after "You've leaned toward". */
 const LIKED_MAX = 3;
 
 // Overture categories (the most specific one, as the API sends it) that aren't
@@ -97,13 +97,19 @@ export function whyLines(
     kept.push(w);
     if (kept.length === LIKED_MAX) break;
   }
-  if (kept.length > 0) lines.push(`You marked ${kept.map((k) => k.join(" ")).join(" + ")}.`);
+  // "Leaned toward", not "marked": liked is every tag with a positive learned weight, and that
+  // includes tags an onboarding card's bundle carried along, which the person never picked.
+  if (kept.length > 0) lines.push(`You've leaned toward ${kept.map((k) => k.join(" ")).join(" + ")}.`);
 
   const rarest = reasons.rarest;
-  if (rarest && rarest.nearby <= RARE_MAX_NEARBY) {
+  // nearby 0 is "unknown" (the tag isn't in the area stats): say nothing rather than "the only".
+  // A count of 1 stored before the API sent 0 for unknown can't be told apart, and reads as 1.
+  if (rarest && rarest.nearby >= 1 && rarest.nearby <= RARE_MAX_NEARBY) {
     const tag = humanize(rarest.tag);
     lines.push(
-      rarest.nearby <= 1 ? `The only ${tag} spot around here.` : `1 of ${rarest.nearby} ${tag} spots around here.`,
+      rarest.nearby === 1
+        ? `The only ${tag} spot on Larper's map nearby.`
+        : `1 of ${rarest.nearby} ${tag} spots on Larper's map nearby.`,
     );
   }
 

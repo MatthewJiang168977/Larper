@@ -49,11 +49,20 @@ describe("whyLines: Independent", () => {
 
 describe("whyLines: rarity", () => {
   it.each([
-    [1, "The only public art spot around here."],
-    [2, "1 of 2 public art spots around here."],
-    [5, "1 of 5 public art spots around here."],
+    [1, "The only public art spot on Larper's map nearby."],
+    [2, "1 of 2 public art spots on Larper's map nearby."],
+    [5, "1 of 5 public art spots on Larper's map nearby."],
   ])("shows %i nearby", (nearby, line) => {
     expect(lines("street_art", { rarest: { tag: "public-art", nearby } })).toEqual([line]);
+  });
+
+  it("says nothing when the count is unknown (0), rather than 'the only'", () => {
+    expect(lines("street_art", { rarest: { tag: "public-art", nearby: 0 } })).toEqual([]);
+  });
+
+  it("never claims more than the count says: no 'marked', no 'around here'", () => {
+    const all = lines("bar", { liked: ["tiki"], rarest: { tag: "tiki", nearby: 2 }, indie: true }).join(" ");
+    expect(all).not.toMatch(/marked|around here/i);
   });
 
   it.each([6, 19])("says nothing at %i nearby", (nearby) => {
@@ -61,24 +70,24 @@ describe("whyLines: rarity", () => {
   });
 });
 
-describe("whyLines: You marked", () => {
+describe("whyLines: You've leaned toward", () => {
   it.each([
     // [category, liked, line]
     ["ramen_restaurant", ["ramen"], null], // equal to a word of the category
     ["cafe", ["cafe"], null], // equal to the category
     ["bubble_tea_shop", ["bubble-tea"], null], // contained in the category
-    ["ramen_restaurant", ["hand-pulled-noodles", "noodles", "ramen"], "You marked hand pulled noodles."],
-    ["chinese_restaurant", ["noodles", "dumplings"], "You marked noodles + dumplings."],
-    ["coffee_shop", ["matcha", "hojicha", "ube", "cafe"], "You marked matcha + hojicha + ube."],
-    ["cafe", ["cafe", "matcha"], "You marked matcha."],
+    ["ramen_restaurant", ["hand-pulled-noodles", "noodles", "ramen"], "You've leaned toward hand pulled noodles."],
+    ["chinese_restaurant", ["noodles", "dumplings"], "You've leaned toward noodles + dumplings."],
+    ["coffee_shop", ["matcha", "hojicha", "ube", "cafe"], "You've leaned toward matcha + hojicha + ube."],
+    ["cafe", ["cafe", "matcha"], "You've leaned toward matcha."],
   ])("at a %s, liked %j reads %s", (category, liked, line) => {
     expect(lines(category, { liked })).toEqual(line ? [line] : []);
   });
 
   it("writes tags in plain words, never hyphenated", () => {
     expect(lines("bar", { liked: ["listening-bar"], rarest: { tag: "hand_pulled-noodles", nearby: 1 } })).toEqual([
-      "You marked listening bar.",
-      "The only hand pulled noodles spot around here.",
+      "You've leaned toward listening bar.",
+      "The only hand pulled noodles spot on Larper's map nearby.",
     ]);
   });
 });
@@ -94,13 +103,13 @@ describe("whyLines: all together", () => {
         { liked: ["hand-pulled-noodles", "noodles", "ramen"], rarest: { tag: "hand-pulled-noodles", nearby: 3 }, indie: true },
         "Tasty Hand-Pulled Noodles II",
       ),
-    ).toEqual(["You marked hand pulled noodles.", "1 of 3 hand pulled noodles spots around here."]);
+    ).toEqual(["You've leaned toward hand pulled noodles.", "1 of 3 hand pulled noodles spots on Larper's map nearby."]);
   });
 
   it("keeps the order: liked, rarity, independent", () => {
     expect(lines("bar", { liked: ["tiki"], rarest: { tag: "tiki", nearby: 1 }, indie: true })).toEqual([
-      "You marked tiki.",
-      "The only tiki spot around here.",
+      "You've leaned toward tiki.",
+      "The only tiki spot on Larper's map nearby.",
       INDIE,
     ]);
   });
@@ -112,10 +121,10 @@ describe("insider note", () => {
     const insiderNote = { text: "go at dusk", source: "hand-verified" as const, notedAt: "2026-11-26T15:00:00Z" };
     expect(whyLines({ name: "A", category: "cafe", insiderNote }, reasons)).toEqual([
       "Insider note: go at dusk (checked by Larper, Nov 26, 2026)",
-      "You marked ramen.",
+      "You've leaned toward ramen.",
     ]);
   });
   it("is absent without one", () => {
-    expect(whyLines({ name: "A", category: "cafe", insiderNote: null }, reasons)).toEqual(["You marked ramen."]);
+    expect(whyLines({ name: "A", category: "cafe", insiderNote: null }, reasons)).toEqual(["You've leaned toward ramen."]);
   });
 });
