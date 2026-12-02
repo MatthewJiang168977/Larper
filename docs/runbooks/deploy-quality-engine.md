@@ -91,7 +91,7 @@ inside the pre-upgrade hook, which is before CNPG's managed roles are updated by
 release. The Job's `wait-for-roles` init container passes when the owner has CREATEROLE **or** the
 four older service roles exist (`larper_api`, `larper_relay`, `larper_taste`, `larper_ingest`),
 and prod has those four. So it passes on a cluster where `larper` lacks CREATEROLE, and 0024 then
-fails halfway and leaves golang-migrate **dirty**. Check:
+fails and leaves golang-migrate **dirty** at 24 (nothing from 0024 is left behind; section 4 has the recovery). Check:
 
 ```bash
 pod=$(kubectl -n larper get pods -l cnpg.io/cluster=pg,cnpg.io/instanceRole=primary -o name | head -n1)
@@ -218,20 +218,94 @@ images (no pruning found in either), but k3s's own image garbage collection can 
 pressure. Check with `sudo k3s ctr -n k8s.io images ls -q | grep 1f31403` on the VM before
 relying on a rollback, and do not prune images until this deploy is settled.
 
-**A dirty migration** (`schema_migrations` shows `dirty = t`, or the migrate Job failed halfway).
-Stop. Do not `migrate force`, and do not rerun the deploy to see if it clears: forcing the
-version records a state the schema may not be in.
+**A dirty migration** (`schema_migrations` shows `dirty = t`, or the migrate Job failed).
 
-1. Read the Job's error: `kubectl -n larper logs job/migrate` and
-   `kubectl -n larper describe job/migrate`.
-2. The running pods are still the old release (the hook failed before any pod rolled), so the app
-   is up.
-3. Restore from the backup named in 1.8. **Gap:** there is no written in-place restore. The
-   documented paths are the restore drill (`infra/oci-k3s/README.md`, "Restore drill": recovers
-   the backup into a separate cluster to read from) and the rebuild (`RESTORE_FROM=pg
-   SERVER_NAME=pg-2 scripts/oci-up.sh` onto a new VM). Switching the live app to a restored
-   cluster in place has not been rehearsed. Decide with the owner; if this ever matters, rehearse it
-   first.
+Rehearsed on 2026-12-02 against a throwaway local Postgres (see "What the rehearsal showed"
+below). In short: each migration file runs as one transaction, so a failed 0023-0026 leaves
+**none** of its own objects, and the fix is to find the cause, set the version back one, and
+rerun. Restoring from backup is the fallback only if the objects check below finds something
+half-present.
+
+The failed Job is a pre-upgrade hook, so no pod has rolled: the app is still the old release and
+is up. Do not rerun `oci-up.sh` yet: `migrate up` on a dirty database refuses
+(`Dirty database version 24. Fix and force version.`), so a rerun only fails again.
+
+1. **Read the error.** The Job retries (`backoffLimit: 10`, `restartPolicy: OnFailure`), and the
+   newest log is usually just `Dirty database version N`. The cause is in the first attempt. Try
+   `kubectl -n larper logs job/migrate --previous` and `kubectl -n larper describe job/migrate`
+   (the failed Job is kept: its hook delete policy only removes a succeeded one), and the
+   Postgres log: `kubectl -n larper logs pg-1 -c postgres | grep -i -B2 -A6 ERROR`.
+   (How the retries show in the logs was not rehearsed.)
+2. **Note N** (the failed version) from `SELECT version, dirty FROM schema_migrations`. The
+   previous version is N-1 (0024 failing leaves version 24, so go back to 23).
+3. **Confirm the failed migration's objects are absent** (read-only; `psql_ro` as in section 3).
+   Every query must say the object is missing:
+
+   | Failed | Check (all must be absent or false) |
+   |---|---|
+   | 0023 | `SELECT to_regclass('place_facts')` |
+   | 0024 | `SELECT to_regclass('place_reports'), to_regclass('place_reliability')` and `SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = 'larper_reliability')`. Also that `delete_my_history` is unchanged: `SELECT pg_get_functiondef(oid) FROM pg_proc WHERE proname = 'delete_my_history'` must not mention `place_reports`. |
+   | 0025 | `SELECT EXISTS (SELECT FROM information_schema.columns WHERE table_name = 'quests' AND column_name = 'worth_it')` |
+   | 0026 | nothing to check: it only changes data, and a failed file is rolled back whole. |
+
+   Objects of the migrations *before* N exist and should (0023's `place_facts` is there when 0024
+   fails).
+   **If anything from the failed migration exists, stop: that is the half-present case.** Go to
+   step 7.
+4. **Fix the cause.** For the likeliest one, the owner lacking CREATEROLE (0024's
+   `CREATE ROLE larper_reliability` fails with `permission denied to create role`), run
+   `scripts/pg-owner-createrole.sh` (it runs `ALTER ROLE larper CREATEROLE`; a write, so with the
+   owner's approval) and check 1.4 again. Anything else: fix the migration in a PR, never edit it
+   on the VM.
+5. **Set the version back to N-1** (a write to prod, with approval; the rehearsed command).
+   Use the failed release's own migrate image and the `pg-app` URI, as the Job does:
+
+   ```bash
+   img=$(kubectl -n larper get job migrate -o jsonpath='{.spec.template.spec.containers[0].image}')
+   kubectl -n larper run migrate-force --rm -i --restart=Never --image="$img" --overrides='{"spec":{"containers":[{"name":"migrate-force","image":"'"$img"'","imagePullPolicy":"IfNotPresent","args":["-path","/migrations","-database","$(DATABASE_URL)","force","23"],"env":[{"name":"DATABASE_URL","valueFrom":{"secretKeyRef":{"name":"pg-app","key":"uri"}}}]}]}}'
+   ```
+
+   Replace `23` with N-1. The image's entrypoint is `migrate`, so these are the arguments the
+   Job uses with `force` in place of `up`. Rehearsed: the `migrate force` itself. Not
+   rehearsed: this `kubectl run` wrapper (the local test had no k3d). Equivalent, and tested
+   locally, from the Postgres pod: `UPDATE schema_migrations SET version = 23, dirty = false`
+   (the table has one row), run in the Postgres pod without the read-only `PGOPTIONS`, since it writes.
+   Confirm: `SELECT version, dirty FROM schema_migrations` shows `23 | f`.
+6. **Redeploy** with `scripts/oci-up.sh` (images are already imported for that commit; the Job
+   runs `up` and applies N onward). Then section 3.
+7. **Fallback: half-present objects, or any state this does not explain.** Do not force the
+   version. Restore from the backup named in 1.8. **Gap:** there is no written in-place restore.
+   The documented paths are the restore drill (`infra/oci-k3s/README.md`, "Restore drill":
+   recovers the backup into a separate cluster to read from) and the rebuild
+   (`RESTORE_FROM=pg SERVER_NAME=pg-2 scripts/oci-up.sh` onto a new VM). Switching the live app to
+   a restored cluster in place has not been rehearsed. Decide with the owner.
+
+### What the rehearsal showed
+
+Setup: a throwaway local Postgres from the stack's image (`larper-postgres:test`, with PostGIS
+and pgvector), prepared as `db/test/before-migrate.sql` does for CI, brought to schema 22, then
+the same `migrate/migrate:v4.19.0` image the Job uses, `-path /migrations -database <url> up`,
+as the owner `larper`. No k3d and no Kubernetes: the behavior under test is golang-migrate and
+Postgres, not the Job.
+
+- The chart sets **no** `x-multi-statement` or other URL parameters (`migrate.yaml` passes
+  `pg-app`'s `uri` as is). The Dockerfile is `FROM migrate/migrate:v4.19.0`; the driver is
+  `postgres`/`postgresql` (lib/pq; errors read `pq: ...`). Each `.up.sql` is sent as one
+  statement string, which Postgres runs as one implicit transaction.
+- 0023-0026 contain no `BEGIN`/`COMMIT`, `CREATE INDEX CONCURRENTLY`, `ALTER TYPE ... ADD VALUE`
+  or `VACUUM` (grep), so nothing in them escapes that transaction.
+- **A. Deliberate failure** in a local copy of 0024, after `CREATE ROLE` and `CREATE TABLE
+  place_reports` (never committed): left `schema_migrations` at **24, dirty**; `place_facts`
+  (0023) **present**; `larper_reliability` **absent**; `place_reports` **absent**;
+  `place_reliability` **absent**; `quests.worth_it` absent; `delete_my_history` byte-identical to
+  version 22 (md5 equal). A second `migrate up` answered `Dirty database version 24. Fix and
+  force version.` After `migrate force 23` (23, not dirty) and the real files, `up` ran 24, 25, 26:
+  **26, not dirty**, all objects present.
+- **B. The real hazard**, the owner without CREATEROLE and the four older roles present: the
+  `wait-for-roles` query returned **true** for `larper`, so the Job's init container passes.
+  `migrate up` then failed on 0024 with `pq: permission denied to create role`: **24, dirty**,
+  same objects as A. After `ALTER ROLE larper CREATEROLE`, `force 23` and `up`: 26, not dirty.
+  The `UPDATE schema_migrations` alternative was also tested: 23, not dirty, then `up` to 26.
 
 ## 5. Follow-up
 
