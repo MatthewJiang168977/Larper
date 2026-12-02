@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  avatarInitials, avatarInitialsAppearance, CLERK_APPEARANCE, larperOsAuthAppearance, userProfileAppearance,
+  avatarInitials, avatarInitialsAppearance, CLERK_APPEARANCE, larperOsAuthAppearance, larperOsSignUpAppearance,
+  userProfileAppearance,
 } from "./clerk-appearance";
 
 const css = readFileSync(join(__dirname, "../../app/larper-os.css"), "utf8");
@@ -81,6 +82,26 @@ describe("CLERK_APPEARANCE", () => {
     expect(CLERK_APPEARANCE.elements.modalContent).toBe("larper-os larper-os-clerk-modal");
     expect(userProfileAppearance(null).elements.rootBox).toBe("larper-os-clerk-profile");
     expect(json).not.toMatch(/"display":"none"|developmentModeWarning|unsafe_disableDevelopmentModeWarnings/);
+  });
+});
+
+describe("sign-up while sign-ups are restricted", () => {
+  const e = larperOsSignUpAppearance.elements;
+
+  it("draws Clerk's icon as a primary tile: pool, ink, 2px border, the deeper shadow", () => {
+    expect(e.header["& > div > svg:first-child"]).toMatchObject({
+      backgroundColor: "var(--larper-os-pool)",
+      color: "var(--larper-os-ink)",
+      border: "2px solid var(--larper-os-ink)",
+      boxShadow: "var(--larper-os-shadow-primary)",
+    });
+  });
+
+  it("drops the email-support row, and keeps the rest of the sign-up form's look", () => {
+    expect(e.card["& > div:has(> .cl-button:only-child)"]).toEqual({ display: "none" });
+    expect(e.card).toMatchObject(larperOsAuthAppearance.elements.card);
+    expect(e.formButtonPrimary).toBe(larperOsAuthAppearance.elements.formButtonPrimary);
+    expect(larperOsSignUpAppearance.variables).toBe(CLERK_APPEARANCE.variables);
   });
 });
 

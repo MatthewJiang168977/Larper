@@ -158,6 +158,33 @@ export const larperOsAuthAppearance = {
   },
 };
 
+// Sign-up. With sign-ups restricted, Clerk shows its restrictedAccess screen instead of the form:
+// an icon, the heading, and a button that mails a support address. Neither has an element key of
+// its own (the icon is an unclassed svg first in cl-header; the button a bare cl-button straight
+// under cl-card), so they are reached from the keys around them.
+export const larperOsSignUpAppearance = {
+  ...larperOsAuthAppearance,
+  elements: {
+    ...larperOsAuthAppearance.elements,
+    // The icon as a primary action's tile: pool, black, 2px ink border, the deeper offset shadow.
+    header: {
+      "& > div > svg:first-child": {
+        boxSizing: "content-box",
+        padding: "8px",
+        color: osInk,
+        backgroundColor: "var(--larper-os-pool)",
+        border: `2px solid ${osInk}`,
+        borderRadius: "var(--larper-os-radius-window)",
+        boxShadow: "var(--larper-os-shadow-primary)",
+      },
+    },
+    // No support inbox is set, so Clerk would mail support@ its own host: drop the button with
+    // its row, so no gap is left. The footer's "sign in" is the way on. The form's and Google's
+    // buttons sit deeper (inside a form or cl-socialButtons), so this matches only that one.
+    card: { ...larperOsAuthAppearance.elements.card, "& > div:has(> .cl-button:only-child)": { display: "none" } },
+  },
+};
+
 export function larperOsAccountMenuAppearance(osClassName: string) {
   return {
     elements: {

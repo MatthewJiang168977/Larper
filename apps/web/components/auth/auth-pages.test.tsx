@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { isValidElement, Suspense, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { larperOsAuthAppearance } from "./clerk-appearance";
+import { larperOsSignUpAppearance } from "./clerk-appearance";
 import { signInAppearance } from "./demo-account";
 
 const { SignIn, SignUp, ClerkLoading } = vi.hoisted(() => ({
@@ -48,7 +48,7 @@ describe("sign-in and sign-up pages", () => {
   it("passes only appearance to Clerk's sign-up form and keeps it inside Suspense", () => {
     const hit = find(SignUpPage(), SignUp);
     expect(hit?.path).toContain(Suspense);
-    expect(hit?.el.props).toEqual({ appearance: larperOsAuthAppearance });
+    expect(hit?.el.props).toEqual({ appearance: larperOsSignUpAppearance });
   });
 
   it.each([

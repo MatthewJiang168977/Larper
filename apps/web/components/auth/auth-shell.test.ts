@@ -127,7 +127,17 @@ describe("Clerk, themed only", () => {
       title: "create your account",
       subtitle: "welcome in.",
     });
-    expect(JSON.stringify(larperOsLocalization)).not.toMatch(/invited/);
+    expect(JSON.stringify(larperOsLocalization.signUp?.start)).not.toMatch(/invited/);
+  });
+
+  it("says sign-ups are invite-only in Larper's words, with no waitlist or date promised", () => {
+    const r = larperOsLocalization.signUp?.restrictedAccess;
+    expect(r).toMatchObject({ title: "invite only, for now.", actionText: "already have an account?", actionLink: "sign in" });
+    expect(r?.subtitle).toMatch(/invite/);
+    for (const text of Object.values(r ?? {})) {
+      expect(text).toBe(String(text).toLowerCase());
+      expect(text).not.toMatch(/waitlist|wait list|soon|support|20\d\d/i);
+    }
   });
 
   it("writes each error as plain sentences, in the words the form uses", () => {

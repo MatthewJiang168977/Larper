@@ -41,7 +41,7 @@
      A hidden tab draws no frames, so it costs nothing there. */
   display: block;
   transform: scale(1.08);
-  animation: larper-auth-drift 90s ease-in-out infinite alternate;
+  animation: larper-auth-drift 60s ease-in-out infinite alternate;
   will-change: transform;
 }
 

@@ -94,7 +94,7 @@ window; disabled is dashed, flat and `not-allowed`; focus is a 2px ink outline w
 - The quest sheet and the done stamp use `motion/react` (a spring with `stiffness 420,
   damping 40`, and a 100ms shake on a refused check-in).
 - The sign-in, sign-up and account wallpaper drifts across the city: the still zoomed 8% and
-  panned 3% each way over 90s, alternating, by `transform` only (`larper-os-auth.css`).
+  panned 3% each way over 60s, alternating, by `transform` only (`larper-os-auth.css`).
 - Reduced motion: transitions are off under `prefers-reduced-motion: reduce`, the map's palette
   blend is pinned (see Map phases), the wallpaper's drift stops, and `useReducedMotion` gates the JS animation. New motion must
   do the same.
