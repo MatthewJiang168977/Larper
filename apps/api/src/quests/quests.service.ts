@@ -40,6 +40,8 @@ const AREA_TTL_S = 3600;
 const OFFER_STALE_AFTER = '20 hours';
 const OFFER_STALE_METERS = 5000;
 const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
+/** An accepted quest ends at this local hour on the day after it was accepted (DAY_TIME_ZONE). */
+export const ACCEPTED_EXPIRES_AT_HOUR = 4;
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
 const DECK_CACHE_VERSION = 'v6'; // Category exceptions and the liquor-store/shooting-range exclusions.
@@ -163,7 +165,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
 
   async today(userId: string, lat: number, lng: number, radiusM: number, demo = false, now = new Date()) {
     const center = cellOf(lat, lng);
-    await this.expireStaleOffer(userId, lat, lng);
+    await this.expireStaleOffer(userId, lat, lng, now);
 
     // Unseen areas get an ingest job. Until they land, the deck is partial: rank
     // without caching (a cached partial deck would hide the new places for its whole
@@ -701,14 +703,25 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   }
 
   // An offer goes stale if it's old or the user is now far from where it was made.
-  // Accepted quests never expire on their own: the user committed to them.
-  private async expireStaleOffer(userId: string, lat: number, lng: number) {
+  // An accepted quest is never revoked mid-day, and distance never ends it: the user
+  // committed to it. It ends at ACCEPTED_EXPIRES_AT_HOUR the morning after the day it was
+  // accepted (the local calendar day in DAY_TIME_ZONE; accepted_at, or updated_at for rows
+  // from before migration 0016). Expiry is neutral: no QuestEvent, no place report, and the
+  // place can be offered again (recentlyDone only looks at skipped and completed quests).
+  // `now` is used only for the accepted branch; the offered branch still uses the database clock.
+  // The boundary is local wall-clock arithmetic, so a DST change moves it with the clock.
+  private async expireStaleOffer(userId: string, lat: number, lng: number, now = new Date()) {
     await this.pg.query(
       `UPDATE quests SET status = 'expired', updated_at = now(), origin = NULL
-       WHERE user_id = $1 AND status = 'offered'
-         AND (created_at < now() - $4::interval
-              OR NOT ST_DWithin(origin, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $5))`,
-      [userId, lng, lat, OFFER_STALE_AFTER, OFFER_STALE_METERS],
+       WHERE user_id = $1
+         AND ((status = 'offered'
+               AND (created_at < now() - $4::interval
+                    OR NOT ST_DWithin(origin, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $5)))
+              OR (status = 'accepted'
+                  AND $7::timestamptz >=
+                      (date_trunc('day', coalesce(accepted_at, updated_at) AT TIME ZONE $6)
+                       + make_interval(days => 1, hours => $8::int)) AT TIME ZONE $6))`,
+      [userId, lng, lat, OFFER_STALE_AFTER, OFFER_STALE_METERS, DAY_TIME_ZONE, now, ACCEPTED_EXPIRES_AT_HOUR],
     );
   }
 

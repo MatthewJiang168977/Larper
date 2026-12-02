@@ -96,7 +96,7 @@ same person looking.
 - A latest verdict of `closed` or `bad_fit`: not offered, as quest or lead. Applied after
   the deck cache, so a tap takes effect on the next request.
 - A note: the quest response carries it with its date; "Why this place" shows it first.
-- A quest the user already has is never revoked.
+- A quest the user already has is never revoked mid-day (it ends at 04:00 the next morning, section 6).
 
 ### The page
 
@@ -285,6 +285,20 @@ never shown as closed.
 with unknown hours after 6pm" (`eligibility.ts`, rule d). The owner asked for the
 generalised rule above, which replaces it: with the flag on, unverified places are offered
 in the evening too.
+
+## 6. How long an accepted quest lasts
+
+An accepted quest is never revoked mid-day, and distance never ends it: the user committed
+to it. It ends at 04:00 New York time the
+morning after the day it was accepted (`ACCEPTED_EXPIRES_AT_HOUR`, `DAY_TIME_ZONE` in
+`quests.service.ts`; `accepted_at`, or `updated_at` for rows from before migration 0016).
+Before this, an accepted quest lasted until the user checked in or tapped "not today", so a
+user who accepted and never went saw the same quest for ever.
+
+Expiry is neutral, like an expired offer: status `expired`, `origin` cleared, no QuestEvent
+(so no taste change), no PlaceReport, nothing in the outbox. An expired quest is hidden from
+the journal, and its place is not excluded from later decks (`recentlyDone` looks only at
+skipped and completed quests), so it can come back. The "want to go" list keeps the place.
 
 ## Not in this work
 
