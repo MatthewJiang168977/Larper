@@ -6,7 +6,9 @@
 //   b) Not in a blocked category (medical, adult, worship, schools, government, residential,
 //      day care, funeral, courts and jails, gambling).
 //   c) Not a duplicate of a better-confidence place with the same name within 50 m.
-//   d) Not a place whose hand-verified hours say it will be closed when the walk there ends
+//   d) Not a place whose name says it is a trade or service business while its category says
+//      leisure (a plumber filed as a hobby shop): the name contradicts the category.
+//   e) Not a place whose hand-verified hours say it will be closed when the walk there ends
 //      (behind a flag). Unverified and unknown hours are still offered.
 //
 // The gate never revokes a quest the user already has: it decides what gets offered next.
@@ -247,6 +249,109 @@ export function dedupe<T extends DedupeItem>(items: readonly T[], radiusM = DUPL
   return items.filter((p) => !dropped.has(p));
 }
 
+// --- d) name against category -----------------------------------------------------
+
+// Overture sometimes files a trade business under a leisure category: "1st Ave Plumbing and
+// Heating" came as a hobby shop (and so fired the art-supply and hobby-shop tags). The data
+// has it the other way round too: law offices and realtors filed as restaurants. A place whose
+// name holds one of these terms as a whole word is not offered when its category is a leisure
+// one. Matched on normalizeName() of the name, so case, accents, "&" and punctuation don't
+// matter ("Dry-Clean" reads "dry clean").
+export const TRADE_NAME_TERMS: readonly { term: string; why: string }[] = [
+  { term: 'plumbing', why: 'plumbers: the 1st Ave Plumbing and Heating mislabel that started this rule' },
+  { term: 'plumber', why: 'plumbers' },
+  { term: 'plumbers', why: 'plural of plumber; whole-word matching would miss it' },
+  { term: 'heating', why: 'heating contractors, usually paired with plumbing' },
+  { term: 'hvac', why: 'heating and air-conditioning contractors' },
+  { term: 'electrical', why: 'electrical contractors and supply houses' },
+  { term: 'electrician', why: 'electricians' },
+  { term: 'electricians', why: 'plural of electrician' },
+  { term: 'contractor', why: 'general contractors' },
+  { term: 'contractors', why: 'plural of contractor' },
+  { term: 'construction', why: 'builders; the data has them as pools, hobby shops and restaurants' },
+  { term: 'roofing', why: 'roofers' },
+  { term: 'locksmith', why: 'locksmiths, filed as convenience stores in the data' },
+  { term: 'insurance', why: 'insurance brokers and agencies' },
+  { term: 'attorney', why: 'law practices' },
+  { term: 'attorneys', why: 'plural of attorney' },
+  { term: 'law office', why: 'law practices, filed as restaurants in the data' },
+  { term: 'law firm', why: 'law practices' },
+  { term: 'accounting', why: 'accountants, filed as restaurants in the data' },
+  { term: 'tax service', why: 'tax preparers' },
+  { term: 'realty', why: 'real-estate brokers, filed as restaurants in the data' },
+  { term: 'real estate', why: 'real-estate brokers and managers' },
+  { term: 'dental', why: 'dentists (the medical block only sees the category)' },
+  { term: 'dentist', why: 'dentists' },
+  { term: 'clinic', why: 'medical, beauty and repair clinics the category hides' },
+  { term: 'storage', why: 'storage units and luggage storage, not a destination' },
+  { term: 'moving', why: 'moving companies' },
+  { term: 'laundromat', why: 'laundromats, filed as restaurants in the data' },
+  { term: 'dry clean', why: 'dry cleaners' },
+  { term: 'auto repair', why: 'garages' },
+  { term: 'collision', why: 'auto-body shops' },
+];
+
+// A trade term only counts under these roots. A plumber in services_and_business or a garage in
+// travel_and_transportation is not leisure material, and this rule is not what keeps it out.
+export const LEISURE_ROOT_CATEGORIES: readonly string[] = [
+  'food_and_drink', 'shopping', 'arts_and_entertainment', 'sports_and_recreation', 'cultural_and_historic', 'lodging',
+];
+
+// A place with one of these anywhere in its hierarchy is a venue whose name is branding, so a
+// trade word in it is a pun or a landmark's old name: "The Locksmith" and "Red Hook Locksmith"
+// are bars, "Storage" is a gallery, "Moving Visions Dance" a dance studio, "Margaret Sanger
+// Clinic" a historic site.
+export const NAME_PLAY_CATEGORIES: readonly string[] = [
+  'alcoholic_beverage_venue', 'bar', 'museum', 'art_gallery', 'performing_arts_venue', 'music_venue', 'theatre_venue',
+  'dance_studio', 'historic_site',
+];
+
+// Words that make the name itself say it is a venue: "Plumbing Bar" is a bar even if the
+// listing's category is vague. Whole words, as normalizeName() writes them.
+export const VENUE_NAME_WORDS: readonly string[] = [
+  'bar', 'pub', 'tavern', 'cafe', 'coffee', 'brewery', 'brewing', 'taproom', 'lounge', 'speakeasy', 'bistro',
+  'gallery', 'museum', 'theater', 'theatre', 'cinema',
+];
+
+// Phrases where the trade word is something else.
+export const TRADE_NAME_PHRASE_EXCEPTIONS: readonly { phrase: string; why: string }[] = [
+  { phrase: 'moving image', why: '"Moving Image" is film (museums, cinemas, archives), not a mover' },
+  { phrase: 'moving images', why: 'same, plural' },
+  { phrase: 'moving picture', why: 'film, not a mover' },
+  { phrase: 'moving pictures', why: 'same, plural' },
+];
+
+// Stable source IDs (as CATEGORY_EXCEPTION_IDS): real leisure places the rule would drop.
+export const TRADE_NAME_EXCEPTION_IDS: readonly string[] = [
+  '768b1a1b-d13e-4f69-a1dc-2fed274632d3', // Fulgurances, Laundromat: a restaurant in a former laundromat
+];
+const TRADE_NAME_EXCEPTIONS = new Set(TRADE_NAME_EXCEPTION_IDS);
+
+const padded = (s: string) => ` ${normalizeName(s)} `;
+
+/** The trade term this name holds as a whole word, or null. */
+export function tradeTermIn(name: string): string | null {
+  const n = padded(name);
+  for (const { term } of TRADE_NAME_TERMS) if (n.includes(padded(term))) return term;
+  return null;
+}
+
+/**
+ * True when the name says trade or service and the category says leisure, and nothing says
+ * the name is a venue's branding. Such a place is not eligible.
+ */
+export function nameContradictsCategory(p: { name: string; categories: readonly string[]; overtureId?: string }): boolean {
+  if (p.overtureId && TRADE_NAME_EXCEPTIONS.has(p.overtureId)) return false;
+  const cats = p.categories.map((c) => c.toLowerCase());
+  if (!cats.some((c) => LEISURE_ROOT_CATEGORIES.includes(c))) return false;
+  if (tradeTermIn(p.name) === null) return false;
+  if (cats.some((c) => NAME_PLAY_CATEGORIES.includes(c))) return false;
+  const n = padded(p.name);
+  if (VENUE_NAME_WORDS.some((w) => n.includes(padded(w)))) return false;
+  if (TRADE_NAME_PHRASE_EXCEPTIONS.some((e) => n.includes(padded(e.phrase)))) return false;
+  return true;
+}
+
 // --- the static rules together ----------------------------------------------------
 
 export interface GateItem extends DedupeItem {
@@ -254,15 +359,16 @@ export interface GateItem extends DedupeItem {
   overtureId: string;
 }
 
-/** a), b), then c): what rank() runs on the candidates before scoring them. */
+/** a), b), d), then c): what rank() runs on the candidates before scoring them. */
 export function applyStaticGate<T extends GateItem>(items: readonly T[], minConfidence: number = MIN_CONFIDENCE): T[] {
   return dedupe(items.filter((p) =>
     meetsConfidence(p.confidence, minConfidence) &&
-    (CATEGORY_EXCEPTIONS.has(p.overtureId) || !isBlockedCategory(p.categories)),
+    (CATEGORY_EXCEPTIONS.has(p.overtureId) || !isBlockedCategory(p.categories)) &&
+    !nameContradictsCategory(p),
   ));
 }
 
-// --- d) closed on arrival ---------------------------------------------------------
+// --- e) closed on arrival ---------------------------------------------------------
 
 export interface GateConfig {
   minConfidence: number;

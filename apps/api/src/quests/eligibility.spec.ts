@@ -8,6 +8,10 @@ import {
   dedupe,
   DEFAULT_MIN_CONFIDENCE,
   isBlockedCategory,
+  nameContradictsCategory,
+  tradeTermIn,
+  TRADE_NAME_TERMS,
+  TRADE_NAME_EXCEPTION_IDS,
   meetsConfidence,
   minConfidenceFromEnv,
   normalizeName,
@@ -392,6 +396,99 @@ describe('applyStaticGate', () => {
 
   it.each(['liquor_store', 'shooting_range'])('excludes %s from the deck', (category) => {
     expect(applyStaticGate([{ ...base, id: '1', confidence: 0.99, categories: [category] }])).toEqual([]);
+  });
+});
+
+describe('d) name against category', () => {
+  const hobby = ['shopping', 'specialty_store', 'arts_crafts_and_hobby_store', 'hobby_shop'];
+  const bar = ['food_and_drink', 'alcoholic_beverage_venue', 'bar', 'cocktail_bar'];
+  const contradicts = (name: string, categories: string[] = hobby, overtureId = 'x') =>
+    nameContradictsCategory({ name, categories, overtureId });
+
+  it('drops the 1st Ave Plumbing and Heating case: trade name, hobby shop category', () => {
+    expect(contradicts('1st Ave Plumbing and Heating')).toBe(true);
+    const out = applyStaticGate([{
+      id: '1', overtureId: 'p', name: '1st Ave Plumbing and Heating', lat: 40.73, lng: -73.99,
+      confidence: 0.92, categories: hobby,
+    }]);
+    expect(out).toEqual([]);
+  });
+
+  it.each(TRADE_NAME_TERMS.map((t) => t.term))('drops a leisure-category place whose name has "%s"', (term) => {
+    expect(contradicts(`Acme ${term} Co`)).toBe(true);
+  });
+
+  it('matches whole words, case-insensitively, through punctuation and "&"', () => {
+    expect(tradeTermIn('PLUMBING & HEATING')).toBe('plumbing');
+    expect(tradeTermIn('Dry-Clean Express')).toBe('dry clean');
+    expect(tradeTermIn("Joe's Law Office")).toBe('law office');
+    expect(tradeTermIn('Acme  Real   Estate')).toBe('real estate');
+  });
+
+  it.each(['Heatingly Good Pies', 'Constructionist Books', 'Dentalium Shell Shop', 'Storages R Us'])(
+    'does not match a term inside a longer word: %s',
+    (name) => {
+      expect(tradeTermIn(name)).toBeNull();
+      expect(contradicts(name)).toBe(false);
+    },
+  );
+
+  it('keeps a leisure place with no trade term', () => {
+    expect(contradicts('Tompkins Square Hobby Shop')).toBe(false);
+  });
+
+  it('only applies under a leisure root', () => {
+    expect(contradicts('Acme Plumbing', ['services_and_business', 'home_service', 'plumbing'])).toBe(false);
+    expect(contradicts('Acme Collision', ['travel_and_transportation', 'automotive_service'])).toBe(false);
+    expect(contradicts('Acme Plumbing', [])).toBe(false);
+  });
+
+  it('drops realtors, lawyers and laundromats filed as restaurants', () => {
+    const restaurant = ['food_and_drink', 'restaurant'];
+    expect(contradicts('Black Rock Realty Llc', restaurant)).toBe(true);
+    expect(contradicts('Law Office Of Dehai Zhang', restaurant)).toBe(true);
+    expect(contradicts('Y & W Accounting Services Llc', restaurant)).toBe(true);
+  });
+
+  describe('stays eligible: the term is decoration or the place really is leisure', () => {
+    it('"Plumbing Bar": a bar by category and by name', () => {
+      expect(contradicts('Plumbing Bar', bar)).toBe(false);
+      expect(contradicts('Plumbing Bar', ['food_and_drink', 'restaurant'])).toBe(false); // the name says bar
+    });
+    it('"The Locksmith" and "Red Hook Locksmith": bars', () => {
+      expect(contradicts('The Locksmith', bar)).toBe(false);
+      expect(contradicts('Red Hook Locksmith Inc.', ['food_and_drink', 'alcoholic_beverage_venue', 'bar', 'wine_bar'])).toBe(false);
+    });
+    it('"Moving Image": a museum by category, and by phrase whatever the category', () => {
+      expect(contradicts('Museum of the Moving Image', ['cultural_and_historic', 'museum'])).toBe(false);
+      expect(contradicts('Moving Image Archive', ['arts_and_entertainment'])).toBe(false);
+      expect(contradicts('Moving Pictures Film Club', ['arts_and_entertainment'])).toBe(false);
+      expect(contradicts('Moving Company', ['arts_and_entertainment'])).toBe(true); // the control: a mover
+    });
+    it('galleries, dance studios, historic sites and music venues keep their names', () => {
+      expect(contradicts('Storage', ['arts_and_entertainment', 'arts_and_crafts_space', 'art_gallery'])).toBe(false);
+      expect(contradicts('Moving Visions Dance', ['sports_and_recreation', 'sport_or_fitness_facility', 'dance_studio'])).toBe(false);
+      expect(contradicts('Margaret Sanger Clinic', ['cultural_and_historic', 'historic_site'])).toBe(false);
+      expect(contradicts('Dental Floss Social Club', ['arts_and_entertainment', 'music_venue'])).toBe(false);
+    });
+    it('cafes and coffee shops with a trade word in the name', () => {
+      expect(contradicts('Laundromat Cafe', ['food_and_drink', 'restaurant'])).toBe(false);
+      expect(contradicts('Construction Coffee', ['food_and_drink'])).toBe(false);
+    });
+    it('the listed exception ids, and only those', () => {
+      expect(contradicts('Fulgurances, Laundromat', ['food_and_drink', 'restaurant'], TRADE_NAME_EXCEPTION_IDS[0])).toBe(false);
+      expect(contradicts('Fulgurances, Laundromat', ['food_and_drink', 'restaurant'], 'other')).toBe(true);
+    });
+  });
+
+  it('is applied by applyStaticGate and leaves the others in place', () => {
+    const base = { lat: 40.73, lng: -73.99, confidence: 0.92, overtureId: 'o' };
+    const out = applyStaticGate([
+      { ...base, id: '1', name: '1st Ave Plumbing and Heating', categories: hobby },
+      { ...base, id: '2', name: 'Plumbing Bar', categories: bar, lat: 40.74 },
+      { ...base, id: '3', name: 'Tompkins Hobby Shop', categories: hobby, lat: 40.75 },
+    ]);
+    expect(out.map((p) => p.id)).toEqual(['2', '3']);
   });
 });
 
