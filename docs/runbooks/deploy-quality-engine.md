@@ -1,5 +1,9 @@
 # Deploy: the quality engine (migrations 0023-0026, reliability-worker)
 
+**Outcome: deployed 2026-12-03.** Commit `589c5d3`, helm revision 24. Rollback revision: 23.
+Backup taken before the deploy: `pg-before-quality-engine-20261203t200232`. The text below was
+written before the deploy and corrected afterwards from what happened.
+
 The first deploy since `1f31403` (#129), which is what prod runs today (checked 2026-12-02:
 `schema_migrations` at version 22, not dirty; api, outbox-relay, taste-worker and ingest-worker
 all on `1f31403`; no reliability-worker). It applies four migrations and creates one component.
@@ -50,16 +54,27 @@ There is **no** `kubectl rollout restart` in `oci-up.sh`: the new image tags rol
 
 ## 1. Preflight (all read-only unless stated)
 
-**1.1 Choose the commit and a clean place to deploy from.** `oci-up.sh` deploys the checkout it
-lives in (`cd "$(dirname "$0")/.."`), tagged with `git rev-parse --short HEAD`. `C:\dev\larper`
-may be on a feature branch; use a clean worktree of the commit to deploy instead, and do not
-switch branches or edit anything in it while the script runs.
+**1.1 Choose the commit and deploy it from `C:\dev\larper`.** `oci-up.sh` deploys the checkout it
+lives in (`cd "$(dirname "$0")/.."`), tagged with `git rev-parse --short HEAD`. It also reads two
+things by relative path that are gitignored and exist only in `C:\dev\larper`: the Terraform
+state of `infra/terraform/aws` (through `terraform output`, for the SQS key) and
+`apps/web/.env.local`. So a fresh worktree fails at the `terraform output`. Do not deploy from a
+worktree, do not copy those files into one, and never run `terraform init` in a worktree.
+
+In `C:\dev\larper`, `git status --short` must print nothing before you switch. Note the branch
+you are on, then detach at the commit to deploy:
 
 ```bash
+cd /c/dev/larper
+git status --short                      # must be empty
+git branch --show-current               # note it, to switch back
 git fetch origin
-git worktree add ../larper-deploy <commit-to-deploy>   # not a branch with unreviewed work
-cd ../larper-deploy && git status --porcelain && git rev-parse --short HEAD   # empty, then the tag
+git switch --detach <commit-to-deploy>  # not a branch with unreviewed work
+git rev-parse --short HEAD              # the image tag
 ```
+
+Do not switch branches or edit anything in `C:\dev\larper` while the script runs. When the deploy
+(and any redeploy from section 4) is finished, go back with `git switch <that branch>`.
 
 **1.2 Keep #149 out of this deploy.** #149 is an open Dependabot bump of the Postgres image. The
 Postgres image tag follows the contents of `infra/postgres` (`scripts/pg-tag.sh`); when it
@@ -144,9 +159,20 @@ kubectl -n larper wait backup/$b --for=jsonpath='{.status.phase}'=completed --ti
 
 Do not deploy until it says completed.
 
+**1.9 Docker Desktop is running.** Without it the first image build fails, after `bootstrap.sh`
+has already run on the VM.
+
+```bash
+docker info --format '{{.ServerVersion}}'   # prints a version, not an error
+```
+
 ## 2. Deploy
 
-From the clean worktree of step 1.1, with the tunnel from 1.3 closed:
+From `C:\dev\larper`, detached at the commit as in step 1.1, with the tunnel from 1.3 closed.
+
+**On Windows, run it in Git Bash.** A pasted line can pick up an invisible U+0083 or U+0096
+character in front of it, and Bash then answers `command not found` for a command that looks
+right. Type the command, or paste with Shift+Insert.
 
 ```bash
 scripts/oci-up.sh
@@ -183,6 +209,25 @@ kubectl -n larper get deploy -o wide                                # api, outbo
 kubectl -n larper get deploy,pods | grep -i reliability             # reliability-worker 1/1, pod Running
 kubectl -n larper logs deploy/reliability-worker --tail=30          # no errors
 kubectl -n larper logs deploy/api --tail=50                         # no errors
+```
+
+**`reliability-worker` can log in to Postgres.** On the first deploy its first sweep can fail with
+`password authentication failed for user "larper_reliability"`: migration 0024 creates the role
+`NOLOGIN` in the pre-upgrade hook, and CNPG makes it a login role with its password a moment
+later. An error like that in the logs is not enough to act on. Check both:
+
+```bash
+kubectl -n larper get cluster pg -o jsonpath='{.status.managedRolesStatus}{"\n"}'
+# larper_reliability is listed as reconciled and has a passwordStatus entry
+psql_ro -c "SELECT usename, state, backend_start FROM pg_stat_activity WHERE usename = 'larper_reliability'"
+# at least one row: the worker is connected
+```
+
+Restart the worker only if neither check passes. A restart is a change to the VM, so it needs the
+owner's approval:
+
+```bash
+kubectl -n larper rollout restart deploy/reliability-worker
 ```
 
 **Demo reports are gone (#153, migration 0026).** This counts the reports 0026 deletes; after the
