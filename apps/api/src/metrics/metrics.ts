@@ -17,6 +17,25 @@ const httpDuration = new Histogram({
   registers: [registry],
 });
 
+// quests/today end to end inside the service (auth excluded), by where the deck came from
+// (cache_hit, deck_build, ingest_wait: areas still being ingested, so nothing is cached or
+// offered; failed) and whether it wrote a new offer. Recorded by quests/today-timing.ts.
+const TODAY_BUCKETS = [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 10, 15, 30, 60];
+export const todayDuration = new Histogram({
+  name: 'quest_today_duration_seconds',
+  help: 'quests/today service time, by deck path and whether a quest was offered',
+  labelNames: ['path', 'offer'],
+  buckets: TODAY_BUCKETS,
+  registers: [registry],
+});
+export const todayPhaseDuration = new Histogram({
+  name: 'quest_today_phase_duration_seconds',
+  help: 'Time in each phase of quests/today (area_stats and candidates overlap inside deck)',
+  labelNames: ['phase'],
+  buckets: [0.005, 0.01, ...TODAY_BUCKETS],
+  registers: [registry],
+});
+
 // Cache-aside lookups by cache (the key prefix: deck, area) and result (hit, miss,
 // error). Hit rate = hit / (hit + miss + error).
 export const cacheLookups = new Counter({
