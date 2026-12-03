@@ -51,8 +51,10 @@ The brief allowed no questions mid-task, so these were decided and are open to c
 - **Fonts are Google Fonts under the OFL,** loaded with `next/font/google`. That downloads them at
   build time and serves them from our own origin.
 - **Phase palettes:** the map keeps its existing five palettes (`DESIGN.md`, Map phases). Each
-  direction adds one accent colour per phase, taken from that phase's map colours, plus a day
-  surface and a night surface.
+  direction adds one accent colour per phase, picked to echo that phase's hue (dawn violet, day
+  pink-red, golden amber, dusk coral, night lamp light or neon) rather than computed from the map
+  hexes, plus a day surface and a night surface. Contrast is measured against flat surfaces;
+  the comps keep texture out from under text so those numbers hold.
 
 ---
 
@@ -70,7 +72,7 @@ colours.
 plates and at normal width for labels. Public Sans (OFL), a civic text face, sets the body.
 
 **Colour.** White enamel `#F5F2EA` with ink `#111111`. At night the sheet turns to black enamel.
-Each phase has a "line colour", taken from its map palette:
+Each phase has a "line colour" that echoes its map palette:
 
 | phase | accent | text on accent | ink on ground | accent as text |
 |---|---|---|---|---|
@@ -125,7 +127,7 @@ text:
 Muted text is 6.22:1 by day and 7.31:1 at night.
 
 **Borders, shadows, texture.** Paper lies flat, so there are no drop shadows. The texture is grain
-(an SVG noise tile) and misregistration: a second copy of each title in the phase ink, offset by
+(an SVG noise tile, on the map and the cover only, never under the ticket's text) and misregistration: a second copy of each title in the phase ink, offset by
 3px and multiplied. Edges are perforations, CSS-masked notches and dotted leaders.
 
 **Why it fits Larper.** A quest is a small, odd, printed-feeling thing, like a ticket to one

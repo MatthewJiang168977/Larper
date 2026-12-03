@@ -100,20 +100,20 @@ export function FieldGuideSignIn() {
         <main className="fg-page">
           <h1 className="fg-name fg-name--auth">sign in</h1>
           <p className="fg-lede">One quest a day, picked for you. Your journal keeps every one.</p>
-          <form className="fg-form" action="#">
+          <div className="fg-form" role="group" aria-label="sign in">
             <label className="fg-input">
               <span className="fg-typed">email</span>
               <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
             </label>
             <button type="button" className="fg-button fg-button--ink">continue <Icon name="arrow" /></button>
             <button type="button" className="fg-button">continue with Google</button>
-          </form>
+          </div>
           <aside className="fg-demo">
             <p className="fg-typed">just looking?</p>
             <p>Try the shared demo, no account needed.</p>
             <button type="button" className="fg-button">try the demo</button>
           </aside>
-          <p className="fg-foot">No account yet? <a href="#">sign up</a></p>
+          <p className="fg-foot">No account yet? <a href="#" className="dir-tap">sign up</a></p>
         </main>
       </div>
     </CompRoot>

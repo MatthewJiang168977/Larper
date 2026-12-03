@@ -66,6 +66,11 @@
   flex: none;
 }
 
+.dir a.dir-tap {
+  display: inline-flex;
+  align-items: center;
+}
+
 .dir .dir-back {
   display: inline-flex;
   margin-right: 6px;
@@ -105,6 +110,14 @@
 .drawn-map .dm-route { fill: none; stroke: var(--d-accent); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
 .drawn-map .dm-you { fill: var(--map-label); stroke: var(--map-paper); stroke-width: 4; }
 .drawn-map .dm-you-ring { fill: none; stroke: var(--map-label); stroke-width: 2; opacity: 0.45; }
+
+/* The quest sheet scrolls inside itself on short screens (landscape phones). */
+.dir .sg-sheet,
+.dir .pr-ticket,
+.dir .fg-label-card {
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+}
 
 /* Reduced motion: comps have little motion; whatever there is stops. */
 @media (prefers-reduced-motion: reduce) {

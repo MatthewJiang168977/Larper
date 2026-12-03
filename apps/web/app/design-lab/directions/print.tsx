@@ -85,14 +85,14 @@ export function PrintSignIn() {
         </section>
         <main className="pr-auth-panel">
           <h1 className="pr-title pr-title--auth" data-text="sign in">sign in</h1>
-          <form className="pr-form" action="#">
+          <div className="pr-form" role="group" aria-label="sign in">
             <label className="pr-field">
               <span className="pr-label">email</span>
               <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
             </label>
             <button type="button" className="pr-button pr-button--ink">continue <Icon name="arrow" /></button>
             <button type="button" className="pr-button">continue with Google</button>
-          </form>
+          </div>
           <aside className="pr-demo-ticket">
             <div className="pr-stub" aria-hidden="true"><span>demo</span></div>
             <div className="pr-demo-body">
@@ -100,7 +100,7 @@ export function PrintSignIn() {
               <button type="button" className="pr-button">try the demo</button>
             </div>
           </aside>
-          <p className="pr-foot">no account yet? <a href="#">sign up</a></p>
+          <p className="pr-foot">no account yet? <a href="#" className="dir-tap">sign up</a></p>
         </main>
       </div>
     </CompRoot>

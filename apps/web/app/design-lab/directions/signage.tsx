@@ -90,7 +90,7 @@ export function SignageSignIn() {
             <span className="sg-arrow-tile"><Icon name="arrow" size={26} /></span>
             sign in
           </h1>
-          <form className="sg-form" action="#">
+          <div className="sg-form" role="group" aria-label="sign in">
             <label className="sg-field">
               <span className="sg-label">email</span>
               <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
@@ -98,12 +98,12 @@ export function SignageSignIn() {
             <button type="button" className="sg-button sg-button--primary">continue <Icon name="arrow" /></button>
             <p className="sg-or"><span>or</span></p>
             <button type="button" className="sg-button">continue with Google</button>
-          </form>
+          </div>
           <aside className="sg-demo">
             <p>just looking? try the shared demo, no account needed.</p>
             <button type="button" className="sg-button sg-button--ink">try the demo</button>
           </aside>
-          <p className="sg-foot">no account yet? <a href="#">sign up</a></p>
+          <p className="sg-foot">no account yet? <a href="#" className="dir-tap">sign up</a></p>
         </main>
       </div>
     </CompRoot>

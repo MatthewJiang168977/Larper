@@ -10,7 +10,7 @@ const H = 1000;
 const avenues = [-500, -300, -100, 100, 300, 500, 700]; // across the tilted grid
 const streets = Array.from({ length: 22 }, (_, i) => -1000 + i * 95);
 
-export const QUEST_PIN = { x: 770, y: 330 };
+export const QUEST_PIN = { x: 770, y: 250 };
 export const YOU = { x: 680, y: 560 };
 
 function Grid({ className }: { className: string }) {

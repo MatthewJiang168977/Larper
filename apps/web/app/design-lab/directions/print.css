@@ -8,7 +8,6 @@
   font-family: var(--dir-font-menu), Georgia, serif;
   font-size: 17px;
   line-height: 1.45;
-  background-image: var(--pr-grain);
 }
 
 .dir-print[data-phase="night"] { --pr-blend: screen; }
@@ -41,7 +40,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px 8px 16px;
-  background: var(--d-ground) var(--pr-grain);
+  background: var(--d-ground);
   border-bottom: 2px solid var(--d-ink);
 }
 
@@ -88,7 +87,7 @@
   display: grid;
   grid-template-columns: var(--pr-stub) 1fr;
   max-width: 520px;
-  background: var(--d-ground) var(--pr-grain);
+  background: var(--d-ground);
   color: var(--d-ink);
   -webkit-mask:
     radial-gradient(circle 10px at var(--pr-stub) 0, #0000 97%, #000) top / 100% 51% no-repeat,
@@ -245,6 +244,7 @@
   justify-content: flex-end;
   min-height: 300px;
   padding: 20px;
+  background-image: var(--pr-grain);
   border-bottom: 2px solid var(--d-ink);
 }
 
@@ -353,7 +353,6 @@
   font-size: 15px;
   letter-spacing: 0.12em;
   transform: rotate(-6deg);
-  opacity: 0.92;
 }
 
 .dir-print .pr-ticket--entry .pr-title { margin-top: 44px; }
