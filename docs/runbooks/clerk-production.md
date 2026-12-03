@@ -92,3 +92,29 @@ Reference [Clerk DNS, certificates and authorized parties](https://clerk.com/doc
   accounts and data created during the window for the next attempt.
 
 Reference [Clerk webhook setup and delivery](https://clerk.com/docs/guides/development/webhooks/syncing).
+
+## Inviting pilot users
+
+Invite with `scripts/invite.sh`, not from the Clerk dashboard. A dashboard invitation can't
+set a redirect URL, so its link opens Clerk's Account Portal instead of Larper's themed
+sign-up page. The script sends each invitation with
+`redirect_url=https://playlarper.com/sign-up`.
+
+It sends real email from the production instance, so running it without `--dry-run` is a
+live Clerk change and needs the owner's approval.
+
+- [ ] Keep the production `CLERK_SECRET_KEY` (`sk_live_...`) in
+  `~/.oci/larper-web-prod.env` (or name another file in `WEB_ENV`), outside the repository.
+  The script refuses any other kind of key.
+- [ ] Check the list first. This reads no key and sends nothing:
+  `scripts/invite.sh --dry-run --file list.txt`. One address per line; `#` starts a comment.
+  Keep the list outside the repository.
+- [ ] Send: `scripts/invite.sh --file list.txt`, or `scripts/invite.sh a@example.com
+  b@example.com`. Invitations expire after 30 days; change that with `--expires-days N`.
+- [ ] Read the line for each address: `invited`, `already invited`, `already a user` or
+  `error: ...`. The script exits non-zero if any errored and never retries. After
+  `no response from Clerk`, check the dashboard's invitations. Running the list again does
+  not invite anyone twice. Clerk limits invitations to 100 requests an hour; the script
+  stops sending when it is rate limited.
+- [ ] Open the first invitation yourself (a disposable address) and confirm the link lands
+  on `https://playlarper.com/sign-up` and the sign-up completes.
