@@ -25,6 +25,8 @@
 #   WEB_ORIGIN=https://example.com  # the web app (CORS and Clerk's authorized parties)
 #   ACME_ENV=staging                # staging | production | off (no certificate)
 #   ACME_EMAIL=you@example.com      # optional ACME contact
+#   ADMIN_USER_IDS=<id>,<id>        # optional: who may use /admin/* (Larper user ids or
+#                                   # Clerk user_... ids, no spaces); unset: no admins
 # Then ports 80 and 443 open in the VCN security list and the VM's firewall, and the
 # API answers at https://$PUBLIC_HOST. Without PUBLIC_HOST both are SSH-only.
 #   SECURITY_LIST=open|closed|skip  # override the security list: e.g. closed to deploy
@@ -110,7 +112,7 @@ PUBLIC_ENV=${PUBLIC_ENV:-$HOME/.oci/larper-public.env}
 if [[ -f $PUBLIC_ENV && $CLOSE == 0 ]]; then
   while IFS='=' read -r k v; do
     v=${v%$'\r'}
-    case $k in PUBLIC_HOST | WEB_ORIGIN | ACME_ENV | ACME_EMAIL) [[ -n ${!k:-} ]] || printf -v "$k" '%s' "$v" ;; esac
+    case $k in PUBLIC_HOST | WEB_ORIGIN | ACME_ENV | ACME_EMAIL | ADMIN_USER_IDS) [[ -n ${!k:-} ]] || printf -v "$k" '%s' "$v" ;; esac
   done < <(grep -E '^[A-Z_]+=' "$PUBLIC_ENV")
 fi
 PUBLIC_HOST=${PUBLIC_HOST:-}
@@ -118,6 +120,7 @@ PUBLIC_HOST=${PUBLIC_HOST:-}
 WEB_ORIGIN=${WEB_ORIGIN:-}
 ACME_ENV=${ACME_ENV:-staging}
 ACME_EMAIL=${ACME_EMAIL:-}
+ADMIN_USER_IDS=${ADMIN_USER_IDS:-}
 PUBLIC=0
 if [[ -n $PUBLIC_HOST ]]; then
   PUBLIC=1
@@ -139,6 +142,9 @@ DEMO_ENV=${DEMO_ENV:-$HOME/.oci/larper-demo.env}
 if [[ $CLOSE == 0 ]]; then
   # shellcheck source=lib/oci-secrets.sh
   source scripts/lib/oci-secrets.sh
+  if [[ -n $ADMIN_USER_IDS ]]; then
+    secret_shape "ADMIN_USER_IDS (environment or $PUBLIC_ENV)" "$ADMIN_IDS_RE" "$ADMIN_USER_IDS"
+  fi
   # aws-sqs: the ingest-worker's SQS key (infra/terraform/aws). A failed output stops
   # the script at the assignment.
   SQS_ACCESS_KEY_ID=$(terraform -chdir=infra/terraform/aws output -raw access_key_id)
@@ -501,6 +507,13 @@ if [[ $PUBLIC == 1 ]]; then
     --set-string clerk.authorizedParties="$WEB_ORIGIN")
 fi
 
+admin_args "$ADMIN_USER_IDS"
+if [[ -n $ADMIN_USER_IDS ]]; then
+  log "admins: ADMIN_USER_IDS is set"
+else
+  log "no ADMIN_USER_IDS: no admins (/admin/* answers 404)"
+fi
+
 log "larper"
 # A cluster from before the per-service DB roles needs this once (see the script).
 scripts/pg-owner-createrole.sh
@@ -513,7 +526,7 @@ helm upgrade --install larper infra/helm/larper -n larper -f infra/helm/larper/v
   --set api.image="$REG/larper-api:$TAG" \
   --set postgres.backup.endpointURL="$ENDPOINT" \
   --set postgres.backup.serverName="$SERVER_NAME" \
-  "${restore[@]}" "${monitoring[@]}" "${public[@]}" "${demo[@]}" "${sentry[@]}" \
+  "${restore[@]}" "${monitoring[@]}" "${public[@]}" "${demo[@]}" "${sentry[@]}" "${admins[@]}" \
   --wait --timeout 20m
 
 log "backups"
