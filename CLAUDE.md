@@ -33,6 +33,15 @@ or to the same change later.
 A check must not write anything: no `create job`, no backups, no test sessions.
 When unsure whether something writes, treat it as a change and ask.
 
+## Worktrees and prod deploys
+
+- **Never copy secrets or state into a worktree:** Terraform state
+  (`infra/terraform/**/terraform.tfstate*`, `.terraform/`) or `.env` files
+  (`apps/web/.env.local`, `~/.oci/*.env`).
+- **Prod deploys run only from `C:\dev\larper`**, with `scripts/oci-up.sh`, never from
+  a worktree (see [the deploy runbook](docs/runbooks/deploy-quality-engine.md)). The
+  approval rule above still applies.
+
 ## Merging your own PRs
 
 You may merge a PR you opened only when **all** of these hold:
