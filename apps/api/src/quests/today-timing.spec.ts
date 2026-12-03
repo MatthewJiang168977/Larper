@@ -39,6 +39,8 @@ describe('TodayTiming', () => {
       }),
     ).rejects.toThrow('timeout');
     advance(1);
+    t.path = 'deck_build'; // a failure after the deck loaded is still a failure
+    t.failed = true;
     t.finish({ warn });
     expect(warn).toHaveBeenCalledWith(
       `slow quests/today: total=${SLOW_TODAY_MS + 1}ms path=failed offer=none candidates=${SLOW_TODAY_MS}ms`,

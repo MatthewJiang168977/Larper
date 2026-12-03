@@ -19,7 +19,7 @@ const httpDuration = new Histogram({
 
 // quests/today end to end inside the service (auth excluded), by where the deck came from
 // (cache_hit, deck_build, ingest_wait: areas still being ingested, so nothing is cached or
-// offered; failed) and whether it wrote a new offer. Recorded by quests/today-timing.ts.
+// offered; failed: it threw) and whether it went to write a new offer. Recorded by quests/today-timing.ts.
 const TODAY_BUCKETS = [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 10, 15, 30, 60];
 export const todayDuration = new Histogram({
   name: 'quest_today_duration_seconds',

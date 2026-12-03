@@ -12,8 +12,9 @@ export type TodayPhase =
 // Where one today() request spent its time. Holds durations and fixed names only: no user
 // id, position or cell can reach a metric label or the log line from here.
 export class TodayTiming {
-  path?: TodayPath; // unset if the request failed before the deck was loaded
-  offered = false;
+  path?: TodayPath; // set once the deck is loaded
+  failed = false; // the request threw, in whichever phase
+  offered = false; // offer() ran (another request may have won the insert)
   private readonly started: number;
   private readonly phases = new Map<TodayPhase, number>();
 
@@ -33,7 +34,7 @@ export class TodayTiming {
   // area_stats and candidates run side by side inside deck, so phases don't add up to the total.
   finish(logger: Pick<Logger, 'warn'>): void {
     const total = this.clock() - this.started;
-    const path = this.path ?? 'failed';
+    const path = this.failed ? 'failed' : (this.path ?? 'failed');
     const offer = this.offered ? 'written' : 'none';
     todayDuration.observe({ path, offer }, total / 1000);
     for (const [phase, ms] of this.phases) todayPhaseDuration.observe({ phase }, ms / 1000);

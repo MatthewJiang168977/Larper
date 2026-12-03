@@ -168,6 +168,9 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     const timing = new TodayTiming();
     try {
       return await this.buildToday(timing, userId, lat, lng, radiusM, demo, now);
+    } catch (err) {
+      timing.failed = true;
+      throw err;
     } finally {
       timing.finish(this.logger);
     }

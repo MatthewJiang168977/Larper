@@ -16,8 +16,9 @@ measurements that will show where the time goes the next time. It changes no que
   80,001 places in 123 areas.
 - `QuestsService.today()` called directly from Node on the host, as the `larper_api` role, pool 5,
   `max_parallel_workers_per_gather=0`, radius 1500 m, at Union Square.
-- Each cold sample: a new user with a taste vector (the web app asks for a quest only after
-  onboarding) and an empty Redis. Warm: the same call again.
+- Each cold sample: a new user with a taste vector and an empty Redis. Warm: the same call again.
+  The case without a taste vector is measured separately below.
+- The script was a throwaway harness and is not committed.
 - `shared_buffers` 128 MB (the demo profile's). CPU limited with `docker update --cpus`.
 - Other agents were running tests on the same machine, so treat single numbers as noisy.
 
@@ -48,12 +49,29 @@ Ten new users at the same moment, empty cache, five rounds (n=50):
 The target (first quest under 3 s at p95, locally) is met for a single new user at every setting
 tried. A simultaneous burst at half a CPU is at or over it.
 
+### Before onboarding: no taste vector
+
+The web app sends `/quests/today` without waiting for `/me`
+(`apps/web/components/quest/quest-home.tsx`), so a new account's **first** request can arrive
+before onboarding, with no taste profile. If the area is loaded it builds a deck and writes an
+offer, which onboarding then expires (`profile.controller.ts`); the next request builds a deck
+again, under the new taste. Measured in a later session of the same setup, 40 cold samples each:
+
+| Postgres CPUs | with taste, p50 / p95 | without taste, p50 / p95 |
+|---|---|---|
+| 2 | 158 / 239 ms | 148 / 210 ms |
+| 0.5 | 213 / 358 ms | 230 / 365 ms |
+| 0.25 | 357 / 605 ms | 411 / 677 ms |
+
+No meaningful difference. When looking for `slow quests/today` for a new account, expect two
+requests that each build a deck.
+
 ### Where a cold request spends its time
 
 Mean per phase at 0.5 CPUs: candidates query 144 ms, scoring 54 ms, everything else under 10 ms
 each. At 0.25 CPUs the candidates query is 300 ms.
 
-`EXPLAIN (ANALYZE, BUFFERS)` of the candidates query, the only slow one (62 ms execution, all buffer
+`EXPLAIN (ANALYZE, BUFFERS)` of the candidates query (a user with no taste row), the only slow one (62 ms execution, all buffer
 hits):
 
 - The GiST index finds 11,731 places in the box; the filters keep 6,730; a top-N sort keeps 3,000.
@@ -89,7 +107,8 @@ No missing index showed up.
 | The VM busy or swapping just after the deploy | Possible, not measured. |
 
 **Ingest.** `today()` does not wait for an ingest: it enqueues one and answers at once, with a
-deck from what is loaded and **no quest**. The web app then polls every 4 s until the area is in.
+deck from what is loaded and **no quest**. The web app then polls every 4 s until the area is in,
+for at most 3 minutes (`SURVEY_MAX_MS`).
 With one area removed from `areas_ingested`, requests took 0.1 to 0.2 s, returned
 `surveying.pending` and no quest, and did not get faster on repeat (nothing is cached). An ingest
 takes about a minute on one core (`infra/oci-k3s/README.md`). So "a minute until the first quest
@@ -105,14 +124,16 @@ would fit a fast reload.
 ## What this change adds
 
 - `quest_today_duration_seconds{path, offer}`: `path` is `cache_hit`, `deck_build`,
-  `ingest_wait` or `failed`; `offer` is `written` or `none`.
+  `ingest_wait` or `failed` (the request threw); `offer` is `written` (an offer was attempted) or
+  `none`.
 - `quest_today_phase_duration_seconds{phase}`: `expire`, `survey`, `taste`, `deck`,
   `area_stats`, `candidates`, `score`, `filters`, `quest`, `offer_write`, `hours`.
 - A warn line when `today()` takes more than 2 s, with the total, path and phase timings. No user
   id, position or cell.
 
 **The demo profile has monitoring off**, so on the current VM nothing scrapes the histograms. The
-warn line is what will be visible, in `kubectl -n larper logs deploy/api`.
+warn line is what will be visible, in the API pods' logs (`kubectl -n larper logs deploy/api`
+reads one pod only, there can be two, and a replaced pod's lines are gone).
 
 Both cover the service only. If a slow first load leaves no warn line, the time was spent outside
 `today()`.
