@@ -15,9 +15,8 @@ below are kept as the record and the rollback reference.
 - `scripts/demo-account.sh` reads the same file, so `create` and `reset` act on production
   (each needs its own approval). `create` refuses while `DEMO_ENV` records a user that
   isn't this instance's user for `DEMO_EMAIL`.
-- Making yourself admin is covered by [PR #163](https://github.com/MatthewJiang168977/Larper/pull/163), and
-  inviting pilot users by [PR #164](https://github.com/MatthewJiang168977/Larper/pull/164). Each adds its
-  section to this file.
+- Making yourself admin: [Name the admin](#5-name-the-admin).
+- Inviting pilot users: [Inviting pilot users](#inviting-pilot-users).
 
 This procedure is for the owner. It changes live authentication, DNS, and deployment
 settings. Rehearse locally with test keys, then schedule a cutover that leaves time
