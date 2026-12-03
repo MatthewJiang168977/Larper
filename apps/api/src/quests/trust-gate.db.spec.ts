@@ -20,6 +20,7 @@ const describeDb = URL ? describe : describe.skip;
 const HERE = { lat: -33.9, lng: 151.2 };
 const RADIUS = 1500;
 const M_PER_DEG_LAT = 111_320;
+const SALVAGE_M = 20_000; // north of HERE
 
 describeDb('the trust gate (real database)', () => {
   let pool: Pool;
@@ -76,6 +77,12 @@ describeDb('the trust gate (real database)', () => {
     await place('Holiday Rental', ['lodging', 'private_lodging', 'holiday_rental_home'], 0.8, 470); // kept too
     await place('Campus Museum', ['arts_and_entertainment', 'museum', 'art_museum'], 0.8, 480); // a museum on a campus
     // Not eligible:
+    // Salvage and recycling, beside a real thrift store, out of reach of everything above
+    // (a deck holds ten places, and the eligible ones above already fill most of it).
+    await place('Corner Thrift', ['shopping', 'second_hand_store'], 0.9, SALVAGE_M);
+    await place('Ace Auto Salvage', ['shopping', 'second_hand_store', 'junkyard'], 0.99, SALVAGE_M + 100);
+    await place('Borough Recycling', ['services_and_business', 'home_service', 'recycling_center'], 0.99, SALVAGE_M + 200);
+    await place('Quick Junk Removal', ['services_and_business', 'home_service', 'junk_removal_and_hauling'], 0.99, SALVAGE_M + 300);
     await place('Little Learners Day Care', ['services_and_business', 'family_service', 'child_care_and_day_care', 'day_care_preschool'], 0.99, 520);
     await place('Dalton Funeral Home', ['services_and_business', 'family_service', 'funeral_service'], 0.99, 530);
     await place('Borough Courthouse', ['community_and_government', 'government_office', 'courthouse'], 0.99, 540);
@@ -119,6 +126,11 @@ describeDb('the trust gate (real database)', () => {
     expect(offered(r)).toEqual(ELIGIBLE);
   });
 
+  it('does not offer salvage yards, junk haulers or recycling centers, and still offers a thrift store', async () => {
+    const r = await quests.today(await user(), HERE.lat + SALVAGE_M / M_PER_DEG_LAT, HERE.lng, RADIUS);
+    expect(offered(r)).toEqual(['Corner Thrift']);
+  });
+
   it('the candidates query leaves out blocked and low-confidence places, so its limit is not spent on them', async () => {
     const rows = await (
       quests as unknown as {
@@ -149,7 +161,7 @@ describeDb('the trust gate (real database)', () => {
          AND EXISTS (SELECT FROM unnest(p.categories) c WHERE lower(c) = ANY($2::text[]))`,
       [placeIds, BLOCKED_CATEGORIES],
     );
-    expect(rows[0].n).toBe(13); // Includes both new exclusions and the park's allowlisted category.
+    expect(rows[0].n).toBe(16); // Includes the salvage trio, both retail exclusions and the park's allowlisted category.
   });
 
   it('a threshold override reaches the query: at 0.9 only the places at or above it remain', async () => {
@@ -162,7 +174,7 @@ describeDb('the trust gate (real database)', () => {
     expect(offered(r)).toEqual(['Alpha Cafe', 'Bill Rainey Park', 'Library Branch', 'Twin Cafe Best']);
   });
 
-  it('decks are cached under the v6 key, so decks cached before the current gate rules are not served', async () => {
+  it('decks are cached under the v8 key, so decks cached before the current gate rules are not served', async () => {
     const keys: string[] = [];
     const spy = {
       getOrSet: async (k: string, _t: number, fn: () => Promise<unknown>) => {
@@ -171,7 +183,7 @@ describeDb('the trust gate (real database)', () => {
       },
     };
     await service(undefined, spy).today(await user(), HERE.lat, HERE.lng, RADIUS);
-    expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v6:/)]);
+    expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v8:/)]);
   });
 
   it('closed on arrival (QUEST_GATE_CLOSED_ON_ARRIVAL): places with no verified hours are still offered in the evening', async () => {

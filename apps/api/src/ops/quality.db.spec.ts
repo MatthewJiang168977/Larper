@@ -8,6 +8,7 @@ import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from '../quests/areas.service';
 import { QuestsService } from '../quests/quests.service';
 import { snapshot } from './eval-snapshot';
+import { loadFeedback } from './feedback-report';
 import { loadFunnel } from './funnel-report';
 import { goldenRows } from './golden-export';
 
@@ -87,6 +88,30 @@ describeDb('pick-quality queries (real database)', () => {
     const rows = (await loadFunnel(pool, [mine])).filter((q) => [real, mine].includes(q.userId));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ userId: real, worthIt: 'yes', wasOpen: null });
+  });
+
+  it('reads feedback by leaf category, without excluded users, simulated check-ins or old quests', async () => {
+    const p = await place('Feedback Spot', 40, 0.9);
+    const real = await user();
+    const mine = await user();
+    const since = new Date(Date.now() - 86_400_000);
+    const insert = (userId: string, status: string, reasons: object, skip: string | null, createdAt = new Date()) =>
+      owner.query(
+        `INSERT INTO quests (user_id, place_id, status, score, reasons, skip_reason, created_at)
+         VALUES ($1, $2, $3::quest_status, 1, $4::jsonb, $5::skip_reason, $6)`,
+        [userId, p.id, status, JSON.stringify(reasons), skip, createdAt],
+      );
+    await insert(real, 'skipped', {}, 'not_my_thing');
+    await insert(real, 'completed', { simulated: true }, null);
+    await insert(real, 'skipped', {}, 'closed', new Date(Date.now() - 3 * 86_400_000));
+    await insert(mine, 'skipped', {}, 'too_far');
+    const before = await loadFeedback(pool, [mine, real], since);
+    const rows = await loadFeedback(pool, [mine], since);
+    expect(rows.length - before.length).toBe(1); // only the real user's one recent, unsimulated quest
+    expect(rows).toContainEqual({
+      category: 'cafe', tags: ['cafe'], status: 'skipped', skipReason: 'not_my_thing',
+      accepted: false, worthIt: null, wasOpen: null,
+    });
   });
 
   // The eval does the SQL part of ranking in memory: it must pick what the service picks, with

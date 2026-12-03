@@ -44,7 +44,7 @@ const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
 export const ACCEPTED_EXPIRES_AT_HOUR = 4;
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
-const DECK_CACHE_VERSION = 'v6'; // Category exceptions and the liquor-store/shooting-range exclusions.
+const DECK_CACHE_VERSION = 'v8'; // Salvage yards, junk haulers and recycling centers blocked.
 /** Where a quest was offered is only needed while the offer is open (the stale-offer check). */
 export const SCRUB_ORIGINS_SQL = `UPDATE quests SET origin = NULL WHERE origin IS NOT NULL AND status IN ('expired', 'completed', 'skipped')`;
 const PRUNE_ATTEMPTS_EVERY_MS = 6 * 3600_000; // retention is 90 days; this only bounds the overshoot
