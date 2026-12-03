@@ -355,11 +355,9 @@ Postgres, not the Job.
 ## 5. Follow-up
 
 - **`ADMIN_USER_IDS`** is empty, so the curation page (`/admin/places`) answers 404 to everyone.
-  Set `api.adminUserIds` in `infra/helm/larper/values-oci.yaml` (a comma-separated list of Larper
-  user ids or Clerk `user_...` ids) **after the Clerk production cutover**
-  (`docs/runbooks/clerk-production.md`), because Clerk user ids belong to one Clerk instance and
-  a user's id does not transfer to the production instance. That is a chart values change, so it goes through its own PR and its own
-  `scripts/oci-up.sh` deploy, with its own approval.
+  Name the admin **after the Clerk production cutover**
+  ([clerk-production.md](clerk-production.md), "Name the admin"), because Clerk user ids belong
+  to one Clerk instance. The id goes in `~/.oci/larper-public.env`, never in the repository.
 - Turn `QUEST_GATE_CLOSED_ON_ARRIVAL` on only once the focus neighborhoods have hours on file
   (`closedOnArrival: "on"` in the values).
 - #149 (Postgres image) and #158 (name-against-category, a deck-cache bump) are separate changes:

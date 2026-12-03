@@ -141,7 +141,7 @@ run_up() { # FAKE_OCI mode, FAKE_GIT_STATUS, oci-up.sh arguments...
   sandbox
   env -i PATH="$BOX/bin:/usr/bin:/bin" HOME="$BOX/home" FAKE_DIR="$BOX" FAKE_OCI="$mode" \
     FAKE_GIT_STATUS="$status" OCI_ENV_FILE="$BOX/instance.env" OCI_CLI_CONFIG_FILE="$BOX/home/.oci/config" \
-    PUBLIC_ENV=/nonexistent SSH_KEY="$BOX/no-key" FAKE_TF="$FAKE_TF" FAKE_SQS_SECRET="$FAKE_SQS_SECRET" \
+    PUBLIC_ENV="${FAKE_PUBLIC_ENV:-/nonexistent}" ADMIN_USER_IDS="${FAKE_ADMINS:-}" SSH_KEY="$BOX/no-key" FAKE_TF="$FAKE_TF" FAKE_SQS_SECRET="$FAKE_SQS_SECRET" \
     S3_ENV="$BOX/s3.env" CHECK_ENV="$BOX/check.env" DEMO_ENV="$BOX/demo.env" WEB_ENV="$BOX/web.env" \
     SENTRY_ENV="$BOX/sentry.env" PRIVACY_VALUES_FILES="$PRIVACY_FILES" \
     timeout 60 "$BASH_BIN" "$UP" "$@" >"$BOX/out" 2>&1
@@ -309,6 +309,45 @@ if command -v helm >/dev/null; then
   read_all=$( (source scripts/lib/oci-secrets.sh
     privacy_sets_all "$chart/values-oci.yaml" "$chart/values-demo.yaml" "$chart/values-oci-a1max.yaml" && echo 1 || echo 0) )
   check "privacy_sets_all agrees with the chart for the Oracle values ($read_all)" test "$rendered" == "$read_all"
+fi
+
+# 10d. ADMIN_USER_IDS, from the environment or PUBLIC_ENV: a malformed list stops the
+#      deploy before anything remote, without printing it; a good one gets past.
+for bad in "abc" "1, 2" "1,,2" "1," "user_" "1;2"; do
+  FAKE_ADMINS=$bad
+  run_up good ""
+  check "admins '$bad': refused, nothing remote" bash -c "[[ $RC != 0 ]] && grep -q 'ADMIN_USER_IDS (environment or .*) isn.t in the expected shape' '$BOX/out' && [[ ! -s '$BOX/oci-calls' && ! -s '$BOX/deploy-calls' ]]"
+done
+FAKE_ADMINS=1,user_test2
+run_up good ""
+check "admins, well-formed: gets past the checks to the first remote step" reached_remote
+FAKE_ADMINS=
+pub=$(mktemp)
+printf 'ADMIN_USER_IDS=not-an-id\r\n' >"$pub"
+FAKE_PUBLIC_ENV=$pub
+run_up good ""
+check "admins from PUBLIC_ENV: read and checked" said "ADMIN_USER_IDS (environment or .*) isn't in the expected shape"
+check "admins from PUBLIC_ENV: not printed" bash -c "! grep -q not-an-id '$BOX/out'"
+FAKE_ADMINS=7
+run_up good ""
+check "admins: the environment wins over PUBLIC_ENV" reached_remote
+FAKE_ADMINS=
+printf 'ADMIN_USER_IDS=12,user_test2\r\n' >"$pub"
+run_up good ""
+check "admins from PUBLIC_ENV, CRLF: accepted" reached_remote
+FAKE_PUBLIC_ENV=
+rm -f "$pub"
+
+# 10e. The helm arguments: none when unset; commas escaped, so the chart gets the whole list.
+admin_argv() { (source scripts/lib/oci-secrets.sh; set -eu; admin_args "$1"; printf '%s|' "${admins[@]}"); }
+check "admin_args, empty: no helm argument" test "$(admin_argv '')" == "|"
+check "admin_args: commas escaped" test "$(admin_argv '1,user_a')" == '--set-string|api.adminUserIds=1\,user_a|'
+check "oci-up.sh passes them to helm upgrade" grep -q '"${admins\[@\]}"' "$UP"
+if command -v helm >/dev/null; then
+  got=$( (source scripts/lib/oci-secrets.sh; admin_args '1,user_a'
+    helm template larper infra/helm/larper -n larper -s templates/api.yaml -f infra/helm/larper/values-oci.yaml \
+      --set postgres.backup.endpointURL=https://objectstorage.example.invalid "${admins[@]}") | grep 'ADMIN_USER_IDS' || true)
+  check "the chart renders the whole list" grep -qF 'value: "1,user_a"' <<<"$got"
 fi
 
 # 11. --close writes no Secret, so a broken source doesn't stop it.
