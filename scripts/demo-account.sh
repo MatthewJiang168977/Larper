@@ -18,7 +18,9 @@
 # `reset` runs on the cluster of the current kubectl context (KUBECONFIG; for the Oracle
 # VM, the SSH tunnel oci-up.sh prints): a Job from the demo-reset CronJob
 # (apps/api/src/ops/demo-reset.ts). It wipes an account, so it first requires the
-# cluster's demo user, DEMO_USER_ID and DEMO_EMAIL's Clerk user to be the same one.
+# cluster's demo user, DEMO_USER_ID and DEMO_EMAIL's Clerk user to be the same one,
+# and the CronJob's DEMO_EMAIL to be this one. If a visitor took the email off the
+# account, nobody has it: REPAIR_EMAIL=1 resets DEMO_USER_ID anyway, which puts it back.
 # `create` never makes a second account while DEMO_USER_ID is set, and with a
 # production key takes over an existing, unrecorded user only with ADOPT_EXISTING=1.
 # The key and request bodies go to curl on stdin (never argv), and are never printed.
@@ -107,7 +109,8 @@ case $cmd in
     # over a second one.
     if [[ -n $saved && $saved != "$USER_ID" ]]; then
       echo "$DEMO_ENV already has DEMO_USER_ID=$saved, but this instance's user for $DEMO_EMAIL is ${USER_ID:-none}; refusing to create or adopt another." >&2
-      echo "If that id is from another Clerk instance, remove its line (or point DEMO_ENV elsewhere) and run create again." >&2
+      echo "If a visitor changed the demo account's email, don't create: run 'REPAIR_EMAIL=1 $0 reset'." >&2
+      echo "Only if that id is from another Clerk instance, remove its line (or point DEMO_ENV elsewhere) and run create again." >&2
       exit 1
     fi
     # Unrecorded but existing: it may be a person's, and the nightly reset wipes it.
@@ -139,13 +142,24 @@ case $cmd in
     saved=$(saved_user_id)
     [[ -n $saved ]] || { echo "no DEMO_USER_ID in $DEMO_ENV: run '$0 create' first" >&2; exit 1; }
     find_user
-    [[ $USER_ID == "$saved" ]] || { echo "$DEMO_ENV has DEMO_USER_ID=$saved, but the user for $DEMO_EMAIL is ${USER_ID:-none}; not resetting" >&2; exit 1; }
+    if [[ -z $USER_ID && ${REPAIR_EMAIL:-} == 1 ]]; then
+      [[ $saved =~ ^user_[A-Za-z0-9]+$ ]] || { echo "DEMO_USER_ID in $DEMO_ENV isn't a Clerk user id; not resetting" >&2; exit 1; }
+      clerk GET "/users/$saved"
+      [[ $STATUS == 200 ]] || { echo "no user $saved in this Clerk instance (HTTP $STATUS); not resetting" >&2; exit 1; }
+    elif [[ $USER_ID != "$saved" ]]; then
+      echo "$DEMO_ENV has DEMO_USER_ID=$saved, but the user for $DEMO_EMAIL is ${USER_ID:-none}; not resetting" >&2
+      [[ -n $USER_ID ]] || echo "If $saved is the demo account and a visitor changed its email, run again with REPAIR_EMAIL=1 (the reset wipes that user)." >&2
+      exit 1
+    fi
     ctx=$(kubectl config current-context 2>/dev/null || echo '?')
     kubectl -n "$NS" get cronjob demo-reset >/dev/null 2>&1 \
       || { echo "no CronJob demo-reset in $NS (context $ctx): is the chart deployed with demo.enabled?" >&2; exit 1; }
     in_cluster=$(kubectl -n "$NS" get secret clerk-demo -o jsonpath='{.data.userId}' | base64 -d) \
       || { echo "can't read the demo user id from Secret clerk-demo in $NS (context $ctx); not resetting" >&2; exit 1; }
     [[ $in_cluster == "$saved" ]] || { echo "context $ctx would reset ${in_cluster:-no user}, not $saved from $DEMO_ENV; not resetting" >&2; exit 1; }
+    # The Job gives the account the chart's email, not DEMO_ENV's.
+    job_email=$(kubectl -n "$NS" get cronjob demo-reset       -o jsonpath='{.spec.jobTemplate.spec.template.spec.containers[0].env[?(@.name=="DEMO_EMAIL")].value}')
+    [[ $job_email == "$DEMO_EMAIL" ]] || { echo "the CronJob's DEMO_EMAIL is ${job_email:-unreadable}, $DEMO_ENV has $DEMO_EMAIL; not resetting" >&2; exit 1; }
     job=demo-reset-manual-$(date +%s)
     echo "cluster: context $ctx, namespace $NS: job $job"
     kubectl -n "$NS" create job "$job" --from=cronjob/demo-reset >/dev/null || exit 1

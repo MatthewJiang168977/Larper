@@ -357,7 +357,7 @@ scripts/demo-account.sh reset           # the nightly reset, now (a Job from the
 scripts/demo-account.sh check           # sign-up mode and the account's settings
 ```
 
-They read `WEB_ENV` the same way, so with the production file present they act on production. `reset` refuses unless the cluster's demo user, `DEMO_USER_ID` and `DEMO_EMAIL`'s Clerk user match.
+They read `WEB_ENV` the same way, so with the production file present they act on production. `reset` refuses unless the cluster's demo user, `DEMO_USER_ID` and `DEMO_EMAIL`'s Clerk user match. If a visitor changed the account's email, `REPAIR_EMAIL=1 scripts/demo-account.sh reset` puts it back.
 
 ## Going public
 

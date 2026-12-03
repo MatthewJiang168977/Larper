@@ -12,6 +12,8 @@ below are kept as the record and the rollback reference.
   non-`sk_live_` key. If `WEB_ENV` is set in your shell, it wins: check that log line.
   `ALLOW_DEV_CLERK=1` is for rehearsals, not production. The one exception is a rollback to the
   development instance (section 4): `WEB_ENV=apps/web/.env.local ALLOW_DEV_CLERK=1`.
+  Also put the development demo user's id back in `DEMO_ENV`, or remove `DEMO_USER_ID` to
+  turn the demo off: a production id with a development key breaks the demo and its reset.
 - `scripts/demo-account.sh` reads the same file, so `create` and `reset` act on production
   (each needs its own approval). `create` refuses while `DEMO_ENV` records a user that
   isn't this instance's user for `DEMO_EMAIL`.

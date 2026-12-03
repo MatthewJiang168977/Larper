@@ -40,6 +40,8 @@ cat >>"$FAKE_DIR/stdin"
 case $a in
   *"-X GET "*"/users?email_address="*)
     if [[ -n $FAKE_USER ]]; then printf '[{"id":"%s"}]\n200' "$FAKE_USER"; else printf '[]\n200'; fi ;;
+  *"-X GET "*"/users/user_gone "*) printf '{}
+404' ;;
   *"-X GET "*"/users/user_"*) printf '{"id":"%s","email_addresses":[]}
 200' "$FAKE_USER" ;;
   *"-X POST "*"/users "*) echo "create user" >>"$FAKE_DIR/writes"; printf '{"id":"user_new"}\n200' ;;
@@ -52,6 +54,7 @@ FAKE
 case "$*" in
   "config current-context") echo fake-context ;;
   *"get cronjob demo-reset") exit 0 ;;
+  *"get cronjob demo-reset -o jsonpath"*) printf '%s' "${FAKE_JOB_EMAIL-demo@larper.test}" ;;
   *"get secret clerk-demo "*) [[ -n $FAKE_CLUSTER ]] || exit 1; printf '%s' "$FAKE_CLUSTER" | base64 ;;
   *"create job "*) echo "create job" >>"$FAKE_DIR/writes" ;;
   *" wait "* | *" logs "* | *"delete job "*) exit 0 ;;
@@ -131,6 +134,21 @@ check "reset, the email's user is another one: refused" refused
 FAKE_USER=
 run reset
 check "reset, no user for the email: refused" refused
+check "and points at REPAIR_EMAIL" said "REPAIR_EMAIL=1"
+run reset REPAIR_EMAIL=1
+check "reset, email changed by a visitor, REPAIR_EMAIL=1: creates the Job" wrote "create job,"
+FAKE_CLUSTER=user_b
+run reset REPAIR_EMAIL=1
+check "REPAIR_EMAIL=1, the cluster names another user: refused" refused
+SAVED=user_gone FAKE_CLUSTER=user_gone
+run reset REPAIR_EMAIL=1
+check "REPAIR_EMAIL=1, no such user in this instance: refused" refused
+SAVED=user_a FAKE_CLUSTER=user_a FAKE_USER=user_b
+run reset REPAIR_EMAIL=1
+check "REPAIR_EMAIL=1, another user has the email: refused" refused
+FAKE_USER=user_a
+run reset FAKE_JOB_EMAIL=other@larper.test
+check "reset, the CronJob's email differs: refused" refused
 FAKE_USER=user_a FAKE_CLUSTER=user_b
 run reset
 check "reset, the cluster names another user: refused" refused
