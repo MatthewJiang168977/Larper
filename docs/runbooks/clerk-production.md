@@ -93,6 +93,24 @@ Reference [Clerk DNS, certificates and authorized parties](https://clerk.com/doc
 
 Reference [Clerk webhook setup and delivery](https://clerk.com/docs/guides/development/webhooks/syncing).
 
+## 5. Name the admin
+
+Do this last, after the cutover checks pass. User IDs belong to one Clerk instance, so an
+ID from before the cutover is not the right one.
+
+- [ ] Sign in on `https://playlarper.com` with your own account. Under **your data**,
+  choose **download my data** and read `account.id` in the file. The file holds your
+  personal data: keep it out of the repository.
+- [ ] Add `ADMIN_USER_IDS=<id>` to the owner-local `~/.oci/larper-public.env`. Several
+  admins are comma-separated with no spaces; Larper IDs (digits) and Clerk IDs
+  (`user_...`) both work. Never commit a real ID. Leave the file's other lines as they are.
+- [ ] Rerun `scripts/oci-up.sh` from `C:\dev\larper`. It is a production deploy, so it
+  needs its own approval. Its output should say `admins: ADMIN_USER_IDS is set`.
+- [ ] Signed in as that account, `https://playlarper.com/admin/places` loads. Signed out
+  or as another account, it shows "not found".
+
+To remove admins, delete the line (and unset the variable) and run the deploy again.
+
 ## Inviting pilot users
 
 Invite with `scripts/invite.sh`, not from the Clerk dashboard. A dashboard invitation can't
