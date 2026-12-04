@@ -4,7 +4,8 @@ In production a brand-new account's first `GET /quests/today` was reported to ta
 minute. A reload took 146 ms.
 
 **The minute was not reproduced, and its cause is not known.** Locally a cold deck build for a
-new user stayed under 1.3 s, even with Postgres held to a quarter of a CPU. This change adds the
+single new user had a p95 of at most 677 ms (the UTF8 runs below), even with Postgres held to a
+quarter of a CPU. This change adds the
 measurements that will show where the time goes the next time. It changes no query.
 
 ## What was measured
@@ -44,7 +45,7 @@ Ten new users at the same moment, empty cache, five rounds (n=50):
 | Postgres CPUs | p50 | p95 |
 |---|---|---|
 | 2 | 1.1 s | 1.4 s |
-| 0.5 | 1.9 s | 2.9 s (4.8 s in the earlier run) |
+| 0.5 | 1.9 s | 2.9 s (4.8 s in the earlier SQL_ASCII run, otherwise not used here) |
 
 The target (first quest under 3 s at p95, locally) is met for a single new user at every setting
 tried. A simultaneous burst at half a CPU is at or over it.
@@ -99,7 +100,7 @@ No missing index showed up.
 
 | Hypothesis | Status |
 |---|---|
-| Cold deck build for a user with no history | Real cost, but under 1.3 s here. It does not explain a minute unless prod is dozens of times slower. |
+| Cold deck build for a user with no history | Real cost, but for a single user p95 was at most 677 ms here. It does not explain a minute unless prod is dozens of times slower. |
 | Slow query or missing index | Not found locally. |
 | `DECK_CACHE_VERSION` bump | Only forces one cold build per user. A new account has no cached deck anyway. |
 | A missing area being ingested | Possible, untested on prod. See below. |
@@ -115,7 +116,8 @@ takes about a minute on one core (`infra/oci-k3s/README.md`). So "a minute until
 card" fits this path; "one request that took a minute" does not.
 
 **A conflict in the report.** The web app aborts any API call after 15 s
-(`REQUEST_TIMEOUT_MS`, `apps/web/lib/api.ts`). A single browser request cannot show a minute. It
+(`REQUEST_TIMEOUT_MS`, `apps/web/lib/api.ts`). The 15 s covers the `fetch` only: Clerk's `getToken()`
+runs before it and is not bounded by it. A single browser request cannot show a minute. It
 was probably several requests (timeouts and retries, or survey polls), time before the request was
 sent, or a measurement from another client. Knowing how the minute was measured would narrow this
 a lot. A server request that outlived its abort could still have filled the deck cache, which
@@ -124,8 +126,8 @@ would fit a fast reload.
 ## What this change adds
 
 - `quest_today_duration_seconds{path, offer}`: `path` is `cache_hit`, `deck_build`,
-  `ingest_wait` or `failed` (the request threw); `offer` is `written` (an offer was attempted) or
-  `none`.
+  `ingest_wait` or `failed` (the request threw); `offer` is `written` (`offer()` returned; another request may have won
+  the insert) or `none` (no offer was attempted, or `offer()` threw: then `path` is `failed`).
 - `quest_today_phase_duration_seconds{phase}`: `expire`, `survey`, `taste`, `deck`,
   `area_stats`, `candidates`, `score`, `filters`, `quest`, `offer_write`, `hours`.
 - A warn line when `today()` takes more than 2 s, with the total, path and phase timings. No user
@@ -135,8 +137,13 @@ would fit a fast reload.
 warn line is what will be visible, in the API pods' logs (`kubectl -n larper logs deploy/api`
 reads one pod only, there can be two, and a replaced pod's lines are gone).
 
-Both cover the service only. If a slow first load leaves no warn line, the time was spent outside
-`today()`.
+Both cover the service only. No warn line in **any** API pod's logs, with none lost to a restart,
+means no **completed** `today()` call took over 2 s. It does not rule out:
+
+- a request hung in a query: it has not reached the end of `today()`, where the line is written,
+  and the pool sets no query or statement timeout;
+- a request whose pod was killed or replaced before it finished;
+- many fast calls, such as the polling while an area is ingested.
 
 ## Next steps
 
