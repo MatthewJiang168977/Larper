@@ -53,8 +53,8 @@ The brief allowed no questions mid-task, so these were decided and are open to c
 - **Phase palettes:** the map keeps its existing five palettes (`DESIGN.md`, Map phases). Each
   direction adds one accent colour per phase, picked to echo that phase's hue (dawn violet, day
   pink-red, golden amber, dusk coral, night lamp light or neon) rather than computed from the map
-  hexes, plus a day surface and a night surface. Contrast is measured against flat surfaces;
-  the comps keep texture out from under text so those numbers hold.
+  hexes, plus a day surface and a night surface. The tables measure flat surfaces.
+  Where texture does sit under text, its darkest pixel is measured too (below, per direction).
 
 ---
 
@@ -127,8 +127,14 @@ text:
 Muted text is 6.22:1 by day and 7.31:1 at night.
 
 **Borders, shadows, texture.** Paper lies flat, so there are no drop shadows. The texture is grain
-(an SVG noise tile, on the map and the cover only, never under the ticket's text) and misregistration: a second copy of each title in the phase ink, offset by
-3px and multiplied. Edges are perforations, CSS-masked notches and dotted leaders.
+(an SVG noise tile) and misregistration: a second copy of each title in the phase ink, offset by
+3px and multiplied. Edges are perforations, CSS-masked notches and dotted leaders. Grain and the
+halftone sun appear only on the map and the sign-in cover, never under the ticket's text. On the
+cover, the title and tagline do sit on grain: ink on the darkest grain pixel is 10.96:1. The title
+crosses the halftone: ink on the pink dots is 5.63:1. The issue line sits on a flat paper label,
+because muted text on the darkest grain would be only 4.62:1. The comps draw the cover by day
+only. A night cover would need the halftone moved off the title, because cream ink on pink is
+2.49:1.
 
 **Why it fits Larper.** A quest is a small, odd, printed-feeling thing, like a ticket to one
 place. The ticket stub gives the quest number and date a natural home, and the menu board makes
@@ -172,7 +178,10 @@ Each phase has one stamp-pad colour:
 Muted text is 5.36:1 by day and 7.33:1 at night.
 
 **Borders, shadows, texture.** A double rule (1px, a gap, 1px). Paper resting on paper gets a
-short, soft shadow. The paper has a faint laid-line texture from a repeating gradient. The stamp
+short, soft shadow. The paper has a faint laid-line texture from a repeating gradient, and it does run under
+text. Each line is 3% ink over the paper. On a line, muted text is 5.03:1 by day and 6.84:1 at
+night, and stamp-ink text is at least 4.99:1 (dusk). The cover weave darkens the cloth by up to 5%,
+and the cover text on it is at least 6.97:1. The stamp
 is inked unevenly with an SVG noise filter. Its text sits in a decorative SVG; the status is also
 written out.
 

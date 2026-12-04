@@ -77,15 +77,6 @@
   transform: rotate(180deg);
 }
 
-.dir .dir-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* The map fills the quest screen behind the sheet. */
 .dir .dir-map {
   position: fixed;
@@ -111,12 +102,25 @@
 .drawn-map .dm-you { fill: var(--map-label); stroke: var(--map-paper); stroke-width: 4; }
 .drawn-map .dm-you-ring { fill: none; stroke: var(--map-label); stroke-width: 2; opacity: 0.45; }
 
-/* The quest sheet scrolls inside itself on short screens (landscape phones). */
-.dir .sg-sheet,
-.dir .pr-ticket,
-.dir .fg-label-card {
-  max-height: calc(100dvh - 76px);
+/* The quest sheet never runs under the header or off the screen: on short screens
+   (landscape phones, small windows) it scrolls inside itself. --dir-head is the header's
+   height (set per direction) and --dir-sheet-gap the space kept above and below the sheet.
+   Scoped to the sheet on the map, so the journal's ticket is not capped. */
+.dir {
+  --dir-sheet-gap: 22px;
+}
+
+.dir .sg-sheet-wrap > .sg-sheet,
+.dir .pr-sheet-wrap > .pr-ticket,
+.dir .fg-sheet-wrap > .fg-label-card {
+  max-height: calc(100dvh - var(--dir-head) - var(--dir-sheet-gap));
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 900px) {
+  .dir { --dir-sheet-gap: 52px; }
 }
 
 /* Reduced motion: comps have little motion; whatever there is stops. */

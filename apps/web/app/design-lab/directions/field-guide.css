@@ -3,6 +3,7 @@
    resting on another: a soft, short shadow. */
 
 .dir-field-guide {
+  --dir-head: 60px;
   --fg-rule: color-mix(in srgb, var(--d-ink) 22%, transparent);
   --fg-laid: repeating-linear-gradient(0deg, #0000 0 3px, color-mix(in srgb, var(--d-ink) 3%, transparent) 3px 4px);
   --fg-paper-shadow: 0 1px 1px rgb(42 33 25 / 18%), 0 8px 22px -10px rgb(42 33 25 / 45%);

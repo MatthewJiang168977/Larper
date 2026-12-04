@@ -5,6 +5,7 @@
   --sg-black: #111111;
   --sg-white: #f5f2ea;
   --sg-radius: 12px;
+  --dir-head: 70px;
   --sg-keyline: inset 0 0 0 4px var(--sg-black), inset 0 0 0 6px var(--sg-white);
   --sg-mount: 0 1px 0 rgb(0 0 0 / 12%), 0 10px 24px -8px rgb(17 17 17 / 35%);
   font-family: var(--dir-font-civic), system-ui, sans-serif;
@@ -76,7 +77,6 @@
 
 .dir-signage .sg-sheet {
   max-width: 520px;
-  overflow: hidden;
   border-radius: var(--sg-radius);
   background: var(--d-ground);
   color: var(--d-ink);

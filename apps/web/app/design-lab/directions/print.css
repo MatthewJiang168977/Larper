@@ -4,6 +4,7 @@
 .dir-print {
   --pr-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --pr-stub: 52px;
+  --dir-head: 62px;
   --pr-blend: multiply;
   font-family: var(--dir-font-menu), Georgia, serif;
   font-size: 17px;
@@ -155,11 +156,6 @@
 }
 
 .dir-print .pr-menu dt { flex: none; }
-
-.dir-print .pr-menu dt::after {
-  content: "";
-  display: inline-block;
-}
 
 .dir-print .pr-menu > div::before {
   content: "";
@@ -367,6 +363,7 @@
   .dir-print .pr-stamp { top: 28px; right: 32px; font-size: 18px; }
 }
 
-/* Text on the cover sits on paper, never on the halftone. */
+/* The issue line sits on flat paper. The title may cross the halftone: ink on the pink
+   dots is 5.63:1, and ink on the darkest grain is 10.96:1 (day; the comps draw no night cover). */
 .dir-print .pr-cover > p { position: relative; }
 .dir-print .pr-issue { width: fit-content; padding: 0 4px; margin-left: -4px; background: var(--d-ground); }
