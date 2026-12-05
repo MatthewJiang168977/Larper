@@ -148,7 +148,13 @@ export const BLOCKED_CATEGORY_GROUPS = {
   // 2026-09 extract, 64 at confidence >= 0.7, 58 of them named "Public Restroom"; real
   // banyas and bathhouses are filed as spa), parking, towing and car repair (the late-night
   // tag's "24 hour" keyword and waterfront's "pier" pulled in impound lots and tow yards).
-  facilities: ['public_bath_house', 'public_restroom', 'parking', 'towing_service', 'automotive_service'],
+  // Salvage yards, junk haulers and recycling centers too: Overture files junkyard under
+  // shopping > second_hand_store, so auto wreckers were offered as thrift. Only the junkyard
+  // leaf: second_hand_store itself and its other children stay.
+  facilities: [
+    'public_bath_house', 'public_restroom', 'parking', 'towing_service', 'automotive_service',
+    'junkyard', 'recycling_center', 'junk_removal_and_hauling',
+  ],
   // Age-restricted or a bad first impression, and none of them a quest: tobacco, smoke and
   // vape shops and dispensaries (the candy tag's keyword matched "Candy & Smoke Shop"),
   // pawn shops (filed as second-hand, so offered as thrift) and bail bonds.

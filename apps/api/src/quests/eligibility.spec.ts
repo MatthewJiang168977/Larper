@@ -125,6 +125,9 @@ describe('the category blocklist', () => {
       ['travel_and_transportation', 'parking'],
       ['travel_and_transportation', 'vehicle_service', 'automotive_service', 'towing_service'],
       ['travel_and_transportation', 'vehicle_service', 'automotive_service', 'automotive_repair'],
+      ['shopping', 'second_hand_store', 'junkyard'],
+      ['services_and_business', 'home_service', 'recycling_center'],
+      ['services_and_business', 'home_service', 'junk_removal_and_hauling'],
     ],
     restricted_retail: [
       ['shopping', 'food_and_beverage_store', 'tobacco_shop'],
@@ -388,6 +391,19 @@ describe('applyStaticGate', () => {
     expect(applyStaticGate(exceptions)).toEqual(exceptions);
     expect(applyStaticGate([{ ...exceptions[0], overtureId: 'different-id' }])).toEqual([]);
     expect(applyStaticGate([{ ...exceptions[0], confidence: 0.5 }])).toEqual([]);
+  });
+
+  it.each(['second_hand_store', 'second_hand_clothing_store', 'antique_store', 'flea_market'])(
+    'keeps a second-hand shop that is not a salvage yard: %s',
+    (leaf) => {
+      const categories = leaf === 'second_hand_store' ? ['shopping', leaf] : ['shopping', 'second_hand_store', leaf];
+      expect(isBlockedCategory(categories)).toBe(false);
+    },
+  );
+
+  it.each(['junkyard', 'recycling_center', 'junk_removal_and_hauling'])('blocks %s by its own name', (category) => {
+    expect(BLOCKED_CATEGORY_GROUPS.facilities).toContain(category);
+    expect(isBlockedCategory([category])).toBe(true);
   });
 
   it.each(['liquor_store', 'shooting_range'])('excludes %s from the deck', (category) => {
