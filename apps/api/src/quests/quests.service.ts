@@ -18,6 +18,7 @@ import { PlaceReportKind, QuestAction as EventAction, SkipReason as EventSkipRea
 import { watchExcludedPlaces } from '../metrics/metrics';
 import { TagsService } from '../profile/tags.service';
 import { AreasService } from './areas.service';
+import { TodayTiming } from './today-timing';
 import { attemptParams, CheckInAttempt, checkInLogLine, judgeCheckIn, RECORD_ATTEMPT_SQL, rejection } from './checkin';
 import { loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
 import {
@@ -164,18 +165,38 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async today(userId: string, lat: number, lng: number, radiusM: number, demo = false, now = new Date()) {
+    const timing = new TodayTiming();
+    try {
+      return await this.buildToday(timing, userId, lat, lng, radiusM, demo, now);
+    } catch (err) {
+      timing.failed = true;
+      throw err;
+    } finally {
+      timing.finish(this.logger);
+    }
+  }
+
+  private async buildToday(
+    timing: TodayTiming,
+    userId: string,
+    lat: number,
+    lng: number,
+    radiusM: number,
+    demo: boolean,
+    now: Date,
+  ) {
     const center = cellOf(lat, lng);
-    await this.expireStaleOffer(userId, lat, lng, now);
+    await timing.time('expire', () => this.expireStaleOffer(userId, lat, lng, now));
 
     // Unseen areas get an ingest job. Until they land, the deck is partial: rank
     // without caching (a cached partial deck would hide the new places for its whole
     // TTL) and hold off on offering a quest (a better spot may be on its way).
-    const survey = await this.areas.survey(lat, lng, radiusM);
+    const survey = await timing.time('survey', () => this.areas.survey(lat, lng, radiusM));
     const surveyed = survey.pending.length === 0;
 
-    const taste = await this.loadTaste(userId);
-    const rank = () => this.rank(userId, taste.vec, center.lat, center.lng, center.cell, radiusM, surveyed);
-    const { value: ranked, hit } = surveyed
+    const taste = await timing.time('taste', () => this.loadTaste(userId));
+    const rank = () => this.rank(userId, taste.vec, center.lat, center.lng, center.cell, radiusM, surveyed, timing);
+    const { value: ranked, hit } = await timing.time('deck', async () => surveyed
       ? // The confidence floor is in the key, so changing QUEST_MIN_CONFIDENCE never serves a
         // deck ranked under the old floor. A blocklist change still needs DECK_CACHE_VERSION bumped.
         // It shares the last segment with the radius ("1500c0.7"), never a segment of its own:
@@ -186,42 +207,51 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
           DECK_TTL_S,
           rank,
         )
-      : { value: await rank(), hit: false };
+      : { value: await rank(), hit: false });
+    timing.path = !surveyed ? 'ingest_wait' : hit ? 'cache_hit' : 'deck_build';
 
     // The cached deck already holds only places that pass the gate's static rules (rank).
     // The arrival rule depends on the clock and on where the user is, so it is applied here,
     // like the exclusions: an empty deck is the usual empty state, and a quest the user
     // already has stays. Its hours are looked up only when the flag is on, in one query.
-    const excluded = await this.recentlyDone(userId);
-    const unseen = ranked.filter((p) => !excluded.has(p.id));
-    // The curator's "closed" and "bad fit", applied after the cache like the exclusions, so a
-    // tap takes effect on the next request.
-    const rejected = await loadRejected(this.pg, unseen.map((p) => p.id));
-    // Then what people reported (place_reliability): suspended places go, doubtful ones drop
-    // down. Also after the cache, so a report takes effect on the next request.
-    const kept = unseen.filter((p) => !rejected.has(p.id));
-    const candidates = applyReliability(kept, await loadReliability(this.pg, kept.map((p) => p.id)), now);
-    const schedules = this.gate.closedOnArrival
-      ? await loadVerifiedSchedules(this.pg, candidates.map((p) => p.id), now)
-      : null;
-    const reachable = schedules
-      ? candidates.filter((p) => openOnArrival(schedules.get(p.id), now, estimateWalk({ lat, lng }, p).minutes))
-      : candidates;
+    const reachable = await timing.time('filters', async () => {
+      const excluded = await this.recentlyDone(userId);
+      const unseen = ranked.filter((p) => !excluded.has(p.id));
+      // The curator's "closed" and "bad fit", applied after the cache like the exclusions, so a
+      // tap takes effect on the next request.
+      const rejected = await loadRejected(this.pg, unseen.map((p) => p.id));
+      // Then what people reported (place_reliability): suspended places go, doubtful ones drop
+      // down. Also after the cache, so a report takes effect on the next request.
+      const kept = unseen.filter((p) => !rejected.has(p.id));
+      const candidates = applyReliability(kept, await loadReliability(this.pg, kept.map((p) => p.id)), now);
+      const schedules = this.gate.closedOnArrival
+        ? await loadVerifiedSchedules(this.pg, candidates.map((p) => p.id), now)
+        : null;
+      return schedules
+        ? candidates.filter((p) => openOnArrival(schedules.get(p.id), now, estimateWalk({ lat, lng }, p).minutes))
+        : candidates;
+    });
     const deck = mmr(reachable, DECK_SIZE);
 
     // One quest a day: once checked in, today's page stays on that quest, with no leads,
     // until the day turns over. Not for the demo account: visitors share it, and the
     // first check-in would end the day for everyone after them.
-    let quest = await this.active(userId, lat, lng);
-    if (!quest && !demo) quest = await this.doneToday(userId, lat, lng);
-    if (!quest && deck.length && surveyed) quest = await this.offer(userId, deck[0], lat, lng);
+    let quest = await timing.time('quest', async () =>
+      (await this.active(userId, lat, lng)) ?? (demo ? null : await this.doneToday(userId, lat, lng)),
+    );
+    if (!quest && deck.length && surveyed) {
+      quest = await timing.time('offer_write', () => this.offer(userId, deck[0], lat, lng));
+      timing.offered = true;
+    }
     const done = quest?.status === 'completed';
     const leads = done ? [] : deck.filter((p) => p.id !== quest?.place.id).slice(0, DECK_SIZE - 1);
 
     // Hours and confirmations for the places in this response (the quest and the leads, at
     // most ten), in one query. The deck cache never holds them: they change with the clock.
     const shown = [...(quest ? [quest.place.id] : []), ...leads.map((p) => p.id)];
-    const [hours, notes] = await Promise.all([loadPlaceHours(this.pg, shown, now), loadInsiderNotes(this.pg, shown)]);
+    const [hours, notes] = await timing.time('hours', () =>
+      Promise.all([loadPlaceHours(this.pg, shown, now), loadInsiderNotes(this.pg, shown)]),
+    );
     const withHours = (p: PlaceView): PlaceView => ({
       ...p,
       ...(hours.get(p.id) ?? NO_HOURS),
@@ -577,18 +607,21 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     cell: string,
     radiusM: number,
     cacheAreaStats: boolean,
+    timing = new TodayTiming(),
   ): Promise<Scored[]> {
     await this.tags.ready();
     const [area, rows] = await Promise.all([
-      this.areaStats(cell, lat, lng, radiusM, cacheAreaStats),
-      this.candidates(userId, lat, lng, radiusM),
+      timing.time('area_stats', () => this.areaStats(cell, lat, lng, radiusM, cacheAreaStats)),
+      timing.time('candidates', () => this.candidates(userId, lat, lng, radiusM)),
     ]);
     const weightOf = (tag: string) => {
       const slot = this.tags.slotOf(tag);
       return userVec && slot !== undefined ? userVec[slot] : 0;
     };
     // The pure part (gate, score, order) is shared with the offline eval (ranker.ts).
-    return rankCandidates(rows, area, weightOf, { radiusM, minConfidence: this.gate.minConfidence, weights: this.weights });
+    return timing.time('score', () =>
+      rankCandidates(rows, area, weightOf, { radiusM, minConfidence: this.gate.minConfidence, weights: this.weights }),
+    );
   }
 
   // Shared by every user in the cell, so cached separately from the per-user deck.
