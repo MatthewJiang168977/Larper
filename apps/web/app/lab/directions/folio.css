@@ -1,0 +1,99 @@
+/* A3 · Folio. Newsprint, one spot colour, hairline rules used the way a magazine uses them. */
+.folio {
+  --ink: #1c1a17;
+  --sepia: #6b5c48;
+  --spot: #b8381e;
+  --paper: #f5f0e6;
+  --rule: rgb(28 26 23 / 22%);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-news), Georgia, serif;
+  font-size: 17px;
+  line-height: 1.45;
+  font-optical-sizing: auto;
+}
+.folio ::selection { background: #f2c9b8; color: var(--ink); }
+.folio button:focus-visible { outline: 2px solid var(--spot); outline-offset: 3px; }
+.folio-pad { padding: 0 22px; }
+
+.folio-mast { display: flex; justify-content: space-between; align-items: baseline; margin: 0 22px; padding: 18px 0 8px; border-bottom: 1px solid var(--ink); }
+.folio-mast-name { font-size: 22px; font-weight: 600; font-style: italic; letter-spacing: -0.01em; }
+.folio-mast-right { font-family: var(--f-public), sans-serif; font-size: 13px; color: var(--sepia); font-variant-numeric: tabular-nums; }
+
+.folio-h1 { font-size: 40px; line-height: 1.02; font-weight: 500; letter-spacing: -0.025em; margin-top: 18px; text-wrap: balance; }
+.folio-h1 em { color: var(--spot); }
+.folio-h1-md { font-size: 32px; }
+.folio-dek { margin-top: 10px; font-size: 18px; line-height: 1.4; color: #3b352d; }
+.folio-by { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-family: var(--f-public), sans-serif; font-size: 13px; color: var(--sepia); }
+.folio-by span { color: var(--rule); }
+
+.folio-plate { margin-top: 14px; }
+.folio-photo { height: 176px; }
+.folio-photo-lg { height: 250px; }
+.folio-plate figcaption { margin-top: 6px; font-size: 14px; font-style: italic; color: var(--sepia); }
+.folio-plate figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
+.folio-plate-bleed figcaption { padding: 0 22px; }
+
+.folio-why { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.folio-why h2, .folio-label { font-family: var(--f-public), sans-serif; font-size: 14px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
+.folio-label { margin-top: 22px; }
+.folio-why li { font-size: 16px; line-height: 1.35; padding: 3px 0 3px 16px; position: relative; }
+.folio-why li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 6px; height: 1px; background: var(--spot); }
+
+.folio-actions { position: absolute; left: 22px; right: 22px; bottom: 82px; display: flex; gap: 10px; align-items: center; }
+.folio-go { flex: 1; height: 52px; border-radius: 2px; background: var(--ink); color: var(--paper); font-size: 19px; font-style: italic; font-weight: 500; }
+.folio-pass { height: 52px; padding: 0 14px; font-size: 17px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.folio-wide { width: 100%; }
+
+.folio-tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; display: flex; justify-content: center; gap: 4px; padding: 6px 16px 0; border-top: 1px solid var(--ink); background: var(--paper); }
+.folio-tabs button { flex: 1; height: 48px; font-family: var(--f-public), sans-serif; font-size: 14px; font-weight: 600; color: var(--sepia); }
+.folio-tabs button[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--spot); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+/* deck */
+.folio-toc { margin-top: 18px; border-top: 1px solid var(--ink); }
+.folio-toc li { border-bottom: 1px solid var(--rule); }
+.folio-toc button { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; padding: 14px 0; text-align: left; align-items: baseline; }
+.folio-toc-day { font-family: var(--f-public), sans-serif; font-size: 13px; font-weight: 700; color: var(--spot); }
+.folio-toc-main strong { display: block; font-size: 20px; line-height: 1.15; font-weight: 500; letter-spacing: -0.01em; }
+.folio-toc-main span { display: block; margin-top: 3px; font-size: 15px; color: var(--sepia); }
+.folio-toc-dist { font-family: var(--f-public), sans-serif; font-size: 13px; color: var(--sepia); font-variant-numeric: tabular-nums; }
+.folio-flag { font-style: normal; font-family: var(--f-public), sans-serif; font-size: 13px; color: var(--spot); }
+
+/* check-in */
+.folio-dateline { margin-top: 26px; font-family: var(--f-public), sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--spot); }
+.folio-dateline + .folio-h1 { margin-top: 6px; }
+.folio-marks { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.folio-marks button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0 10px; font-family: var(--f-public), sans-serif; font-size: 13px; color: var(--spot); }
+.folio-marks button span { color: var(--sepia); }
+.folio-marks button + button { border-left: 1px solid var(--rule); }
+.folio-marks button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.folio-marks button[aria-pressed="true"] span { color: var(--paper); font-weight: 700; }
+.folio-ruled {
+  padding: 2px 0; font-style: italic; font-size: 19px; line-height: 34px;
+  background-image: linear-gradient(transparent 33px, var(--rule) 33px, var(--rule) 34px);
+  background-size: 100% 34px; min-height: 136px;
+}
+
+/* journal */
+.folio-plate-bleed { margin-top: 0; }
+.folio-body { margin-top: 14px; font-size: 17px; line-height: 1.5; }
+.folio-drop::first-letter { float: left; font-size: 58px; line-height: 0.85; padding: 6px 8px 0 0; color: var(--spot); font-weight: 500; }
+.folio-body + .folio-body { margin-top: 8px; }
+.folio-pull { margin: 14px 0 0; padding: 10px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); font-size: 22px; line-height: 1.2; font-style: italic; color: var(--spot); }
+.folio-ledger { margin-top: 12px; font-family: var(--f-public), sans-serif; font-size: 14px; }
+.folio-ledger div { display: flex; gap: 12px; padding: 4px 0; }
+.folio-ledger dt { width: 64px; font-weight: 700; flex: none; }
+.folio-ledger dd { margin: 0; color: #3b352d; }
+.folio-marked { display: flex; align-items: center; gap: 6px; }
+
+/* profile */
+.folio-name { font-size: clamp(56px, 22vw, 92px); line-height: 0.9; font-weight: 400; letter-spacing: -0.035em; margin-top: 18px; overflow-wrap: anywhere; }
+.folio-bio b { font-weight: 600; }
+.folio-beat { margin-top: 12px; padding: 8px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 17px; font-style: italic; }
+.folio-beat span { font-family: var(--f-public), sans-serif; font-style: normal; font-size: 13px; font-weight: 700; color: var(--spot); margin-right: 8px; }
+.folio-recent { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.folio-recent button { width: 100%; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.folio-thumb { height: 74px; font-size: 10px; }
+.folio-recent strong { display: block; font-size: 16px; font-weight: 500; line-height: 1.15; }
+.folio-recent em { font-size: 13px; color: var(--sepia); }
+.folio-index { font-size: 15px; line-height: 1.5; color: #3b352d; }

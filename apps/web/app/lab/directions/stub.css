@@ -1,0 +1,115 @@
+/* B3 · Stub. Paper objects lit softly; ink is stamp red and carbon blue. No black outlines. */
+.stub {
+  --paper: #fbfaf6;
+  --ink: #23211e;
+  --gray: #57534c;
+  --red: #c8312f;
+  --blue: #2a4a9b;
+  --desk: #cfd6da;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--f-archivo), system-ui, sans-serif;
+  font-stretch: 88%;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.stub ::selection { background: #d8e0f3; color: var(--ink); }
+.stub button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.stub-mono { font-family: var(--f-plexm), ui-monospace, monospace; font-stretch: 100%; font-variant-numeric: tabular-nums; }
+.stub-small { font-size: 12px; color: var(--gray); }
+.stub-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray); margin: 16px 0 6px; }
+.stub-pad { padding: 0 22px; }
+.stub-center { text-align: center; }
+
+.stub-ticket {
+  position: relative; margin: 18px 16px 0; padding: 16px 18px 0; background: var(--paper); border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(60 45 20 / 10%), 0 18px 34px -18px rgb(60 45 20 / 40%);
+}
+.stub-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--gray); }
+.stub-head .stub-mono { color: var(--red); font-weight: 500; }
+.stub-photo { height: 150px; margin-top: 12px; border-radius: 4px; }
+.stub-photo-sm { height: 110px; margin-top: 14px; }
+.stub-h1 { font-size: 30px; line-height: 1.05; font-weight: 700; font-stretch: 80%; letter-spacing: -0.01em; margin-top: 12px; text-wrap: balance; }
+.stub-h1-sm { font-size: 26px; }
+.stub-seg { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border-top: 1px dashed #cfc8b8; }
+.stub-seg div { padding: 8px 0; border-bottom: 1px dashed #cfc8b8; }
+.stub-seg div:nth-child(odd) { padding-right: 10px; border-right: 1px dashed #cfc8b8; }
+.stub-seg div:nth-child(even) { padding-left: 12px; }
+.stub-seg dt { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray); }
+.stub-seg dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.stub-seg dd.stub-mono { font-size: 14px; font-weight: 500; }
+.stub-why .stub-label { margin-top: 12px; }
+.stub-line { font-size: 15px; line-height: 1.45; padding: 1px 0; }
+.stub-line::before { content: "> "; color: var(--red); }
+
+.stub-perf { position: relative; height: 22px; margin: 14px -18px 0; }
+.stub-perf::before { content: ""; position: absolute; left: 14px; right: 14px; top: 10px; border-top: 2px dotted #bdb5a3; }
+.stub-perf::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 0 11px, var(--desk) 10px, transparent 10.5px), radial-gradient(circle at 100% 11px, var(--desk) 10px, transparent 10.5px); }
+.stub-tear { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 12px; }
+.stub-barcode { font-family: var(--f-barcode), monospace; font-size: 40px; line-height: 1; color: var(--ink); }
+
+.stub-actions { position: absolute; left: 16px; right: 16px; bottom: 98px; display: flex; gap: 10px; }
+.stub-go { flex: 1; height: 54px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 700; font-size: 18px; box-shadow: 0 10px 20px -12px rgb(42 74 155 / 70%); }
+.stub-pass { height: 54px; padding: 0 18px; border-radius: 10px; background: rgb(35 33 30 / 7%); font-weight: 600; }
+.stub-wide { width: 100%; }
+
+.stub-tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; display: flex; justify-content: space-around; padding-top: 8px; background: #e1e6e9; box-shadow: 0 -1px 0 rgb(30 40 50 / 12%); }
+.stub-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 90px; height: 54px; font-size: 13px; font-weight: 600; color: var(--gray); border-radius: 10px; }
+.stub-tabs button[aria-current="page"] { color: var(--blue); background: var(--paper); }
+
+/* deck: a departures board on thermal paper */
+.stub-board { margin: 18px 16px 0; background: var(--paper); border-radius: 10px; padding: 18px 16px 12px; box-shadow: 0 18px 34px -18px rgb(60 45 20 / 40%); }
+.stub-board-head { display: flex; justify-content: space-between; align-items: baseline; }
+.stub-board-head .stub-h1 { margin-top: 0; }
+.stub-board-cols span:last-child { text-align: right; }
+.stub-board-cols { display: grid; grid-template-columns: 56px 1fr 56px; margin: 14px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.stub-board li { border-bottom: 1px dashed #cfc8b8; }
+.stub-board button { width: 100%; display: grid; grid-template-columns: 56px 1fr 56px; align-items: start; padding: 12px 0; text-align: left; }
+.stub-time { font-size: 15px; font-weight: 500; }
+.stub-board-main { display: flex; flex-direction: column; }
+.stub-board-main strong { font-size: 18px; font-weight: 700; }
+.stub-board-main span { font-size: 14px; color: var(--gray); }
+.stub-flag { margin-top: 4px; align-self: flex-start; font-size: 12px !important; color: var(--red) !important; font-weight: 700; }
+.stub-day { font-size: 14px; color: var(--gray); }
+.stub-time { text-align: right; }
+.stub-day.is-now { color: var(--red); font-weight: 600; }
+.stub-board-foot { margin-top: 10px; }
+
+/* check-in */
+.stub-ticket-short { padding-bottom: 18px; }
+.stub-dist { margin-top: 14px; font-size: 14px; color: var(--blue); }
+.stub-ticket-short .stub-h1 { margin-top: 4px; padding-right: 96px; }
+.stub-stamped { position: absolute; right: 14px; bottom: 6px; transform: rotate(-14deg); opacity: 0.92; }
+.stub-stamped svg { width: 78px; height: 78px; }
+.stub-react { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.stub-react button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 0 6px; min-height: 84px; border-radius: 10px; background: rgb(251 250 246 / 60%); }
+.stub-react button span { font-size: 12px; color: var(--gray); }
+.stub-react button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 0 0 2px var(--blue); }
+.stub-field { padding: 12px 14px; background: var(--paper); border-radius: 8px; font-size: 16px; line-height: 1.5; min-height: 84px; }
+
+/* journal: receipt */
+.stub-pile i { position: absolute; left: 34px; right: 34px; top: 30px; height: 520px; background: #f3efe4; border-radius: 4px; transform: rotate(-4deg); box-shadow: 0 10px 20px -14px rgb(60 45 20 / 50%); }
+.stub-pile i + i { transform: rotate(3deg); background: #efe9db; }
+.stub-receipt {
+  position: absolute; left: 30px; right: 30px; top: 22px; padding: 20px 18px 30px; background: var(--paper);
+  box-shadow: 0 18px 34px -18px rgb(60 45 20 / 45%);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+}
+.stub-receipt .stub-h1 { margin-top: 10px; }
+.stub-rule { border-top: 1px dashed #bdb5a3; margin: 12px 0; }
+.stub-items p { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
+.stub-items p.is-skip { color: var(--gray); }
+.stub-note { font-size: 16px; line-height: 1.5; }
+.stub-receipt-stamp { position: absolute; right: 8px; bottom: 120px; transform: rotate(-10deg); }
+
+/* profile */
+.stub-card { margin: 18px 16px 0; padding: 16px 18px 18px; background: var(--paper); border-radius: 14px; box-shadow: 0 18px 34px -18px rgb(60 45 20 / 40%); }
+.stub-name { font-size: 64px; line-height: 0.95; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; margin-top: 10px; }
+.stub-punch-label { margin-top: 14px; }
+.stub-punch { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+.stub-punch i { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(42 74 155 / 45%); }
+.stub-punch i.is-punched { background: var(--desk); box-shadow: inset 0 2px 3px rgb(60 45 20 / 35%); }
+.stub-cur { font-size: 18px; font-weight: 600; }
+.stub-hoods { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; background: var(--paper); border-radius: 10px; padding: 10px 14px; }
+.stub-hoods li { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 16px; font-weight: 600; }
