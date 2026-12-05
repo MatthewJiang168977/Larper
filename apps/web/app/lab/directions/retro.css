@@ -1,0 +1,155 @@
+/* A1 · Desk accessory. Soft blurred depth and hairlines only: no black outlines, no offset blocks. */
+.retro {
+  --ink: #24262b;
+  --ink-2: #555a63;
+  --line: rgb(36 38 43 / 15%);
+  --accent: #1f62bd;
+  --peach: #ffd9b5;
+  background-color: #eeede7;
+  background-image: radial-gradient(#d6d4cc 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  color: var(--ink);
+  font-family: var(--f-figtree), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.retro ::selection { background: #cfe2fb; color: var(--ink); }
+
+.retro-bar {
+  position: absolute; inset: 0 0 auto 0; height: 44px; z-index: 5;
+  display: flex; align-items: center; gap: 10px; padding: 0 18px;
+  background: rgb(250 250 247 / 82%);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.retro-brand { font-weight: 700; letter-spacing: -0.01em; }
+.retro-bar-title { color: var(--ink-2); }
+.retro-bar-time { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.retro-win {
+  position: absolute;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 1px rgb(30 30 40 / 4%), 0 22px 44px -18px rgb(40 44 70 / 32%);
+  overflow: hidden;
+}
+.retro-win-title {
+  height: 34px; display: flex; align-items: center; justify-content: center; position: relative;
+  font-family: var(--f-silk), monospace; font-size: 11px; color: #5d626b; letter-spacing: 0.02em;
+  background: linear-gradient(#fbfbf9, #f2f2ee);
+  border-bottom: 1px solid var(--line);
+}
+.retro-dots { position: absolute; left: 12px; display: flex; gap: 6px; }
+.retro-dots i { width: 10px; height: 10px; border-radius: 50%; background: #d3d1ca; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 12%); }
+.retro-dots i:first-child { background: #f2b9a3; }
+
+.retro-quest { left: 16px; right: 16px; top: 138px; }
+.retro-photo { height: 150px; }
+.retro-photo-sm { height: 120px; }
+.retro-body { padding: 16px 18px 6px; }
+.retro-h1 { font-size: 25px; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.retro-h1-sm { font-size: 22px; }
+.retro-place { margin-top: 6px; font-weight: 600; font-size: 16px; }
+.retro-place span { font-weight: 400; color: var(--ink-2); }
+.retro-meta { display: flex; gap: 16px; margin-top: 10px; color: var(--ink-2); font-size: 15px; }
+.retro-meta li { display: flex; align-items: center; gap: 6px; }
+.retro-why { margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgb(36 38 43 / 20%); }
+.retro-why-h { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 4px; }
+.retro-why li { position: relative; padding-left: 14px; font-size: 15px; }
+.retro-why li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+.retro-actions { display: flex; gap: 10px; padding: 14px 18px 18px; }
+.retro-go {
+  flex: 1; height: 50px; border-radius: 25px;
+  color: #fff; font-weight: 700; font-size: 17px;
+  background: linear-gradient(#2566c4, #1b56a8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 -2px 6px rgb(0 0 40 / 18%), 0 6px 16px -6px rgb(31 86 168 / 55%);
+  position: relative;
+}
+.retro-go::after { content: ""; position: absolute; left: 14px; right: 14px; top: 3px; height: 28%; border-radius: 20px; background: linear-gradient(rgb(255 255 255 / 18%), rgb(255 255 255 / 0%)); pointer-events: none; }
+.retro-pass { height: 50px; padding: 0 18px; border-radius: 25px; font-weight: 600; color: var(--ink-2); background: #f1f0ec; }
+.retro-wide { width: 100%; flex: none; margin-top: 12px; }
+.retro .lab-phone button:focus-visible, .retro button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.retro-scatter { position: absolute; inset: 0; pointer-events: none; }
+.retro-obj { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.retro-obj > span, .retro-folder > span { font-size: 12px; color: var(--ink-2); background: rgb(244 243 239 / 85%); padding: 0 4px; border-radius: 4px; }
+.retro-kao { position: absolute; font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.retro-cd { filter: drop-shadow(0 4px 6px rgb(0 0 0 / 12%)); }
+
+.retro-dock {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 5px;
+  background: rgb(255 255 255 / 78%); backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: 0 10px 30px -12px rgb(40 44 70 / 35%);
+}
+.retro-dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 76px; height: 54px; border-radius: 17px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.retro-dock button[aria-current="page"] { background: #eaf1fb; color: var(--accent); }
+
+/* deck */
+.retro-stack div { position: absolute; left: 30px; right: 30px; height: 300px; top: 92px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: 0 16px 30px -20px rgb(40 44 70 / 30%); }
+.retro-stack div + div { left: 23px; right: 23px; top: 100px; }
+.retro-deck { left: 16px; right: 16px; top: 110px; }
+.retro-list li + li { border-top: 1px solid var(--line); }
+.retro-list button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; text-align: left; min-height: 64px; }
+.retro-list li.is-today button { background: #f3f7fd; }
+.retro-list-ico { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: #f1f0ec; color: var(--ink-2); flex: none; }
+.retro-list-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.retro-list-main strong { font-size: 16px; }
+.retro-list-main span { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.retro-list-side { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.retro-list li.is-today .retro-list-side { color: var(--accent); font-weight: 700; }
+.retro-foot { padding: 12px 16px 16px; font-size: 14px; color: var(--ink-2); border-top: 1px solid var(--line); }
+.retro-folder { display: flex; flex-direction: column; align-items: center; gap: 3px; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 8%)); }
+
+/* check-in */
+.retro-chat { position: absolute; top: 64px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; }
+.retro-bub { max-width: 82%; padding: 11px 16px; border-radius: 22px; font-size: 16px; line-height: 1.35; position: relative; }
+.retro-bub-me {
+  align-self: flex-end; color: #fff;
+  background: linear-gradient(#2c74d2, #1b5ab0);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 8px 18px -10px rgb(31 98 189 / 70%);
+  border-bottom-right-radius: 8px;
+}
+.retro-bub-them {
+  align-self: flex-start; color: #3a2614;
+  background: linear-gradient(#ffe5cc, #ffd2a6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 8px 18px -12px rgb(160 90 30 / 55%);
+  border-bottom-left-radius: 8px;
+}
+.retro-bub-me .lab-emote-inline { background: rgb(255 255 255 / 92%); border-radius: 6px; padding: 2px; }
+.retro-react { left: 16px; right: 16px; top: 236px; padding: 0 0 16px; }
+.retro-react-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 14px 14px 0; }
+.retro-react-row button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; font-size: 13px; color: var(--ink-2); }
+.retro-react-row button[aria-pressed="true"] { background: #fff1de; color: #6b3a0b; font-weight: 700; box-shadow: inset 0 0 0 2px #e9a65a; }
+.retro-react .retro-wide { width: calc(100% - 28px); margin: 14px 14px 0; display: block; }
+
+/* journal */
+.retro-path { position: absolute; top: 52px; left: 10px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 12px; font-size: 15px; color: var(--ink-2); }
+.retro-path .retro-folder { flex-direction: row; gap: 6px; }
+.retro-path .retro-folder svg { width: 30px; height: 24px; }
+.retro-when { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+.retro-note-label { display: block; margin: 14px 14px 6px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.retro-note { margin: 0 14px; padding: 4px 2px 10px; border-bottom: 1px solid var(--line); min-height: 64px; font-size: 16px; }
+.retro-kao-copy { margin: 0; }
+button.retro-folder { min-height: 56px; border-radius: 10px; padding: 4px; }
+.retro-entry { left: 16px; right: 16px; top: 108px; }
+.retro-text { margin-top: 12px; font-size: 16px; line-height: 1.5; }
+.retro-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.retro-tag { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px 0 9px; border-radius: 16px; font-size: 14px; background: #eef6ea; color: #2d5a29; }
+.retro-tag.is-skip { background: #f3f2ee; color: var(--ink-2); }
+.retro-reacted { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; font-size: 14px; color: var(--ink-2); }
+
+/* profile */
+.retro-about { left: 16px; right: 16px; top: 64px; }
+.retro-about-top { display: flex; gap: 14px; align-items: center; padding: 18px 18px 6px; }
+.retro-avatar { width: 76px; height: 76px; border-radius: 20px; background: #fdeef2; display: grid; place-items: center; flex: none; }
+.retro-spec { padding: 8px 18px 16px; }
+.retro-spec div { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgb(36 38 43 / 14%); font-size: 15px; }
+.retro-spec div:last-child { border-bottom: 0; }
+.retro-spec dt { color: var(--ink-2); flex: none; width: 128px; }
+.retro-spec dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.retro-desk { position: absolute; left: 20px; right: 20px; top: 470px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 8px; }
