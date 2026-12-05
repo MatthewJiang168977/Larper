@@ -1,7 +1,9 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { clockParts } from "./auth-menu-bar";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AuthMenuBar } from "./auth-menu-bar";
 import { larperOsAuthAppearance } from "./clerk-appearance";
 import { larperOsLocalization } from "./clerk-localization";
 import {
@@ -53,6 +55,22 @@ describe("wallpaper stills", () => {
   it("fades the still in over 200ms, and not at all under reduced motion", () => {
     expect(css).toMatch(/\.larper-auth-wallpaper-still\s*\{[^}]*opacity:\s*0;[^}]*transition:\s*opacity 200ms/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.larper-auth-wallpaper-still\s*\{\s*transition:\s*none/);
+  });
+
+  it("drifts slowly by transform alone, never past its edge, and not at all under reduced motion", () => {
+    const still = css.match(/\.larper-auth-wallpaper-still \{[^}]*\}/)![0];
+    const [, seconds] = still.match(/animation: larper-auth-drift (\d+)s [a-z-]+ infinite alternate;/)!;
+    expect(Number(seconds)).toBeGreaterThanOrEqual(60);
+    expect(Number(seconds)).toBeLessThanOrEqual(120);
+    const frames = css.match(/@keyframes larper-auth-drift \{([\s\S]*?)\n\}/)![1];
+    expect(frames).not.toMatch(/(?:^|[\s{;])(?:top|left|right|bottom|width|height|margin|inset)\s*:/);
+    // Zoom s leaves (s - 1) / 2 spare on each side; a pan of p% moves the picture p * s %.
+    for (const [, scale, x, y] of frames.matchAll(/scale\(([\d.]+)\) translate\((-?[\d.]+)%, (-?[\d.]+)%\)/g)) {
+      const spare = ((Number(scale) - 1) / 2) * 100;
+      expect(Math.abs(Number(x)) * Number(scale)).toBeLessThan(spare);
+      expect(Math.abs(Number(y)) * Number(scale)).toBeLessThan(spare);
+    }
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.larper-auth-wallpaper-still\s*\{[^}]*animation:\s*none/);
   });
 });
 
@@ -109,7 +127,17 @@ describe("Clerk, themed only", () => {
       title: "create your account",
       subtitle: "welcome in.",
     });
-    expect(JSON.stringify(larperOsLocalization)).not.toMatch(/invited/);
+    expect(JSON.stringify(larperOsLocalization.signUp?.start)).not.toMatch(/invited/);
+  });
+
+  it("says sign-ups are invite-only in Larper's words, with no waitlist or date promised", () => {
+    const r = larperOsLocalization.signUp?.restrictedAccess;
+    expect(r).toMatchObject({ title: "invite only, for now.", actionText: "already have an account?", actionLink: "sign in" });
+    expect(r?.subtitle).toMatch(/invite/);
+    for (const text of Object.values(r ?? {})) {
+      expect(text).toBe(String(text).toLowerCase());
+      expect(text).not.toMatch(/waitlist|wait list|soon|support|20\d\d/i);
+    }
   });
 
   it("writes each error as plain sentences, in the words the form uses", () => {
@@ -133,8 +161,27 @@ describe("Clerk, themed only", () => {
   });
 });
 
-describe("menu bar clock", () => {
-  it("is lowercase, with the day for wide screens", () => {
-    expect(clockParts(new Date(2026, 10, 25, 12, 40))).toEqual({ date: "wed 25 nov", time: "12:40 pm" });
+describe("the menu bar", () => {
+  const bar = (page: "sign in" | "sign up" | "account") => renderToStaticMarkup(createElement(AuthMenuBar, { page }));
+
+  it("is the map screen's: larper (home), journal, account, with account as where you are", () => {
+    const html = bar("account");
+    const link = (text: string) => html.match(new RegExp(`<a [^>]*>${text}</a>`))?.[0] ?? "";
+    expect(link("larper")).toContain('href="/"');
+    expect(link("journal")).toContain('href="/journal"');
+    expect(link("journal")).not.toContain("aria-current");
+    expect(link("account")).toContain('href="/account"');
+    expect(link("account")).toContain('aria-current="page"');
+    expect(html).not.toMatch(/>me</);
+  });
+
+  it("has no clock, and signed out offers only the way home (and sign-in from sign-up)", () => {
+    for (const page of ["sign in", "sign up", "account"] as const) expect(bar(page)).not.toMatch(/<time|clock/);
+    expect(bar("sign in")).not.toMatch(/journal|account/);
+    expect(bar("sign up")).toMatch(/href="\/sign-in"[^>]*>sign in</);
+  });
+
+  it("shows where you are in butter, as the map screen does", () => {
+    expect(css).toMatch(/\.larper-auth-menu-link\[aria-current="page"\] \{ background: var\(--larper-os-butter\); \}/);
   });
 });

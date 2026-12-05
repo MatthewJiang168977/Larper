@@ -27,7 +27,18 @@ export const larperOsLocalization: NonNullable<ComponentProps<typeof ClerkProvid
   formFieldLabel__emailAddress: "email address",
   formButtonPrimary: "continue",
   signIn: { start: { title: "sign in to larper", titleCombined: "sign in to larper" } },
-  signUp: { start: { title: "create your account", subtitle: "welcome in." } },
+  signUp: {
+    start: { title: "create your account", subtitle: "welcome in." },
+    // Shown while sign-ups are restricted (Clerk's Restricted mode). No waitlist and no date:
+    // an invitation email's link is the one way in. Clerk's "email support" button is dropped
+    // (clerk-appearance.ts): no support inbox is set, so it would mail an address Clerk made up.
+    restrictedAccess: {
+      title: "invite only, for now.",
+      subtitle: "larper is open to invited explorers while we test it. have an invite? use the link in your email.",
+      actionText: "already have an account?",
+      actionLink: "sign in",
+    },
+  },
   userProfile: { navbar: { account: "profile", security: "security" } },
   unstable__errors: errors,
 };

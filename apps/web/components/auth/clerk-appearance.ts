@@ -11,30 +11,54 @@ const osLink = {
   "&:hover": { color: osRed },
   "&:focus-visible": osFocus,
 };
+const osPixel = "var(--larper-os-font-pixel), system-ui, sans-serif";
+// Larper OS buttons (primitives.css): Jersey at button size on the window colour, a hard 1px
+// offset shadow; pressed inverts to ink, disabled is dashed and flat.
 const osButton = {
   minHeight: "var(--larper-os-tap-min)",
+  padding: "5px 16px",
   border: `1px solid ${osInk}`,
-  backgroundColor: osPaper,
+  borderRadius: "var(--larper-os-radius-window)",
+  backgroundColor: osWindow,
   backgroundImage: "none",
   color: osInk,
+  fontFamily: osPixel,
+  fontWeight: 400,
+  fontSize: "25px",
+  lineHeight: 1,
+  letterSpacing: "normal",
+  textTransform: "none",
   boxShadow: "var(--larper-os-shadow-raised)",
   transition: "none",
   "&:hover": { backgroundColor: "var(--larper-os-butter)", color: osInk },
-  "&:active": { transform: "none", backgroundColor: osInk, color: osPaper },
+  "&:active": { transform: "none", backgroundColor: osInk, color: osWindow, boxShadow: "none" },
   "&:focus-visible": osFocus,
   "&:disabled": {
     backgroundColor: "var(--larper-os-disabled)",
     color: osMutedInk,
+    borderStyle: "dashed",
     boxShadow: "none",
   },
 };
+// The one primary action: pool with black text, a 2px border and the deeper offset shadow.
+const osPrimaryButton = {
+  ...osButton,
+  backgroundColor: "var(--larper-os-pool)",
+  borderWidth: "2px",
+  boxShadow: "var(--larper-os-shadow-primary)",
+  "&:hover": { backgroundColor: "var(--larper-os-pool-hover)", color: osInk },
+};
+// Clerk's words that are labels, not sentences or someone's own data: lowercase, like the rest of Larper.
+const osLabel = { textTransform: "lowercase" as const };
 const osField = {
   minHeight: "var(--larper-os-tap-min)",
   backgroundColor: osPaper,
   border: `1px solid ${osInk}`,
   boxShadow: "none",
   transition: "none",
-  "&::placeholder": { color: osMutedInk, opacity: 1 },
+  borderRadius: "var(--larper-os-radius-tag)",
+  fontSize: "18px",
+  "&::placeholder": { color: osMutedInk, opacity: 1, textTransform: "lowercase" },
   "&:focus, &:focus-visible": osFocus,
 };
 
@@ -71,18 +95,21 @@ export const CLERK_APPEARANCE = {
       letterSpacing: "normal",
       overflowWrap: "anywhere",
     },
+    // Not lowercased: a step's subtitle can carry the visitor's own email address.
     headerSubtitle: { color: osMutedInk, overflowWrap: "anywhere" },
-    formButtonPrimary: {
-      ...osButton,
-      backgroundColor: "var(--larper-os-pool)",
-      "&:hover": { backgroundColor: "var(--larper-os-pool-hover)", color: osInk },
-    },
+    formButtonPrimary: osPrimaryButton,
+    formFieldLabel: { fontSize: "16px", fontWeight: 600, color: osInk, ...osLabel },
+    formFieldHintText: osLabel,
+    formFieldOptionalText: { color: osMutedInk, ...osLabel },
+    footerActionText: { color: osInk, fontSize: "16px", ...osLabel },
+    dividerText: { color: osInk, fontSize: "16px", ...osLabel },
+    badge: { ...osLabel, color: osInk, backgroundColor: "var(--larper-os-butter)", border: `1px solid ${osInk}`, boxShadow: "none" },
     socialButtonsBlockButton: osButton,
     alternativeMethodsBlockButton: osButton,
     formFieldInput: osField,
     otpCodeFieldInput: osField,
     button: { "&:focus-visible": osFocus },
-    footerActionLink: osLink,
+    footerActionLink: { ...osLink, ...osLabel },
     formFieldAction: osLink,
     formResendCodeLink: osLink,
     identityPreviewEditButton: osLink,
@@ -120,18 +147,41 @@ export const larperOsAuthAppearance = {
     card: { ...flat, width: "100%", padding: "4px 2px" },
     footer: { ...flat, margin: 0 },
     socialButtonsBlockButton: { ...osButton, width: "100%" },
-    formButtonPrimary: {
-      ...CLERK_APPEARANCE.elements.formButtonPrimary,
-      borderWidth: "2px",
-      boxShadow: "var(--larper-os-shadow-primary)",
-    },
-    footerActionLink: tapLink,
+    formButtonPrimary: osPrimaryButton,
+    footerActionLink: { ...tapLink, ...osLabel, minWidth: "var(--larper-os-tap-min)", justifyContent: "center" },
     formFieldAction: tapLink,
     formResendCodeLink: tapLink,
     identityPreviewEditButton: { ...tapLink, minWidth: "var(--larper-os-tap-min)" },
     backLink: tapLink,
     headerBackLink: tapLink,
     formFieldInputShowPasswordButton: { minWidth: "var(--larper-os-tap-min)", minHeight: "var(--larper-os-tap-min)" },
+  },
+};
+
+// Sign-up. With sign-ups restricted, Clerk shows its restrictedAccess screen instead of the form:
+// an icon, the heading, and a button that mails a support address. Neither has an element key of
+// its own (the icon is an unclassed svg first in cl-header; the button a bare cl-button straight
+// under cl-card), so they are reached from the keys around them.
+export const larperOsSignUpAppearance = {
+  ...larperOsAuthAppearance,
+  elements: {
+    ...larperOsAuthAppearance.elements,
+    // The icon as a primary action's tile: pool, black, 2px ink border, the deeper offset shadow.
+    header: {
+      "& > div > svg:first-child": {
+        boxSizing: "content-box",
+        padding: "8px",
+        color: osInk,
+        backgroundColor: "var(--larper-os-pool)",
+        border: `2px solid ${osInk}`,
+        borderRadius: "var(--larper-os-radius-window)",
+        boxShadow: "var(--larper-os-shadow-primary)",
+      },
+    },
+    // No support inbox is set, so Clerk would mail support@ its own host: drop the button with
+    // its row, so no gap is left. The footer's "sign in" is the way on. The form's and Google's
+    // buttons sit deeper (inside a form or cl-socialButtons), so this matches only that one.
+    card: { ...larperOsAuthAppearance.elements.card, "& > div:has(> .cl-button:only-child)": { display: "none" } },
   },
 };
 
@@ -218,9 +268,9 @@ export function userProfileAppearance(user: AvatarUser | null | undefined) {
       accordionTriggerButton: { minHeight: "var(--larper-os-tap-min)" },
       navbarMobileMenuButton: { minWidth: "var(--larper-os-tap-min)", minHeight: "var(--larper-os-tap-min)" },
       profileSectionTitleText: { fontFamily: osBody, fontWeight: 600, fontSize: "16px", textTransform: "lowercase", color: osInk },
-      profileSectionPrimaryButton: { ...osButton, borderRadius: "var(--larper-os-radius-tag)", color: osInk, textDecoration: "none", textTransform: "lowercase", fontFamily: osBody, "&:hover": { backgroundColor: "var(--larper-os-butter)", color: osInk } },
-      formButtonPrimary: { ...CLERK_APPEARANCE.elements.formButtonPrimary, borderRadius: "var(--larper-os-radius-tag)", textTransform: "lowercase" },
-      formButtonReset: { ...osButton, borderRadius: "var(--larper-os-radius-tag)", textTransform: "lowercase" },
+      profileSectionPrimaryButton: { ...osButton, textDecoration: "none", ...osLabel },
+      formButtonPrimary: { ...osPrimaryButton, ...osLabel },
+      formButtonReset: { ...osButton, ...osLabel },
       // Deleting an account goes through "your data" and DELETE /me, never Clerk's own button.
       "profileSection__danger": { display: "none" },
       "profilePage__danger": { display: "none" },
