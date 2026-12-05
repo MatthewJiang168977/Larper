@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 104">
+<defs><linearGradient id="a" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#7fe0cf"/><stop offset="1" stop-color="#1f9d92"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="2" y="2" width="156" height="100" rx="11" fill="url(#a)"/>
+<rect x="2" y="70" width="156" height="17" fill="#23302f"/>
+<circle cx="118" cy="38" r="21" fill="#ffe9a8"/><circle cx="138" cy="38" r="19" fill="#ff9d7a" fill-opacity=".85"/>
+<text x="14" y="38" font-family="system-ui,sans-serif" font-size="25" font-weight="700" fill="#06302c">ride</text>
+<text x="15" y="55" font-family="system-ui,sans-serif" font-size="11" fill="#06302c">one swipe</text>
+<path d="M8 12q2-6 10-6h124q10 0 12 8-30 18-80 16T8 36z" fill="url(#g)" opacity=".6"/>
+</svg>
