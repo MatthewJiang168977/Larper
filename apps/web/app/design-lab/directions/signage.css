@@ -1,0 +1,458 @@
+/* Direction 1, "signage". Enamel: a flat face, rounded corners, a keyline inset from the
+   edge, no drop shadow beyond the slight lift of a sign mounted on a wall. */
+
+.dir-signage {
+  --sg-black: #111111;
+  --sg-white: #f5f2ea;
+  --sg-radius: 12px;
+  --dir-head: 70px;
+  --sg-keyline: inset 0 0 0 4px var(--sg-black), inset 0 0 0 6px var(--sg-white);
+  --sg-mount: 0 1px 0 rgb(0 0 0 / 12%), 0 10px 24px -8px rgb(17 17 17 / 35%);
+  font-family: var(--dir-font-civic), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.dir-signage .sg-wordmark {
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 80%;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* The top band: black enamel with the route colour as a stripe under it. */
+.dir-signage .sg-band {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  background: var(--sg-black);
+  color: var(--sg-white);
+  border-bottom: 6px solid var(--d-accent);
+}
+
+.dir-signage .sg-band-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--sg-white);
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+  color: var(--sg-white);
+}
+
+.dir-signage .sg-band :focus-visible,
+.dir-signage .sg-band-button:focus-visible {
+  outline-color: var(--sg-white);
+}
+
+/* The map pin: a small sign of its own. */
+.dir-signage .sg-pin-face { fill: var(--sg-black); }
+.dir-signage .sg-pin-keyline { fill: none; stroke: var(--sg-white); stroke-width: 2; }
+.dir-signage .sg-pin-arrow { fill: none; stroke: var(--sg-white); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-45deg); }
+.dir-signage .drawn-map .dm-avenue { stroke-width: 9; stroke: var(--map-paper); }
+.dir-signage .drawn-map .dm-street { stroke-width: 4; stroke: var(--map-paper); }
+.dir-signage .drawn-map .dm-grid { filter: brightness(1.06); }
+.dir-signage .drawn-map .dm-diagonal { stroke-width: 12; stroke: var(--map-label); opacity: 0.18; }
+.dir-signage .drawn-map .dm-land { fill: color-mix(in srgb, var(--map-paper) 88%, var(--map-label)); }
+
+/* The quest sheet: a white enamel sign with a black header plate. */
+.dir-signage .sg-sheet-wrap {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 1;
+  padding: 0 10px 10px;
+}
+
+.dir-signage .sg-sheet {
+  max-width: 520px;
+  border-radius: var(--sg-radius);
+  background: var(--d-ground);
+  color: var(--d-ink);
+  box-shadow: var(--sg-mount);
+}
+
+.dir-signage .sg-sheet-head {
+  padding: 18px 20px 16px;
+  background: var(--sg-black);
+  color: var(--sg-white);
+  box-shadow: var(--sg-keyline);
+  border-radius: var(--sg-radius) var(--sg-radius) 0 0;
+}
+
+.dir-signage .sg-route {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 10px 4px;
+  border-radius: 5px;
+  background: var(--d-accent);
+  color: var(--d-on-accent);
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.dir-signage .sg-place {
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-stretch: 84%;
+  font-size: clamp(32px, 9vw, 44px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.dir-signage .sg-kind {
+  margin-top: 8px;
+  font-size: 16px;
+  opacity: 0.86;
+}
+
+.dir-signage .sg-sheet-body {
+  padding: 16px 20px 20px;
+}
+
+.dir-signage .sg-direction {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.dir-signage .sg-muted { color: var(--d-muted); font-weight: 500; }
+
+.dir-signage .sg-arrow-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--sg-black);
+  color: var(--sg-white);
+}
+
+.dir-signage .sg-label {
+  display: block;
+  margin: 18px 0 6px;
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--d-muted);
+}
+
+.dir-signage .sg-reasons li {
+  position: relative;
+  padding: 5px 0 5px 22px;
+  border-top: 1px solid color-mix(in srgb, var(--d-ink) 18%, transparent);
+}
+
+.dir-signage .sg-reasons li:last-child {
+  border-bottom: 1px solid color-mix(in srgb, var(--d-ink) 18%, transparent);
+}
+
+.dir-signage .sg-reasons li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.78em;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--d-accent);
+}
+
+.dir-signage .sg-hours {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--d-muted);
+}
+
+.dir-signage .sg-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.dir-signage .sg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 2px solid var(--d-ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--d-ink);
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 19px;
+  transition: background-color 120ms ease-out;
+}
+
+.dir-signage .sg-button:hover { background: color-mix(in srgb, var(--d-ink) 8%, transparent); }
+
+.dir-signage .sg-button--primary {
+  border-color: var(--d-accent);
+  background: var(--d-accent);
+  color: var(--d-on-accent);
+}
+
+.dir-signage .sg-button--primary:hover { background: color-mix(in srgb, var(--d-accent) 88%, black); }
+
+.dir-signage .sg-button--ink {
+  border-color: var(--d-ink);
+  background: var(--d-ink);
+  color: var(--d-ground);
+}
+
+/* Night: the sheet turns to black enamel and the plate keeps its white keyline. */
+.dir-signage[data-phase="night"] .sg-sheet-head { border-bottom: 1px solid #3a3733; }
+.dir-signage[data-phase="night"] .sg-arrow-tile { background: var(--d-accent); color: var(--d-on-accent); }
+
+@media (min-width: 900px) {
+  .dir-signage .sg-sheet-wrap { inset: auto auto 24px 24px; padding: 0; width: 480px; }
+}
+
+/* Sign-in: a station-entrance poster beside the form. */
+.dir-signage.dir-screen-sign-in { background: var(--d-ground); }
+
+.dir-signage .sg-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.dir-signage .sg-poster {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 20px 0;
+  background: var(--sg-black);
+  color: var(--sg-white);
+  border-bottom: 6px solid var(--d-accent);
+}
+
+.dir-signage .sg-poster-line {
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 44px;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+
+.dir-signage .sg-phase-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 0 -20px;
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.dir-signage .sg-phase-strip li { padding: 7px 8px; }
+.dir-signage .sg-phase-strip [data-swatch="dawn"] { background: #4b3f8f; color: #fff; }
+.dir-signage .sg-phase-strip [data-swatch="day"] { background: #b02e59; color: #fff; }
+.dir-signage .sg-phase-strip [data-swatch="golden"] { background: #e8a317; color: #111; }
+.dir-signage .sg-phase-strip [data-swatch="dusk"] { background: #b8402a; color: #fff; }
+.dir-signage .sg-phase-strip [data-swatch="night"] { background: #2a2826; color: #f2b33d; }
+
+.dir-signage .sg-auth-panel {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 28px 20px 40px;
+}
+
+.dir-signage .sg-auth-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-stretch: 84%;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.dir-signage .sg-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.dir-signage .sg-field { display: grid; }
+.dir-signage .sg-field .sg-label { margin-top: 0; }
+
+.dir-signage .sg-field input {
+  width: 100%;
+  padding: 0 14px;
+  border: 2px solid var(--d-ink);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 18px;
+}
+
+.dir-signage .sg-field input::placeholder { color: var(--d-muted); }
+
+.dir-signage .sg-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--d-muted);
+}
+
+.dir-signage .sg-or::before,
+.dir-signage .sg-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid color-mix(in srgb, var(--d-ink) 25%, transparent);
+}
+
+.dir-signage .sg-demo {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+  padding: 18px;
+  border-radius: var(--sg-radius);
+  background: color-mix(in srgb, var(--d-accent) 10%, var(--d-ground));
+}
+
+.dir-signage .sg-foot { margin-top: 20px; font-size: 16px; }
+.dir-signage .sg-foot a { color: var(--d-accent-text); text-underline-offset: 3px; font-weight: 600; }
+
+@media (min-width: 900px) {
+  .dir-signage .sg-auth { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .dir-signage .sg-poster {
+    justify-content: space-between;
+    padding: 40px 48px 0;
+    border-bottom: 0;
+    border-right: 10px solid var(--d-accent);
+  }
+  .dir-signage .sg-poster-line { font-size: clamp(64px, 7.4vw, 112px); }
+  .dir-signage .sg-poster-line span { display: block; }
+  .dir-signage .sg-phase-strip { margin: 0 -48px; font-size: 15px; }
+  .dir-signage .sg-phase-strip li { padding: 14px 16px; }
+  .dir-signage .sg-auth-panel { align-self: center; padding: 48px; }
+}
+
+/* Journal entry: a platform notice, read like a timetable. */
+.dir-signage .sg-journal {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 16px 48px;
+}
+
+.dir-signage .sg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-weight: 600;
+  color: var(--d-accent-text);
+  text-underline-offset: 3px;
+}
+
+.dir-signage .sg-back::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.dir-signage .sg-entry {
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--sg-radius);
+  background: #fbf9f4;
+  box-shadow: var(--sg-mount);
+  padding-bottom: 20px;
+}
+
+.dir-signage .sg-entry > :not(.sg-entry-head) { margin-left: 20px; margin-right: 20px; }
+
+.dir-signage .sg-entry-head {
+  padding: 18px 20px;
+  background: var(--sg-black);
+  color: var(--sg-white);
+  box-shadow: var(--sg-keyline);
+}
+
+.dir-signage .sg-entry-no {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 2px 10px 3px;
+  border: 2px solid var(--sg-white);
+  border-radius: 5px;
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dir-signage .sg-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 5px;
+  background: var(--d-accent);
+  color: var(--d-on-accent);
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.dir-signage .sg-timetable {
+  margin-top: 16px;
+  border-top: 2px solid var(--d-ink);
+}
+
+.dir-signage .sg-timetable > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--d-ink) 18%, transparent);
+}
+
+.dir-signage .sg-timetable dt {
+  font-family: var(--dir-font-sign), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--d-muted);
+}
+
+.dir-signage .sg-timetable dd { font-variant-numeric: tabular-nums; }
+
+@media (min-width: 900px) {
+  .dir-signage .sg-journal { padding-top: 32px; }
+  .dir-signage .sg-entry-head { padding: 28px 32px; }
+  .dir-signage .sg-entry > :not(.sg-entry-head) { margin-left: 32px; margin-right: 32px; }
+  .dir-signage .sg-timetable > div { grid-template-columns: 11rem 1fr; }
+}

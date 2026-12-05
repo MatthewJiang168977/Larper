@@ -1,0 +1,369 @@
+/* Direction 2, "print". Paper lies flat: no drop shadows, only ink. Texture is grain and
+   misregistration; edges are perforations and dotted leaders. */
+
+.dir-print {
+  --pr-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pr-stub: 52px;
+  --dir-head: 62px;
+  --pr-blend: multiply;
+  font-family: var(--dir-font-menu), Georgia, serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.dir-print[data-phase="night"] { --pr-blend: screen; }
+
+/* Overprint: the second ink sits a few pixels off register under the black. */
+.dir-print .pr-title,
+.dir-print .pr-wordmark,
+.dir-print .pr-cover-title {
+  position: relative;
+  isolation: isolate;
+}
+
+.dir-print .pr-title::before,
+.dir-print .pr-wordmark::before,
+.dir-print .pr-cover-title::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: var(--d-accent);
+  transform: translate(3px, 2px);
+  mix-blend-mode: var(--pr-blend);
+  pointer-events: none;
+}
+
+.dir-print .pr-masthead {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 8px 16px;
+  background: var(--d-ground);
+  border-bottom: 2px solid var(--d-ink);
+}
+
+.dir-print .pr-wordmark {
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.dir-print .pr-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--d-ink);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+/* Map: ink line work, the phase ink printed a little off register, and grain on top. */
+.dir-print .drawn-map .dm-avenue { stroke-width: 2.2; }
+.dir-print .drawn-map .dm-street { stroke-width: 1; opacity: 0.7; }
+.dir-print .drawn-map .dm-diagonal { stroke-width: 3; }
+.dir-print .drawn-map .dm-offset { transform: translate(5px, 3px); mix-blend-mode: var(--pr-blend); }
+.dir-print .drawn-map .dm-grid--offset line { stroke: var(--d-accent); opacity: 0.7; }
+.dir-print .drawn-map .dm-park-hatch { opacity: 1; }
+.dir-print .drawn-map .dm-route { stroke-dasharray: 2 12; stroke-width: 8; stroke: var(--map-label); }
+.dir-print .pr-pin-ink { fill: var(--d-accent); mix-blend-mode: var(--pr-blend); }
+.dir-print .pr-pin-key { fill: none; stroke: var(--map-label); stroke-width: 3; }
+.dir-print .pr-pin-dot { fill: var(--map-label); }
+
+/* The ticket: a stub on the left, a perforation, two punched notches. */
+.dir-print .pr-sheet-wrap {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 1;
+  padding: 0 8px 8px;
+}
+
+.dir-print .pr-ticket {
+  display: grid;
+  grid-template-columns: var(--pr-stub) 1fr;
+  max-width: 520px;
+  background: var(--d-ground);
+  color: var(--d-ink);
+  -webkit-mask:
+    radial-gradient(circle 10px at var(--pr-stub) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 10px at var(--pr-stub) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 10px at var(--pr-stub) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 10px at var(--pr-stub) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+}
+
+.dir-print .pr-stub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  background: var(--d-accent);
+  color: var(--d-on-accent);
+  border-left: 2px dashed var(--d-ink);
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+.dir-print .pr-ticket-body {
+  min-width: 0;
+  padding: 18px 18px 18px 20px;
+}
+
+.dir-print .pr-meta,
+.dir-print .pr-label,
+.dir-print .pr-issue {
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--d-muted);
+}
+
+.dir-print .pr-title {
+  margin-top: 6px;
+  font-weight: 400;
+  font-size: clamp(32px, 9.4vw, 46px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.dir-print .pr-kind { margin-top: 8px; font-size: 17px; }
+
+.dir-print .pr-menu {
+  margin-top: 14px;
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-size: 16px;
+  border-top: 2px solid var(--d-ink);
+  border-bottom: 2px solid var(--d-ink);
+  padding: 6px 0;
+}
+
+.dir-print .pr-menu > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.dir-print .pr-menu dt { flex: none; }
+
+.dir-print .pr-menu > div::before {
+  content: "";
+  order: 1;
+  flex: 1;
+  border-bottom: 2px dotted color-mix(in srgb, var(--d-ink) 55%, transparent);
+  transform: translateY(-4px);
+}
+
+.dir-print .pr-menu dd { order: 2; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.dir-print .pr-label { display: block; margin: 14px 0 4px; }
+
+.dir-print .pr-reasons li {
+  position: relative;
+  padding: 2px 0 2px 20px;
+}
+
+.dir-print .pr-reasons li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--d-accent);
+  box-shadow: 2px -1px 0 0 var(--d-ink);
+}
+
+.dir-print .pr-reasons--skipped li { color: var(--d-muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+.dir-print .pr-note { margin-top: 10px; font-size: 15px; color: var(--d-muted); }
+
+.dir-print .pr-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.dir-print .pr-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--d-ink);
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 17px;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out;
+}
+
+.dir-print .pr-button:hover { background: color-mix(in srgb, var(--d-accent) 30%, transparent); }
+
+.dir-print .pr-button--ink {
+  background: var(--d-accent);
+  color: var(--d-on-accent);
+  border-color: var(--d-ink);
+}
+
+.dir-print .pr-button--ink:hover { background: color-mix(in srgb, var(--d-accent) 85%, var(--d-ink)); }
+
+@media (min-width: 900px) {
+  .dir-print .pr-sheet-wrap { inset: auto auto 24px 24px; padding: 0; width: 500px; }
+  .dir-print { --pr-stub: 60px; }
+}
+
+/* Sign-in: a zine cover with a halftone sun in the phase ink. */
+.dir-print .pr-auth { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100dvh; }
+
+.dir-print .pr-cover {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 300px;
+  padding: 20px;
+  background-image: var(--pr-grain);
+  border-bottom: 2px solid var(--d-ink);
+}
+
+.dir-print .pr-sun {
+  position: absolute;
+  top: -60px;
+  right: -70px;
+  width: 340px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--d-accent) 0 42%, #0000 46%) 0 0 / 9px 9px;
+  -webkit-mask: radial-gradient(circle, #000 0 45%, #0000 71%);
+  mask: radial-gradient(circle, #000 0 45%, #0000 71%);
+  mix-blend-mode: var(--pr-blend);
+}
+
+.dir-print .pr-cover-title {
+  font-size: 96px;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.dir-print .pr-cover-title::before { transform: translate(5px, 4px); }
+
+.dir-print .pr-cover-line {
+  margin-top: 10px;
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-size: 16px;
+}
+
+.dir-print .pr-auth-panel {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 26px 20px 40px;
+}
+
+.dir-print .pr-title--auth { font-size: 40px; }
+
+.dir-print .pr-form { display: grid; gap: 12px; margin-top: 18px; }
+.dir-print .pr-field { display: grid; }
+.dir-print .pr-field .pr-label { margin-top: 0; }
+
+.dir-print .pr-field input {
+  width: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid var(--d-ink);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-size: 18px;
+}
+
+.dir-print .pr-field input::placeholder { color: var(--d-muted); }
+
+.dir-print .pr-demo-ticket {
+  --pr-stub: 40px;
+  display: grid;
+  grid-template-columns: var(--pr-stub) 1fr;
+  margin-top: 26px;
+  border: 2px solid var(--d-ink);
+}
+
+.dir-print .pr-demo-ticket .pr-stub { justify-content: center; }
+.dir-print .pr-demo-body { display: grid; gap: 10px; padding: 14px 16px; }
+
+.dir-print .pr-foot { margin-top: 20px; }
+.dir-print .pr-foot a { color: var(--d-accent-text); text-underline-offset: 3px; }
+
+@media (min-width: 900px) {
+  .dir-print .pr-auth { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .dir-print .pr-cover { padding: 48px; border-bottom: 0; border-right: 2px solid var(--d-ink); }
+  .dir-print .pr-sun { width: 760px; top: -120px; right: -160px; background-size: 14px 14px; }
+  .dir-print .pr-cover-title { font-size: clamp(120px, 13vw, 200px); }
+  .dir-print .pr-cover-line { margin-top: 36px; font-size: 20px; }
+  .dir-print .pr-auth-panel { align-self: center; padding: 48px; }
+}
+
+/* Journal entry: the kept ticket, stamped. */
+.dir-print .pr-journal { max-width: 760px; margin: 0 auto; padding: 10px 12px 48px; }
+
+.dir-print .pr-back {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-size: 15px;
+  color: var(--d-accent-text);
+  text-underline-offset: 3px;
+}
+
+
+.dir-print .pr-ticket--entry { max-width: none; margin-top: 6px; border-top: 2px solid var(--d-ink); border-bottom: 2px solid var(--d-ink); }
+.dir-print .pr-ticket--entry .pr-ticket-body { position: relative; }
+
+.dir-print .pr-stamp {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  padding: 4px 10px;
+  border: 3px solid var(--d-accent-text);
+  border-radius: 4px;
+  color: var(--d-accent-text);
+  font-family: var(--dir-font-stub), ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  transform: rotate(-6deg);
+}
+
+.dir-print .pr-ticket--entry .pr-title { margin-top: 44px; }
+
+.dir-print .pr-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+@media (min-width: 900px) {
+  .dir-print .pr-journal { padding-top: 32px; }
+  .dir-print .pr-ticket--entry { --pr-stub: 84px; }
+  .dir-print .pr-ticket--entry .pr-ticket-body { padding: 28px 36px; }
+  .dir-print .pr-ticket--entry .pr-title { margin-top: 8px; padding-right: 160px; font-size: 56px; }
+  .dir-print .pr-stamp { top: 28px; right: 32px; font-size: 18px; }
+}
+
+/* The issue line sits on flat paper. The title may cross the halftone: ink on the pink
+   dots is 5.63:1, and ink on the darkest grain is 10.96:1 (day; the comps draw no night cover). */
+.dir-print .pr-cover > p { position: relative; }
+.dir-print .pr-issue { width: fit-content; padding: 0 4px; margin-left: -4px; background: var(--d-ground); }

@@ -1,0 +1,134 @@
+/* Base rules shared by the three direction comps (design lab only). Every colour is a
+   phase variable set on the root by CompRoot; each direction's own file does the rest. */
+
+.dir {
+  min-height: 100dvh;
+  background: var(--d-ground);
+  color: var(--d-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.dir *,
+.dir *::before,
+.dir *::after {
+  box-sizing: border-box;
+}
+
+.dir ::selection {
+  background: var(--d-accent);
+  color: var(--d-on-accent);
+}
+
+.dir h1,
+.dir h2,
+.dir h3,
+.dir p,
+.dir ul,
+.dir ol,
+.dir dl,
+.dir dd,
+.dir figure {
+  margin: 0;
+}
+
+.dir ul,
+.dir ol {
+  padding: 0;
+  list-style: none;
+}
+
+.dir button,
+.dir a,
+.dir input {
+  font: inherit;
+  color: inherit;
+}
+
+.dir button,
+.dir .dir-tap {
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+
+.dir input {
+  min-height: 48px;
+  caret-color: var(--d-accent-text);
+}
+
+.dir :focus-visible {
+  outline: 3px solid var(--d-ink);
+  outline-offset: 3px;
+}
+
+.dir .dir-icon {
+  flex: none;
+}
+
+.dir a.dir-tap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dir .dir-back {
+  display: inline-flex;
+  margin-right: 6px;
+  transform: rotate(180deg);
+}
+
+/* The map fills the quest screen behind the sheet. */
+.dir .dir-map {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.drawn-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.drawn-map .dm-land { fill: var(--map-paper); }
+.drawn-map .dm-river { fill: var(--map-river); }
+.drawn-map .dm-park { fill: var(--map-park); }
+.drawn-map .dm-park-hatch { opacity: 0; }
+.drawn-map .dm-hatch { stroke: var(--map-label); stroke-width: 1; opacity: 0.35; }
+.drawn-map .dm-avenue,
+.drawn-map .dm-street,
+.drawn-map .dm-diagonal { stroke: var(--map-label); fill: none; }
+.drawn-map .dm-route { fill: none; stroke: var(--d-accent); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.drawn-map .dm-you { fill: var(--map-label); stroke: var(--map-paper); stroke-width: 4; }
+.drawn-map .dm-you-ring { fill: none; stroke: var(--map-label); stroke-width: 2; opacity: 0.45; }
+
+/* The quest sheet never runs under the header or off the screen: on short screens
+   (landscape phones, small windows) it scrolls inside itself. --dir-head is the header's
+   height (set per direction) and --dir-sheet-gap the space kept above and below the sheet.
+   Scoped to the sheet on the map, so the journal's ticket is not capped. */
+.dir {
+  --dir-sheet-gap: 22px;
+}
+
+.dir .sg-sheet-wrap > .sg-sheet,
+.dir .pr-sheet-wrap > .pr-ticket,
+.dir .fg-sheet-wrap > .fg-label-card {
+  max-height: calc(100dvh - var(--dir-head) - var(--dir-sheet-gap));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 900px) {
+  .dir { --dir-sheet-gap: 52px; }
+}
+
+/* Reduced motion: comps have little motion; whatever there is stops. */
+@media (prefers-reduced-motion: reduce) {
+  .dir *,
+  .dir *::before,
+  .dir *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

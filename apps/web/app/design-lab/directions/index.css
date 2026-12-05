@@ -1,0 +1,18 @@
+/* The directions index: a plain working page, not a comp. */
+.dl-index {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  background: #fff;
+  color: #111;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.dl-index h1 { font-size: 28px; margin: 0 0 4px; }
+.dl-index h2 { font-size: 21px; margin: 32px 0 6px; }
+.dl-index .dl-links { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; list-style: none; }
+.dl-index .dl-links a { display: inline-flex; align-items: center; min-height: 44px; color: #0b4fb3; }
+.dl-index table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.dl-index th,
+.dl-index td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; font-size: 14px; }
+.dl-index .dl-swatch { display: inline-block; width: 18px; height: 18px; margin-right: 4px; border: 1px solid #0003; vertical-align: middle; }
