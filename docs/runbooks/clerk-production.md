@@ -1,5 +1,25 @@
 # Move Larper to Clerk production
 
+**Cutover done 2026-12-03.** Production runs on Clerk's production instance. The steps
+below are kept as the record and the rollback reference.
+
+## After the cutover
+
+- The production keys are in the owner-local `~/.oci/larper-web-prod.env`.
+  `apps/web/.env.local` keeps the development keys, for local work.
+- Always deploy with the production `WEB_ENV`. `scripts/oci-up.sh` picks
+  `~/.oci/larper-web-prod.env` when it exists, logs the path it used, and refuses a
+  non-`sk_live_` key. If `WEB_ENV` is set in your shell, it wins: check that log line.
+  `ALLOW_DEV_CLERK=1` is for rehearsals, not production. The one exception is a rollback to the
+  development instance (section 4): `WEB_ENV=apps/web/.env.local ALLOW_DEV_CLERK=1`.
+  Also put the development demo user's id back in `DEMO_ENV`, or remove `DEMO_USER_ID` to
+  turn the demo off: a production id with a development key breaks the demo and its reset.
+- `scripts/demo-account.sh` reads the same file, so `create` and `reset` act on production
+  (each needs its own approval). `create` refuses while `DEMO_ENV` records a user that
+  isn't this instance's user for `DEMO_EMAIL`.
+- Making yourself admin: [Name the admin](#5-name-the-admin).
+- Inviting pilot users: [Inviting pilot users](#inviting-pilot-users).
+
 This procedure is for the owner. It changes live authentication, DNS, and deployment
 settings. Rehearse locally with test keys, then schedule a cutover that leaves time
 to verify both the web app and API. Keep the previous Vercel deployment, API

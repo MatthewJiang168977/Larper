@@ -36,6 +36,10 @@
 # key ~/.ssh/larper_oci, the OCI CLI, docker buildx (builder larper-multi), helm,
 # kubectl, and infra/terraform/aws applied (the SQS credentials).
 #
+# The Clerk secret key comes from WEB_ENV: ~/.oci/larper-web-prod.env when it exists,
+# else apps/web/.env.local. Only a production key (sk_live_) is written to the cluster;
+# ALLOW_DEV_CLERK=1 allows a development one (the local stand-in).
+#
 # What it does:
 #   1. runs infra/oci-k3s/bootstrap.sh on the VM (updates, SSH, firewall, k3s), then
 #      confirms the firewall over a new SSH connection (otherwise it rolls back)
@@ -137,7 +141,10 @@ SECURITY_LIST=${SECURITY_LIST:-$([[ $PUBLIC == 1 ]] && echo open || echo closed)
 # missing or malformed value stops the deploy here, before anything remote changes (a
 # resize's backup and reboot included), never as an empty Secret after the images.
 # --close writes no Secret.
-WEB_ENV=${WEB_ENV:-apps/web/.env.local}
+if [[ -z ${WEB_ENV:-} ]]; then
+  WEB_ENV=$HOME/.oci/larper-web-prod.env
+  [[ -e $WEB_ENV ]] || WEB_ENV=apps/web/.env.local
+fi
 DEMO_ENV=${DEMO_ENV:-$HOME/.oci/larper-demo.env}
 if [[ $CLOSE == 0 ]]; then
   # shellcheck source=lib/oci-secrets.sh
@@ -192,6 +199,15 @@ if [[ $CLOSE == 0 ]]; then
     secret_shape "$privacy_what, needed: a values file sets privacy.deletes \"all\"" "$CLERK_SECRET_KEY_RE" "$CLERK_SECRET_KEY"
   elif [[ -n $CLERK_SECRET_KEY ]]; then
     secret_shape "$privacy_what" "$CLERK_SECRET_KEY_RE" "$CLERK_SECRET_KEY"
+  fi
+  # Prod runs Clerk's production instance: a development key in clerk-privacy or
+  # clerk-demo would break sign-in's account calls there.
+  if [[ -n $CLERK_SECRET_KEY ]]; then
+    log "Clerk secret key: from $WEB_ENV"
+    if [[ $CLERK_SECRET_KEY != sk_live_* && ${ALLOW_DEV_CLERK:-} != 1 ]]; then
+      echo "refusing to deploy: CLERK_SECRET_KEY in $WEB_ENV is not a production key (sk_live_...); ALLOW_DEV_CLERK=1 allows it" >&2
+      exit 1
+    fi
   fi
 fi
 

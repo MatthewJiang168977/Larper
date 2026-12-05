@@ -55,11 +55,15 @@ There is **no** `kubectl rollout restart` in `oci-up.sh`: the new image tags rol
 ## 1. Preflight (all read-only unless stated)
 
 **1.1 Choose the commit and deploy it from `C:\dev\larper`.** `oci-up.sh` deploys the checkout it
-lives in (`cd "$(dirname "$0")/.."`), tagged with `git rev-parse --short HEAD`. It also reads two
-things by relative path that are gitignored and exist only in `C:\dev\larper`: the Terraform
-state of `infra/terraform/aws` (through `terraform output`, for the SQS key) and
-`apps/web/.env.local`. So a fresh worktree fails at the `terraform output`. Do not deploy from a
-worktree, do not copy those files into one, and never run `terraform init` in a worktree.
+lives in (`cd "$(dirname "$0")/.."`), tagged with `git rev-parse --short HEAD`. It also reads the
+Terraform state of `infra/terraform/aws` (through `terraform output`, for the SQS key) by
+relative path; that state is gitignored and exists only in `C:\dev\larper`. So a fresh worktree
+fails at the `terraform output`. Do not deploy from a worktree, do not copy the state or
+`apps/web/.env.local` into one, and never run `terraform init` in a worktree.
+
+The Clerk key comes from `WEB_ENV`: `~/.oci/larper-web-prod.env` when it exists, else
+`apps/web/.env.local` (this deploy, before the Clerk cutover, used the latter). Deploys now use
+the production file; see [clerk-production.md](clerk-production.md), "After the cutover".
 
 In `C:\dev\larper`, `git status --short` must print nothing before you switch. Note the branch
 you are on, then detach at the commit to deploy:
