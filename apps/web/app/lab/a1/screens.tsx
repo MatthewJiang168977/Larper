@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+"use client";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { checkIn, deck, journalEntry, profile, quest } from "../directions/fixture";
 import { Icon, Note, Phone } from "../directions/shared";
 import { Mascot, MascotIcon, type Mood } from "./mascot";
@@ -32,8 +33,9 @@ const emoteKeys = Object.keys(emotes) as (keyof typeof emotes)[];
 // Where the deck's sleeper and the check-in asker sit, in screen pixels (measured).
 // naps out on the empty floor below the list, not on a row: rows are buttons
 // a1's wording for the shared fixture's reasons
-const REASON_COPY: Record<string, string> = { "open now, checked in by someone tuesday": "open now · someone checked in tuesday" };
+const REASON_COPY: Record<string, string> = { "open now, checked in by someone tuesday": "open now · someone checked in tuesday" };
 const DECK_HOME = { x: 171, y: 612 };
+const EMPTY_HOME = { x: 159, y: 372 };
 const ASK_HOME = { x: 16, y: 150 };
 
 /** Staggered entrance: the index is the element's place in the queue. */
@@ -41,23 +43,79 @@ const enter = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /** The small header bar: mascot icon, wordmark, screen name, time. */
 function Top({ name }: { name: string }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const id = useId();
   return (
-    <header className="a1-top a1-in" style={enter(0)}>
-      <MascotIcon size={26} />
-      <span className="a1-brand">larper</span>
-      <h1 className="a1-where">{name}</h1>
-      <span className="a1-time">4:02 pm</span>
-    </header>
+    <>
+      <header className="a1-top a1-in" style={enter(0)}>
+        <button ref={btn} type="button" className="a1-about-btn" aria-label="about the blob" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+          <MascotIcon size={26} />
+        </button>
+        <span className="a1-brand">larper</span>
+        <h1 className="a1-where">{name}</h1>
+        <span className="a1-time">4:02 pm</span>
+      </header>
+      {open && (
+        <AboutBlob
+          id={id}
+          onClose={() => {
+            setOpen(false);
+            btn.current?.focus();
+          }}
+        />
+      )}
+    </>
   );
 }
 
-function Lights() {
-  return <span className="a1-lights" aria-hidden><i /><i /><i /></span>;
+/** The Mac "about" window, for the blob: everything you can do with it, in one place. */
+function AboutBlob({ id, onClose }: { id: string; onClose: () => void }) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => close.current?.focus(), []);
+  const tricks = [
+    ["tap", "boop."],
+    ["drag", "picks me up. i don’t love it."],
+    ["double-click, f, or hold", "i go fetch something."],
+    ["what i bring", "drag it by the title. close it with its first light, or escape."],
+    ["five boops", "find out."],
+  ];
+  return (
+    <section
+      id={id}
+      className="a1-about"
+      role="dialog"
+      aria-label="about the blob"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <div className="a1-thing-bar">
+        <button ref={close} type="button" className="a1-thing-close" aria-label="close about the blob" onClick={onClose}>
+          <span className="a1-lights" aria-hidden><i /><i /><i /></span>
+        </button>
+        <span>about the blob</span>
+      </div>
+      <dl className="a1-about-list">
+        {tricks.map(([k, v]) => (
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+    </section>
+  );
 }
 
-function Win({ title, file, children, i }: { title: string; file: string; children: ReactNode; i: number }) {
+/** Lights that do nothing are drawn hollow. Filled lights are the ones that close something. */
+function Lights() {
+  return <span className="a1-lights is-off" aria-hidden><i /><i /><i /></span>;
+}
+
+function Win({ title, file, children, i, className }: { title: string; file?: string; children: ReactNode; i: number; className?: string }) {
   return (
-    <figure className="a1-figure a1-in" style={enter(i)}>
+    <figure className={`a1-figure a1-in ${className ?? ""}`} style={enter(i)}>
       <div className="a1-win">
         <div className="a1-win-title">
           <Lights />
@@ -65,15 +123,45 @@ function Win({ title, file, children, i }: { title: string; file: string; childr
         </div>
         {children}
       </div>
-      <figcaption className="a1-file">{file}</figcaption>
+      {file && <figcaption className="a1-file">{file}</figcaption>}
     </figure>
+  );
+}
+
+/** A dark pill above the dock, with one way back. Stays while you're on it. */
+function Toast({ text, action, onAction, onDone, focus }: { text: string; action: string; onAction: () => void; onDone: () => void; focus?: boolean }) {
+  const [hold, setHold] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focus) btn.current?.focus();
+  }, [focus]);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  useEffect(() => {
+    if (hold) return;
+    const t = window.setTimeout(() => done.current(), 8000);
+    return () => window.clearTimeout(t);
+  }, [hold]);
+  return (
+    <div
+      className="a1-toast"
+      role="status"
+      onPointerEnter={() => setHold(true)}
+      onPointerLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={() => setHold(false)}
+    >
+      <span>{text}</span>
+      <button ref={btn} type="button" onClick={onAction}>{action}</button>
+    </div>
   );
 }
 
 function Photo({ caption, tone, small }: { caption: string; tone: "tea" | "dusk"; small?: boolean }) {
   return (
     <div className={`a1-photo is-${tone} ${small ? "is-small" : ""}`} role="img" aria-label={`place photo (placeholder): ${caption}`}>
-      <span className="a1-photo-tag">place photo</span>
       <span className="a1-photo-caption">{caption}</span>
     </div>
   );
@@ -97,6 +185,14 @@ function Dock({ active }: { active: "quest" | "journal" | "you" }) {
 }
 
 function QuestCard() {
+  const [skipped, setSkipped] = useState(false);
+  const [toast, setToast] = useState(false);
+  const skip = useRef<HTMLButtonElement>(null);
+  const undo = () => {
+    setSkipped(false);
+    setToast(false);
+    window.setTimeout(() => skip.current?.focus());
+  };
   return (
     <Phone label="quest card" className="a1-screen is-quest">
       <Top name="today" />
@@ -104,6 +200,7 @@ function QuestCard() {
         title="today's quest"
         file="tsuru-tea.jpg"
         i={3}
+        className={skipped ? "is-skipped" : undefined}
       >
         <Photo tone="tea" caption="the counter, downstairs" />
         <div className="a1-body">
@@ -119,10 +216,14 @@ function QuestCard() {
           </div>
         </div>
         <div className="a1-actions a1-in" style={enter(8)}>
-          <button type="button" className="a1-quiet">not today</button>
-          <button type="button" className="a1-primary">accept quest</button>
+          <button ref={skip} type="button" className="a1-quiet" disabled={skipped} onClick={() => {
+            setSkipped(true);
+            setToast(true);
+          }}>not today</button>
+          <button type="button" className="a1-primary" disabled={skipped}>accept quest</button>
         </div>
       </Win>
+      {toast && <Toast text="skipped. a new one unlocks tomorrow morning." action="undo" onAction={undo} onDone={() => setToast(false)} focus />}
       <Pet size={104} home={{ x: -6, y: 56 }} pose="talk" say="ok this one’s good. trust me" calm label="the blob" />
       <Dock active="quest" />
     </Phone>
@@ -131,19 +232,16 @@ function QuestCard() {
 
 function Deck() {
   const when = ["today", "fri", "sat", "sun"];
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <Phone label="deck" className="a1-screen is-deck">
       <Top name="deck" />
       <div className="a1-stack">
-        <Win
-          title="4 quests"
-          file="up-next.txt"
-          i={1}
-        >
+        <Win title="4 quests" i={1}>
           <ul className="a1-list">
             {deck.map((q, n) => (
-              <li key={q.id} className={`a1-in ${n === 0 ? "is-today" : ""}`} style={enter(n + 2)}>
-                <button type="button">
+              <li key={q.id} className={`a1-in ${n === 0 ? "is-today" : ""} ${open === n ? "is-open" : ""}`} style={enter(n + 2)}>
+                <button type="button" aria-current={open === n ? "true" : undefined} onClick={() => setOpen(n)}>
                   <span className="a1-list-ico">
                     {n === 2 ? <Mascot mood="closed" size={36} label={null} /> : <Icon.pin size={20} />}
                   </span>
@@ -167,6 +265,8 @@ function Deck() {
 }
 
 function CheckIn() {
+  const [note, setNote] = useState(checkIn.note);
+  const [kept, setKept] = useState(false);
   return (
     <Phone label="check-in" className="a1-screen is-checkin">
       <Top name="check in" />
@@ -180,25 +280,35 @@ function CheckIn() {
           </div>
         </div>
       </div>
-      <Win
-        title="how it went"
-        file="note-to-self.txt"
-        i={4}
-      >
+      <Win title="how it went" i={4}>
         <div className="a1-react">
           {emoteKeys.map((k) => {
             const E = emotes[k];
             return (
               <button key={k} type="button" aria-pressed={k === "worth-it"} aria-label={k.replace(/-/g, " ")}>
-                <E /><span>:{k}:</span>
+                <E /><span>{k.replace(/-/g, " ")}</span>
               </button>
             );
           })}
         </div>
         <label className="a1-label" htmlFor="a1-note">note</label>
-        <textarea id="a1-note" className="a1-note" rows={2} defaultValue={checkIn.note} />
-        <div className="a1-actions"><button type="button" className="a1-quiet">cancel</button><button type="button" className="a1-primary">save to journal</button></div>
+        <textarea id="a1-note" className="a1-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="a1-actions">
+          <button type="button" className="a1-quiet" onClick={() => setKept(note.trim() !== "")}>cancel</button>
+          <button type="button" className="a1-primary">save to journal</button>
+        </div>
       </Win>
+      {kept && (
+        <Toast
+          text="kept your note as a draft."
+          action="toss it"
+          onAction={() => {
+            setNote("");
+            setKept(false);
+          }}
+          onDone={() => setKept(false)}
+        />
+      )}
       <Pet size={64} home={ASK_HOME} pose="ask" label="the blob" />
       <Dock active="quest" />
     </Phone>
@@ -210,11 +320,7 @@ function Entry() {
     <Phone label="journal entry" className="a1-screen is-journal">
       <Top name="journal" />
       <button type="button" className="a1-back a1-in" style={enter(1)}><Icon.back size={18} />all entries</button>
-      <Win
-        title={`entry ${journalEntry.number}`}
-        file="thu-dec-3.jpg"
-        i={2}
-      >
+      <Win title={`entry ${journalEntry.number}`} i={2}>
         <Photo tone="dusk" caption="soft serve, 4:12" small />
         <div className="a1-body is-last">
           <p className="a1-when a1-in" style={enter(3)}>{journalEntry.date} · {journalEntry.time}</p>
@@ -249,7 +355,6 @@ function DWin({ title, x, y, w, i, className, children }: { title: string; x: nu
 function Profile() {
   const tints = [34, 48, 62, 40, 54, 28].map((p) => `color-mix(in srgb, var(--accent) ${p}%, #fff)`);
   const spec = [
-    ["quests offered", profile.quests],
     ["check-ins", profile.checkIns],
     ["neighborhoods", profile.hoods],
     ["streak", profile.streak],
@@ -269,7 +374,7 @@ function Profile() {
     <Phone label="profile" className="a1-screen is-desktop">
       <Top name="you" />
 
-      <DWin title="about this larper" x={12} y={58} w={258} i={1} className="is-about">
+      <DWin title="about this larper" x={12} y={58} w={248} i={1} className="is-about">
         <div className="a1-dw-body">
           <h2 className="a1-title">{profile.name}</h2>
           <p className="a1-place"><span>{profile.handle} · {profile.since}</span></p>
@@ -314,6 +419,101 @@ function Profile() {
   );
 }
 
+/** Check-in, from too far away. The blob says so and points the way. */
+function TooFar() {
+  return (
+    <Phone label="check-in · too far" className="a1-screen is-checkin">
+      <Top name="check in" />
+      <div className="a1-chat" role="log" aria-label="check-in">
+        <p className="a1-bub is-me a1-in" style={enter(1)}>i’m at tsuru</p>
+        <div className="a1-ask a1-in" style={enter(2)}>
+          <span className="a1-ask-spot" aria-hidden><MascotIcon size={30} /></span>
+          <div>
+            <p className="a1-bub is-them is-peach is-counted">380 m away. not yet.</p>
+            <p className="a1-bub is-them is-peach">it’s the counter under the escalator. get closer and try again.</p>
+          </div>
+        </div>
+      </div>
+      <Win title="not there yet" i={4}>
+        <Photo tone="tea" caption="the counter, downstairs" small />
+        <div className="a1-body">
+          <div className="a1-track" role="img" aria-label={`380 m from ${quest.place}`}>
+            <span>you</span>
+            <span className="a1-track-line" aria-hidden><i /></span>
+            <span>tsuru</span>
+          </div>
+          <ul className="a1-meta">
+            <li><Icon.walk size={18} />5 min walk</li>
+            <li><Icon.clock size={18} />{quest.closes}</li>
+          </ul>
+        </div>
+        <div className="a1-actions">
+          <button type="button" className="a1-quiet">directions</button>
+          <button type="button" className="a1-primary">try again</button>
+        </div>
+      </Win>
+      <Pet size={64} home={ASK_HOME} pose="lost" label="the blob" />
+      <Dock active="quest" />
+    </Phone>
+  );
+}
+
+/** Check-in with location off: what it needs and where to turn it on. */
+function LocationOff() {
+  return (
+    <Phone label="check-in · location off" className="a1-screen is-checkin">
+      <Top name="check in" />
+      <div className="a1-chat" role="log" aria-label="check-in">
+        <p className="a1-bub is-me a1-in" style={enter(1)}>i’m at tsuru</p>
+        <div className="a1-ask a1-in" style={enter(2)}>
+          <span className="a1-ask-spot" aria-hidden><MascotIcon size={30} /></span>
+          <div>
+            <p className="a1-bub is-them is-peach is-counted">can’t see where you are.</p>
+            <p className="a1-bub is-them is-peach">check-ins need your location. it’s off for larper.</p>
+          </div>
+        </div>
+      </div>
+      <Win title="location is off" i={4}>
+        <div className="a1-body">
+          <ol className="a1-steps">
+            <li>open settings</li>
+            <li>tap larper, then location</li>
+            <li>pick “while using the app”</li>
+          </ol>
+        </div>
+        <div className="a1-actions">
+          <button type="button" className="a1-quiet">not now</button>
+          <button type="button" className="a1-primary">open settings</button>
+        </div>
+      </Win>
+      <Pet size={64} home={ASK_HOME} pose="suspicious" label="the blob" />
+      <Dock active="quest" />
+    </Phone>
+  );
+}
+
+/** The deck when everything nearby is closed. The blob sleeps it off. */
+function NothingOpen() {
+  return (
+    <Phone label="deck · nothing open" className="a1-screen is-deck">
+      <Top name="deck" />
+      <div className="a1-stack">
+        <Win title="0 open now" i={1}>
+          <div className="a1-empty">
+            <h2 className="a1-title">everything nearby is closed.</h2>
+            <p className="a1-place">the first one opens at 7am: {quest.place}.</p>
+          </div>
+          <div className="a1-actions is-center">
+            <button type="button" className="a1-quiet">see all 4</button>
+          </div>
+        </Win>
+      </div>
+      <Pet size={72} home={EMPTY_HOME} pose="closed" rest="nap" label="the blob" />
+      <Dock active="quest" />
+    </Phone>
+  );
+}
+
 export function Screens() {
   return (
     <>
@@ -322,6 +522,9 @@ export function Screens() {
       <CheckIn />
       <Entry />
       <Profile />
+      <TooFar />
+      <LocationOff />
+      <NothingOpen />
     </>
   );
 }
