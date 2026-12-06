@@ -120,7 +120,7 @@ function QuestCard() {
           <button type="button" className="a1-primary">accept quest</button>
         </div>
       </Win>
-      <Pet size={104} home={{ x: -6, y: 56 }} pose="talk" say="ok this one’s good. trust me" label={"the blob. drag it around, or press to boop it."} />
+      <Pet size={104} home={{ x: -6, y: 56 }} pose="talk" say="ok this one’s good. trust me" calm label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
       <Dock active="quest" />
     </Phone>
   );
@@ -157,7 +157,7 @@ function Deck() {
           <p className="a1-foot">one unlocks each morning. the rest wait here.</p>
         </Win>
       </div>
-      <Pet size={48} home={DECK_HOME} pose="closed" rest="nap" label={"the blob. drag it around, or press to boop it."} />
+      <Pet size={48} home={DECK_HOME} pose="closed" rest="nap" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
       <Dock active="quest" />
     </Phone>
   );
@@ -196,7 +196,7 @@ function CheckIn() {
         <textarea id="a1-note" className="a1-note" rows={2} defaultValue={checkIn.note} />
         <div className="a1-actions"><button type="button" className="a1-quiet">cancel</button><button type="button" className="a1-primary">save to journal</button></div>
       </Win>
-      <Pet size={64} home={ASK_HOME} pose="ask" label={"the blob. drag it around, or press to boop it."} />
+      <Pet size={64} home={ASK_HOME} pose="ask" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
       <Dock active="quest" />
     </Phone>
   );
@@ -225,7 +225,7 @@ function Entry() {
           </ul>
         </div>
       </Win>
-      <Pet size={64} home={{ x: 420, y: 610 }} pose="idle" label={"the blob. drag it around, or press to boop it."} />
+      <Pet size={64} home={{ x: 420, y: 610 }} pose="idle" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
       <Dock active="journal" />
     </Phone>
   );
@@ -305,7 +305,7 @@ function Profile() {
         </DWin>
       ))}
 
-      <Pet size={72} home={{ x: 312, y: 492 }} pose="proud" label={"the blob. drag it around, or press to boop it."} />
+      <Pet size={72} home={{ x: 312, y: 492 }} pose="proud" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
       <Dock active="you" />
     </Phone>
   );

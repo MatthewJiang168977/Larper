@@ -59,7 +59,7 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
   return (
     <div className="a1" style={vars} data-motion={t.motion ? "on" : "off"} data-bg={t.background} data-wallpaper={t.wallpaper} data-accent={t.accent}>
       {/* Shot mode keeps every pet at home, so captures stay the same. */}
-      <PetWorld value={{ mode: t.pet, live: !bare && t.motion }}>{children}</PetWorld>
+      <PetWorld value={{ mode: t.pet, live: !bare && t.motion, interactive: !bare }}>{children}</PetWorld>
       {!bare && (
         <div className="a1-tweaks">
           {open && (

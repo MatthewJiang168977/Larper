@@ -13,8 +13,9 @@ import { Mascot, type Mood } from "./mascot";
 // requestAnimationFrame loop; React state only holds what changes the drawing.
 
 export type PetMode = "stays" | "roams" | "gremlin";
-/** `live` is false in shot mode and when the motion tweak is off: the pet sits at home. */
-export const PetWorld = createContext<{ mode: PetMode; live: boolean }>({ mode: "stays", live: false });
+/** `live`: it may wander (off in shot mode and with motion off). `interactive`: it reacts to you
+ * (off only in shot mode). Reduced motion keeps it at home but you can still boop it. */
+export const PetWorld = createContext<{ mode: PetMode; live: boolean; interactive: boolean }>({ mode: "stays", live: false, interactive: false });
 
 const W = 390;
 const H = 844;
@@ -27,7 +28,7 @@ type Act = "home" | "idle" | "walk" | "run" | "held" | "fall" | "nap";
 type Fx = "boop" | "annoyed" | "tantrum" | "ko" | "getup" | "cry" | "dizzy" | "land" | "peek" | null;
 type Kind = "cool" | "fine" | "expect" | "brain" | "note";
 type Item = { id: number; kind: Kind; x: number; y: number; tilt: number; note: string };
-type View = { act: Act; mood: Mood; facing: 1 | -1; fx: Fx; carrying: Kind | null; line: string | null; side: "l" | "r"; atHome: boolean; n: number };
+type View = { act: Act; mood: Mood; facing: 1 | -1; fx: Fx; carrying: Kind | null; line: string | null; sr: string; side: "l" | "r"; room: number; atHome: boolean; n: number };
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -35,8 +36,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 const NOTES = [
   "touch grass. or concrete. either counts.",
-  "the soft serve place closes at 9. just saying.",
-  "you've looked at this card three times. go.",
+  "i'd go myself. i'm a drawing.",
+  "found a door. didn't open it. your turn.",
   "the best door is the one nobody uses.",
   "i ate the receipt. sorry.",
 ] as const;
@@ -46,7 +47,7 @@ const TITLES: Record<Kind, string> = {
   fine: "this-is-fine.png",
   expect: "expectations.png",
   brain: "big-brain.png",
-  note: "note-from-blob.txt",
+  note: "blob-note.txt",
 };
 const DROP_LINES = ["here.", "for you.", "found this.", "you're welcome."] as const;
 const DISTRESS = ["tantrum", "flee", "ko", "cry"] as const;
@@ -63,19 +64,22 @@ type Props = {
   /** Its line at home, in a peach bubble. */
   say?: string;
   label: string;
+  /** On a decision screen: never fetches on its own, and holds still while you're at the buttons. */
+  calm?: boolean;
 };
 
-export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
+export function Pet({ size, home, pose, rest = "pose", say, label, calm = false }: Props) {
   const world = useContext(PetWorld);
   const w = size;
   const h = Math.round(size * 0.94);
   const restMood: Mood = rest === "nap" ? "closed" : pose;
   const root = useRef<HTMLDivElement>(null);
   const swing = useRef<HTMLDivElement>(null);
-  const api = useRef<null | { down: (e: ReactPointerEvent) => void; move: (e: ReactPointerEvent) => void; up: (e: ReactPointerEvent) => void; boop: () => void; fetch: () => void }>(null);
-  const [v, setV] = useState<View>({ act: rest === "nap" ? "nap" : "home", mood: restMood, facing: 1, fx: null, carrying: null, line: null, side: "r", atHome: true, n: 0 });
+  const shadow = useRef<HTMLSpanElement>(null);
+  const printsRef = useRef<HTMLDivElement>(null);
+  const api = useRef<null | { down: (e: ReactPointerEvent) => void; move: (e: ReactPointerEvent) => void; up: () => void; boop: () => void; fetch: () => void }>(null);
+  const [v, setV] = useState<View>({ act: rest === "nap" ? "nap" : "home", mood: restMood, facing: 1, fx: null, carrying: null, line: null, sr: "", side: "r", room: 252, atHome: true, n: 0 });
   const [items, setItems] = useState<Item[]>([]);
-  const [prints, setPrints] = useState<{ id: number; x: number; y: number }[]>([]);
   const modeRef = useRef(world.mode);
   const itemsRef = useRef(items);
   useEffect(() => {
@@ -86,10 +90,13 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
   useEffect(() => {
     const el = root.current;
     const sw = swing.current;
+    const sh = shadow.current;
+    const prints = printsRef.current;
     const phone = el?.closest<HTMLElement>(".lab-phone");
-    if (!el || !sw || !phone) return;
+    if (!el || !sw || !sh || !prints || !phone) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const live = world.live && !reduce;
+    const hands = world.interactive;
     const offHome = home.x < -w * 0.5 || home.x > W - w * 0.5;
 
     // physics and bookkeeping, outside React
@@ -101,23 +108,40 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
       facing: 1 as 1 | -1, atHome: true, awake: 0, busy: false, act: (rest === "nap" ? "nap" : "home") as Act,
       clicks: [] as number[], lastDistress: "", lastKind: "" as Kind | "", n: 0,
       down: null as null | { x: number; y: number; grabbed: boolean }, suppressClick: false,
-      carrying: null as Kind | null,
+      carrying: null as Kind | null, focused: false,
     };
     let gen = 0;
     const pending = new Set<() => void>();
-    let target: null | { x: number; y: number; speed: number; done: () => void } = null;
+    let target: null | { x: number; y: number; speed: number; t0: number; done: () => void } = null;
     let raf = 0;
     let last = performance.now();
     let walked = 0;
     let foot = 1;
     let ids = 0;
 
+    // Places a wandering pet and its deliveries keep off: the decision and the things you tap.
+    const keepOff = () => {
+      const pr = phone.getBoundingClientRect();
+      return [...phone.querySelectorAll(".a1-actions, .a1-why, .a1-react, .a1-note, .a1-dock")].map((e) => {
+        const q = e.getBoundingClientRect();
+        return { x0: q.left - pr.left - 6, y0: q.top - pr.top - 6, x1: q.right - pr.left + 6, y1: q.bottom - pr.top + 6 };
+      });
+    };
+    const clearOf = (x: number, y: number, ww: number, hh: number) =>
+      keepOff().every((k) => x + ww < k.x0 || x > k.x1 || y + hh < k.y0 || y > k.y1);
+
     const view = (p: Partial<View>) => {
       if (p.facing) P.facing = p.facing;
       if (p.act) P.act = p.act;
       if (p.atHome !== undefined) P.atHome = p.atHome;
       if ("carrying" in p) P.carrying = p.carrying ?? null;
-      if (p.line) p.side = P.x + w / 2 < W / 2 ? "r" : "l";
+      if (p.line) {
+        const right = W - (P.x + w) - 8;
+        const left = P.x - 8;
+        p.side = right >= left ? "r" : "l";
+        p.room = Math.max(110, Math.min(252, p.side === "r" ? right : left));
+        p.sr = p.sr ?? p.line;
+      }
       setV((s) => ({ ...s, ...p }));
     };
     const apply = () => {
@@ -152,7 +176,8 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
         pending.add(cancel);
         const dir = x >= P.x ? 1 : -1;
         view({ facing: face ?? dir, atHome: false });
-        target = { x, y, speed, done: () => { pending.delete(cancel); target = null; resolve(); } };
+        el.style.setProperty("--stride", `${clamp(24 / speed, 0.11, 0.4).toFixed(3)}s`);
+        target = { x, y, speed, t0: performance.now(), done: () => { pending.delete(cancel); target = null; resolve(); } };
       });
     const swallow = (e: unknown) => {
       if (e !== CANCEL) console.error(e);
@@ -169,12 +194,15 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
     const bounds = () => ({ x0: 8, x1: W - w - 8, y0: TOP, y1: FLOOR - h });
     const somewhere = () => {
       const b = bounds();
-      for (let i = 0; i < 6; i++) {
+      let fallback = { x: rand(b.x0, b.x1), y: rand(b.y0, b.y1) };
+      for (let i = 0; i < 16; i++) {
         const x = rand(b.x0, b.x1);
         const y = rand(b.y0, b.y1);
+        if (!clearOf(x, y, w, h)) continue;
         if (Math.hypot(x - P.x, y - P.y) > 90) return { x, y };
+        fallback = { x, y };
       }
-      return { x: rand(b.x0, b.x1), y: rand(b.y0, b.y1) };
+      return fallback;
     };
     const speed = () => (modeRef.current === "gremlin" ? 105 : 70);
 
@@ -212,7 +240,8 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
     };
     const dropItem = (kind: Kind) => {
       const x = clamp(P.facing < 0 ? P.x - ITEM_W + 22 : P.x + w - 22, 4, W - ITEM_W - 4);
-      const y = clamp(P.y + h * 0.15 - 30, TOP, FLOOR - 150);
+      let y = clamp(P.y + h * 0.15 - 30, TOP, FLOOR - 150);
+      for (let i = 1; i < 10 && !clearOf(x, y, ITEM_W, 140); i++) y = clamp(y + (i % 2 ? -1 : 1) * i * 36, TOP, FLOOR - 150);
       setItems((xs) => [...xs, { id: ++ids, kind, x, y, tilt: rand(-6, 6), note: pick(NOTES) }]);
       view({ carrying: null });
     };
@@ -233,13 +262,20 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
       P.lastKind = kind;
       view({ act: "walk", mood: "idle", carrying: kind });
       const b = bounds();
-      const x = side < 0 ? rand(b.x0 + 120, W / 2) : rand(W / 2 - w, b.x1 - 120);
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i < 16; i++) {
+        x = side < 0 ? rand(b.x0 + 120, W / 2) : rand(W / 2 - w, b.x1 - 120);
+        y = rand(b.y0 + 20, b.y1 - 40);
+        if (clearOf(x, y, w, h)) break;
+      }
       // walks in backwards, facing the thing it's dragging
-      await go(x, rand(b.y0 + 20, b.y1 - 40), speed() * (eager ? 1.2 : 0.7), side);
+      await go(x, y, speed() * (eager ? 1.2 : 0.7), side);
       view({ act: "idle" });
       await sleep(250);
       dropItem(kind);
-      view({ line: pick(DROP_LINES), mood: "happy" });
+      const said = pick(DROP_LINES);
+      view({ line: said, sr: `${said} it dragged in ${TITLES[kind]}.`, mood: "happy" });
       await sleep(1500);
       view({ line: null, mood: "idle" });
       if (offHome && Math.random() < 0.6) await goHome();
@@ -247,7 +283,11 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
 
     const choose = (): (() => Promise<void>) => {
       const roam = live && modeRef.current !== "stays";
-      if (!roam) return P.atHome ? async () => {} : goHome;
+      const still = async () => {};
+      if (rest === "nap" && P.atHome && P.act !== "nap" && P.awake <= 0) return async () => view({ act: "nap", mood: "closed", facing: 1 });
+      if (!roam) return P.atHome ? still : goHome;
+      // holds still while focused, or while you're at the buttons on a decision screen
+      if (P.focused || (calm && phone.querySelector(".a1-actions:hover, .a1-actions:focus-within"))) return still;
       if (rest === "nap" && P.awake <= 0) {
         if (!P.atHome) return goHome;
         return P.act === "nap" ? async () => {} : async () => view({ act: "nap", mood: "closed", facing: 1 });
@@ -257,7 +297,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
       if (offHome && P.atHome) return Math.random() < (gremlin ? 0.8 : 0.5) ? () => fetch() : async () => {};
       const opts: [number, () => Promise<void>][] = [
         [P.atHome ? 3 : 4, wander],
-        [gremlin ? 3.2 : 1.3, () => fetch()],
+        [calm ? 0 : gremlin ? 3.2 : 1.3, () => fetch()],
         [1.2, lookAround],
         [P.atHome ? 0 : offHome ? 3 : 2, goHome],
         [gremlin ? 1.1 : 0.35, zoomies],
@@ -320,7 +360,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
       },
     };
     const boop = () => {
-      if (!live) return;
+      if (!hands) return;
       if (P.suppressClick) {
         P.suppressClick = false;
         return;
@@ -333,8 +373,8 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
       P.n++;
       if (n >= 5) {
         P.clicks = [];
-        let kind = pick(DISTRESS);
-        if (kind === P.lastDistress) kind = pick(DISTRESS.filter((k) => k !== P.lastDistress));
+        const pool = DISTRESS.filter((k) => k !== P.lastDistress && (live || k !== "flee"));
+        const kind = pick(pool);
         P.lastDistress = kind;
         P.busy = true;
         if (P.carrying) dropItem(P.carrying);
@@ -399,15 +439,22 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
       run(async () => {
         view({ act: "idle", fx: "land", mood: wild ? "dizzy" : "suspicious" });
         await sleep(330);
-        view({ fx: wild ? "dizzy" : null, line: wild ? "the room is spinning." : pick(["rude.", "ok.", "i can walk."]) });
+        view({ fx: wild ? "dizzy" : null, line: wild ? "the room is spinning." : P.fling > 600 ? "rude." : pick(["ok.", "i can walk."]) });
         await sleep(wild ? 2000 : 1100);
         view({ fx: null, line: null, mood: "idle" });
+        if (live && !clearOf(P.x, P.y, w, h)) {
+          // landed on a button: step off it
+          const p = somewhere();
+          view({ act: "walk" });
+          await go(p.x, p.y, speed());
+          view({ act: "idle" });
+        }
       });
     };
 
     api.current = {
       down: (e) => {
-        if (!live || e.button !== 0) return;
+        if (!hands || e.button !== 0) return;
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
@@ -476,10 +523,18 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
         if (performance.now() - P.ptrT > 70) P.pv = { x: P.pv.x * Math.exp(-14 * dt), y: P.pv.y * Math.exp(-14 * dt) };
         const ax = clamp((P.pv.x - P.pvPrev) / dt, -25000, 25000) * 0.3;
         P.pvPrev = P.pv.x;
-        const L = h * 0.62;
-        P.om += (-(G / L) * Math.sin(P.th) + (ax / L) * Math.cos(P.th) - 3.2 * P.om) * dt;
-        P.th = clamp(P.th + P.om * dt, -1.2, 1.2);
-        P.maxTh = Math.max(P.maxTh, Math.abs(P.th));
+        if (!reduce) {
+          const L = h * 0.62;
+          P.om += (-(G / L) * Math.sin(P.th) + (ax / L) * Math.cos(P.th) - 3.2 * P.om) * dt;
+          const next = P.th + P.om * dt;
+          if (Math.abs(next) > 1.2) {
+            P.th = Math.sign(next) * 1.2;
+            P.om *= -0.3; // bounces off the limit instead of sticking to it
+          } else {
+            P.th = next;
+          }
+          P.maxTh = Math.max(P.maxTh, Math.abs(P.th));
+        }
         P.x = P.ptr.x - scruff.x;
         P.y = P.ptr.y - scruff.y;
       } else if (P.mode === "fall") {
@@ -492,12 +547,18 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
         if (P.x > b.x1) { P.x = b.x1; P.vx = -Math.abs(P.vx) * 0.5; }
         P.om += (-(G / (h * 0.62)) * Math.sin(P.th) - 4 * P.om) * dt;
         P.th += P.om * dt;
+        // its shadow stays on the floor it will land on, smaller the higher it is
+        const lift = Math.max(0, P.landY - P.y);
+        sh.style.translate = `0 ${lift.toFixed(1)}px`;
+        sh.style.opacity = String(clamp(1 - lift / 240, 0.2, 1));
+        sh.style.scale = String(clamp(1 - lift / 400, 0.45, 1));
         if (P.y >= P.landY && P.vy > 0) {
           P.y = P.landY;
           if (P.vy > 800) {
             P.vy = -P.vy * 0.32; // one small bounce
           } else {
             P.mode = "ground";
+            sh.style.translate = sh.style.opacity = sh.style.scale = "";
             P.slide = P.vx;
             P.vx = P.vy = 0;
             landed();
@@ -514,7 +575,9 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
           const dx = target.x - P.x;
           const dy = target.y - P.y;
           const d = Math.hypot(dx, dy);
-          const step = target.speed * dt;
+          // eases in over ~0.2 s and out over the last ~25 px
+          const ease = Math.min(1, (now - target.t0) / 200 + 0.2, d / 28 + 0.25);
+          const step = target.speed * dt * ease;
           if (d <= step) {
             P.x = target.x;
             P.y = target.y;
@@ -526,10 +589,12 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
             if (walked > 15 && P.x > -w * 0.3 && P.x < W - w * 0.7) {
               walked = 0;
               foot = -foot;
-              const id = ++ids;
-              const px = P.x + w * 0.5 + foot * w * 0.13;
-              const py = P.y + h - 5;
-              setPrints((ps) => [...ps.slice(-18), { id, x: px, y: py }]);
+              const dot = document.createElement("i");
+              dot.style.left = `${(P.x + w * 0.5 + foot * w * 0.13).toFixed(1)}px`;
+              dot.style.top = `${(P.y + h - 5).toFixed(1)}px`;
+              prints.append(dot);
+              if (prints.childElementCount > 24) prints.firstElementChild?.remove();
+              window.setTimeout(() => dot.remove(), 3400);
             }
           }
         }
@@ -539,33 +604,39 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
     };
 
     apply();
-    if (!live) {
+    if (!hands) {
       api.current = null;
       return;
     }
-    phone.addEventListener("pointermove", look);
-    phone.addEventListener("pointerleave", unlook);
+    const focusIn = () => (P.focused = true);
+    const focusOut = () => (P.focused = false);
+    el.addEventListener("focusin", focusIn);
+    el.addEventListener("focusout", focusOut);
+    if (live) {
+      phone.addEventListener("pointermove", look);
+      phone.addEventListener("pointerleave", unlook);
+    }
     raf = requestAnimationFrame(frame);
     void life();
     return () => {
       interrupt();
       cancelAnimationFrame(raf);
+      el.removeEventListener("focusin", focusIn);
+      el.removeEventListener("focusout", focusOut);
       phone.removeEventListener("pointermove", look);
       phone.removeEventListener("pointerleave", unlook);
       api.current = null;
     };
     // home, pose and size are fixed per screen; a change of `live` restarts the pet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [world.live]);
+  }, [world.live, world.interactive]);
 
   const bubble = v.line ?? (say && v.atHome && v.act === "home" && !v.fx ? say : null);
   const carrySide = v.facing < 0 ? { right: w - 18 } : { left: w - 18 };
 
   return (
     <>
-      <div className="a1-prints" aria-hidden>
-        {prints.map((p) => <i key={p.id} style={{ left: p.x, top: p.y }} />)}
-      </div>
+      <div ref={printsRef} className="a1-prints" aria-hidden />
       {items.map((it) => (
         <Thing
           key={it.id}
@@ -579,7 +650,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
         className={`a1-pw act-${v.act}${v.fx ? ` fx-${v.fx}` : ""}${v.facing < 0 ? " is-left" : ""}`}
         style={{ width: w, height: h, transform: `translate3d(${home.x}px, ${home.y}px, 0)` }}
       >
-        <span className="a1-pw-shadow" aria-hidden />
+        <span ref={shadow} className="a1-pw-shadow" aria-hidden />
         {v.carrying && (
           <div className={`a1-pw-carry ${v.facing < 0 ? "is-l" : "is-r"}`} style={carrySide} aria-hidden>
             <ThingWin kind={v.carrying} note="" />
@@ -591,10 +662,14 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
           aria-label={label}
           onPointerDown={(e) => api.current?.down(e)}
           onPointerMove={(e) => api.current?.move(e)}
-          onPointerUp={(e) => api.current?.up(e)}
-          onPointerCancel={(e) => api.current?.up(e)}
+          onPointerUp={() => api.current?.up()}
+          onPointerCancel={() => api.current?.up()}
+          onLostPointerCapture={() => api.current?.up()}
           onClick={() => api.current?.boop()}
           onDoubleClick={() => api.current?.fetch()}
+          onKeyDown={(e) => {
+            if (e.key === "f" || e.key === "F") api.current?.fetch();
+          }}
         >
           <div ref={swing} className="a1-pw-swing">
             <div className="a1-pw-pose">
@@ -611,14 +686,16 @@ export function Pet({ size, home, pose, rest = "pose", say, label }: Props) {
         )}
         {v.fx === "ko" && (
           <span className="a1-pw-ghost" aria-hidden>
-            <Mascot mood="idle" size={Math.round(size * 0.42)} label={null} />
+            <Mascot mood="idle" size={Math.round(size * 0.55)} label={null} />
           </span>
         )}
         {bubble && (
-          <p className={`a1-bub is-them is-peach a1-pw-say is-${v.side}`} role={v.line ? "status" : undefined}>
+          <p className={`a1-bub is-them is-peach a1-pw-say is-${v.side}`} style={{ maxWidth: v.line ? v.room : 252 }} aria-hidden={v.line ? true : undefined}>
             {bubble}
           </p>
         )}
+        {/* always mounted, so screen readers announce each new line */}
+        <span className="a1-sr" aria-live="polite">{v.line ? v.sr : ""}</span>
       </div>
     </>
   );
@@ -677,17 +754,18 @@ function ThingFace({ kind, note }: { kind: Kind; note: string }) {
       return (
         <div className="a1-meme">
           <Mascot mood="cool" size={66} label={null} />
-          <p>me after one (1) check-in</p>
+          <p>me, after one check-in</p>
         </div>
       );
     case "fine":
       return (
         <div className="a1-meme is-fine">
           <div className="a1-meme-art">
-            <svg className="a1-flames" viewBox="0 0 130 36" preserveAspectRatio="none" aria-hidden>
-              <g fill="#ffb36b" stroke="#111" strokeWidth="2" strokeLinejoin="round">
-                <path d="M6 36q-6-13 4-22q1 7 6 8q2-9-3-16q16 8 12 30z" />
-                <path d="M100 36q-5-11 3-18q1 6 5 6q2-7-2-12q13 7 10 24z" />
+            <svg className="a1-flames" viewBox="0 0 130 44" aria-hidden>
+              <g fill="#ffb36b" stroke="#111" strokeWidth="2.2" strokeLinejoin="round">
+                <path d="M4 44q-6-16 5-27q1 9 7 10q2-11-3-20q19 10 14 37z" />
+                <path d="M98 44q-5-14 4-23q1 8 6 8q2-9-2-16q16 9 12 31z" />
+                <path d="M112 44q-3-9 3-14q1 5 4 5q2-6-1-10q10 6 7 19z" fill="#ffd27a" />
               </g>
             </svg>
             <Mascot mood="fine" size={58} label={null} />
