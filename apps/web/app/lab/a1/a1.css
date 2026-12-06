@@ -7,7 +7,7 @@
   --hair: rgb(0 0 0 / 10%);
   --wash: rgb(0 0 0 / 7.5%);
   --bg: #f5f5f5;
-  --accent-ink: color-mix(in srgb, var(--accent) 66%, #000);
+  --accent-ink: color-mix(in srgb, var(--accent) 58%, #000);
   --accent-tint: color-mix(in srgb, var(--accent) 12%, #fff);
   --shadow: 0 10px 24px rgb(0 0 0 / calc(0.12 * var(--shade)));
   /* A faint edge so white surfaces hold on #f5f5f5 in sunlight. */
@@ -51,9 +51,9 @@
 .a1-win { background: #fff; border-radius: 24px; box-shadow: var(--edge), var(--shadow); overflow: hidden; }
 .a1-win-title { height: 38px; display: flex; align-items: center; justify-content: center; position: relative; font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .a1-lights { position: absolute; left: 16px; display: flex; gap: 7px; }
-.a1-lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 20%), inset 0 1px 1px rgb(255 255 255 / 55%); }
-.a1-lights i:nth-child(2) { background: #febc2e; }
-.a1-lights i:nth-child(3) { background: #28c840; }
+.a1-lights i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 70%, #fff); box-shadow: inset 0 0 0 1.2px #1a1a1a; }
+.a1-lights i:nth-child(2) { background: color-mix(in srgb, var(--accent) 40%, #fff); }
+.a1-lights i:nth-child(3) { background: #fff; }
 .a1-file { margin-top: 8px; text-align: center; font-size: 13px; color: var(--ink-2); }
 
 /* placeholder photos */
@@ -81,9 +81,9 @@
 .a1-actions { display: flex; gap: 10px; padding: 14px 16px 16px; }
 .a1 .a1-screen .a1-primary {
   flex: 1; height: 52px; border-radius: 999px; font-size: 18px; font-weight: 500; color: #000;
-  background: linear-gradient(var(--b0), var(--b1) 18%, var(--b2) 50%, var(--b3) 80%, var(--b4));
-  border: 1px solid var(--bline);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(255 255 255 / 25%), var(--shadow);
+  background: color-mix(in srgb, var(--accent) 52%, #fff);
+  border: 1.5px solid #1a1a1a;
+  box-shadow: var(--shadow);
 }
 .a1 .a1-screen .a1-quiet { height: 52px; padding: 0 20px; border-radius: 999px; font-weight: 500; background: var(--wash); box-shadow: var(--edge); }
 .a1 .a1-screen :is(.a1-primary, .a1-quiet):active { transform: scale(0.97); }
@@ -110,9 +110,9 @@
 
 /* check-in */
 .a1-chat { position: absolute; top: 62px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 9px; }
-.a1-screen .a1-bub { max-width: 84%; padding: 10px 17px; border-radius: 22px; line-height: 1.35; box-shadow: inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(255 255 255 / 25%), var(--shadow); }
-.a1-screen .a1-bub.is-me { align-self: flex-end; border-bottom-right-radius: 8px; background: linear-gradient(var(--b0), var(--b1) 25%, var(--b2) 75%, var(--b4)); }
-.a1-screen .a1-bub.is-them { align-self: flex-start; border-bottom-left-radius: 8px; background: linear-gradient(#fff, #fff 40%, #ececec); }
+.a1-screen .a1-bub { max-width: 84%; padding: 10px 17px; border-radius: 22px; line-height: 1.35; border: 1.5px solid #1a1a1a; box-shadow: var(--shadow); }
+.a1-screen .a1-bub.is-me { align-self: flex-end; border-bottom-right-radius: 8px; background: color-mix(in srgb, var(--accent) 30%, #fff); }
+.a1-screen .a1-bub.is-them { align-self: flex-start; border-bottom-left-radius: 8px; background: #fff; }
 .a1-screen .a1-chat ~ .a1-figure { top: 250px; }
 .a1-react { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 2px 12px 0; }
 .a1 .a1-screen .a1-react button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 5px 0; border-radius: 8px; font-size: 13px; color: var(--ink-2); }
@@ -121,7 +121,7 @@
 .a1-note { display: block; width: calc(100% - 24px); margin: 0 12px; padding: 10px 12px; border: 0; resize: none; font: inherit; color: inherit; min-height: 68px; border-radius: 8px; background: var(--wash); caret-color: var(--accent-ink); }
 
 .a1-screen .a1-bub.is-counted { max-width: 100%; font-weight: 600; }
-.a1-screen .a1-bub.is-peach { background: linear-gradient(#ffe6cc, #ffd2a6); }
+.a1-screen .a1-bub.is-peach { background: #ffe0c4; }
 .a1-ask { display: flex; align-items: flex-end; gap: 8px; }
 .a1-ask > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
 .a1-ask .a1-bub { max-width: 100%; }
@@ -177,9 +177,9 @@
 .a1-screen .a1-spec dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* neighborhood folders: desktop icons down the right side */
-.a1-screen .a1-folders { position: absolute; z-index: 1; left: 272px; top: 60px; width: 110px; display: grid; grid-template-columns: repeat(2, 55px); gap: 6px 2px; }
+.a1-screen .a1-folders { position: absolute; z-index: 1; left: 268px; top: 60px; width: 110px; display: grid; grid-template-columns: repeat(2, 55px); gap: 6px 2px; }
 .a1-folders li { display: grid; justify-items: center; }
-.a1 .a1-screen .a1-folders button { min-width: 0; min-height: 0; width: 55px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 4px 0 2px; border-radius: 8px; font-size: 11.5px; line-height: 1.15; text-align: center; }
+.a1 .a1-screen .a1-folders button { min-width: 0; min-height: 0; width: 55px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 4px 0 2px; border-radius: 8px; font-size: 12px; line-height: 1.15; text-align: center; }
 .a1-folders span { background: rgb(255 255 255 / 88%); padding: 1px 4px; border-radius: 6px; }
 
 /* the pet sits on the desk, to the right of the first prompt */

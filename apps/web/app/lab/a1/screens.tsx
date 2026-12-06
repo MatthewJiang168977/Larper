@@ -106,7 +106,6 @@ function QuestCard() {
           <>
             <Sticker src="transit-card.svg" name="transit card" level={1} width={96} tilt={9} top={-34} right={-34} />
             <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-9} top={270} left={-34} />
-            <Sticker src="cursed-orb.svg" name="cursed orb" level={3} width={60} tilt={-8} top={186} right={-44} />
             <Sticker src="takeout-box.svg" name="takeout box" level={3} width={70} tilt={-11} top={380} right={-50} />
           </>
         }
@@ -148,8 +147,8 @@ function Deck() {
             <>
               <Sticker src="pigeon.svg" name="pigeon" level={1} width={84} tilt={7} top={-40} right={-34} />
               <Sticker src="hydrant.svg" name="hydrant" level={2} width={68} tilt={-5} top={150} left={-48} />
-              <Sticker src="deli-cup.svg" name="deli cup" level={1} width={76} tilt={-9} bottom={-34} right={-54} />
-              <Sticker src="transit-card.svg" name="transit card" level={3} width={84} tilt={-11} top={250} right={-64} />
+              <Sticker src="deli-cup.svg" name="deli cup" level={1} width={76} tilt={-9} bottom={-34} right={-34} />
+              <Sticker src="transit-card.svg" name="transit card" level={3} width={84} tilt={-11} top={300} right={-44} />
             </>
           }
         >
@@ -198,7 +197,6 @@ function CheckIn() {
         i={4}
         stickers={
           <>
-            <Sticker src="cursed-orb.svg" name="cursed orb" level={1} width={76} tilt={9} top={-40} right={-34} />
             <Sticker src="hydrant.svg" name="hydrant" level={2} width={64} tilt={5} top={176} left={-46} />
             <Sticker src="deli-cup.svg" name="deli cup" level={2} width={64} tilt={-11} top={300} right={-46} />
             <Sticker src="takeout-box.svg" name="takeout box" level={3} width={64} tilt={-3} bottom={-30} left={-50} />
@@ -238,7 +236,6 @@ function Entry() {
             <Sticker src="transit-card.svg" name="transit card" level={1} width={92} tilt={-8} top={-36} right={-34} />
             <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-3} top={250} left={-52} />
             <Sticker src="deli-cup.svg" name="deli cup" level={2} width={66} tilt={9} top={340} right={-48} />
-            <Sticker src="cursed-orb.svg" name="cursed orb" level={3} width={56} tilt={5} top={120} right={-40} />
           </>
         }
       >
@@ -273,7 +270,7 @@ function DWin({ title, x, y, w, i, className, children }: { title: string; x: nu
 // "Your desktop": a wallpaper behind everything, windows on top, neighborhoods as desktop
 // icons, the pet sitting on the desk. All coordinates are in the 390 x 844 screen.
 function Profile() {
-  const tints = ["#9ec5f0", "#f6c99b", "#b9dfa8", "#f4bccb", "#c9c2ef", "#f3dd8a"];
+  const tints = [34, 48, 62, 40, 54, 28].map((p) => `color-mix(in srgb, var(--accent) ${p}%, #fff)`);
   const spec = [
     ["quests offered", profile.quests],
     ["check-ins", profile.checkIns],
@@ -308,11 +305,11 @@ function Profile() {
       </DWin>
 
       <ul className="a1-folders a1-in" style={enter(2)} aria-label="neighborhoods">
-        {profile.hoodList.slice(0, 6).map((h, n) => (
+        {profile.hoodList.slice(0, 5).concat(`+${profile.hoodList.length - 5} more`).map((h, n) => (
           <li key={h}>
             <button type="button">
               <svg width="38" height="30" viewBox="0 0 46 36" aria-hidden>
-                <path d="M2 6a3 3 0 0 1 3-3h12l4 4h20a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill={tints[n]} />
+                <path d="M2 6a3 3 0 0 1 3-3h12l4 4h20a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" style={{ fill: tints[n], stroke: "#1a1a1a", strokeWidth: 1.4 }} />
                 <path d="M3 12.5h40" stroke="#fff" strokeWidth="1.5" strokeOpacity="0.8" />
               </svg>
               <span>{h}</span>
@@ -340,7 +337,6 @@ function Profile() {
 
       <Sticker src="hydrant.svg" name="hydrant" level={1} width={58} tilt={8} top={316} left={338} />
       <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-9} top={572} left={14} />
-      <Sticker src="cursed-orb.svg" name="cursed orb" level={3} width={56} tilt={-3} top={610} left={356} />
       <Dock active="you" />
     </Phone>
   );
