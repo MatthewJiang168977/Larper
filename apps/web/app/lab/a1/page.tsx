@@ -3,16 +3,20 @@ import { Suspense } from "react";
 import "../directions/lab.css";
 import "./a1.css";
 import { assertDesignLab } from "../../design-lab/assert-design-lab";
-import { Desk } from "./desk";
+import { Desk, type Initial } from "./desk";
 import { a1FontVars } from "./fonts";
 import { Screens } from "./screens";
 
-type SearchParams = Promise<{ shot?: string }>;
+type SearchParams = Promise<{ shot?: string; wallpaper?: string; density?: string; fry?: string }>;
 
 async function Columns({ searchParams }: { searchParams: SearchParams }) {
-  const { shot } = await searchParams;
+  const { shot, wallpaper, density, fry } = await searchParams;
+  const initial: Initial = {};
+  if (wallpaper === "dots" || wallpaper === "gradient" || wallpaper === "doodle") initial.wallpaper = wallpaper;
+  if (density && /^[0-3]$/.test(density)) initial.density = Number(density);
+  if (fry === "1") initial.fry = true;
   return (
-    <Desk bare={Boolean(shot)}>
+    <Desk bare={Boolean(shot)} initial={initial}>
       <div className={`lab-columns ${shot ? "lab-shot-mode" : "a1-grid"} ${shot === "row" ? "lab-shot-row" : ""}`}>
         <section className="lab-column" aria-label="A1 screens">
           <Screens />
@@ -23,6 +27,7 @@ async function Columns({ searchParams }: { searchParams: SearchParams }) {
 }
 
 // ?shot=1 is a bare 390px column for captures; ?shot=row puts the five side by side.
+// ?wallpaper=, ?density= and ?fry=1 set the starting tweaks.
 // 404 in production.
 export default function A1({ searchParams }: { searchParams: SearchParams }) {
   assertDesignLab();

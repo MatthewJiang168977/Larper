@@ -1,16 +1,32 @@
-// PLACEHOLDER drawings, to be replaced by hand-drawn doodles. Larper's mascot is a lumpy
-// blob with three hairs, odd eyes and a pink nose, in a deliberately bad single line.
-// Every face here is new: no meme, cartoon character or streamer emote.
+// PLACEHOLDER drawing, to be replaced by the hand-drawn mascot sketch. It matches the blob on
+// the design canvas (quest and check-in boards): one wobbly outline, plain dot eyes, a small
+// pink nose, a small smile and two little feet. No hair, no ring eyes, no frown.
+// Every emote is the same blob with a new mouth and one prop, nothing borrowed from a meme,
+// cartoon or streamer emote.
 
-export type Mood = "idle" | "look" | "made-it" | "worth-it" | "closed" | "lost" | "line-too-long" | "suspicious";
+export type Mood =
+  | "idle"
+  | "look"
+  | "talk"
+  | "ask"
+  | "proud"
+  | "made-it"
+  | "worth-it"
+  | "closed"
+  | "lost"
+  | "line-too-long"
+  | "suspicious";
 
-const SKIN = "#fffdf6";
-const NOSE = "#ff8fae";
-const INK = "#161214";
+const NOSE = "#f4a3b5";
+const INK = "#111";
+const GOLD = "#ffc23d";
 
 const LABEL: Record<Mood, string> = {
   idle: "larper's blob",
   look: "larper's blob, looking at today's quest",
+  talk: "larper's blob, talking",
+  ask: "larper's blob, asking how it went",
+  proud: "larper's blob, proud",
   "made-it": "made it",
   "worth-it": "worth it",
   closed: "closed",
@@ -19,111 +35,119 @@ const LABEL: Record<Mood, string> = {
   suspicious: "suspicious",
 };
 
-// The body outline per pose. Wobbles and the overshooting ends are on purpose.
-const BLOB = "M22 83C9 70 12 49 18 36C25 17 44 11 59 15C77 19 85 33 83 49C82 60 91 72 80 83C70 92 55 85 46 88C37 91 29 90 20 81";
-const FLAT = "M6 86C4 77 18 74 27 72C37 68 48 70 58 69C74 68 95 76 95 84C94 92 76 89 63 91C45 93 25 91 12 90C8 89 6 88 8 84";
-const TALL = "M31 94C26 74 33 58 31 42C29 24 33 6 50 5C66 4 71 19 69 34C67 52 74 74 70 93C58 97 44 92 30 95";
+// The canvas blob, and its feet.
+const BLOB = "M22 78C12 46 34 14 62 16C92 18 108 48 100 80C96 98 72 104 58 102C40 104 26 96 22 78Z";
+const FEET = "M40 92q-6 10-2 14M78 94q6 9 2 13";
 
-function Eye({ x, y, r, px = 0, py = 0 }: { x: number; y: number; r: number; px?: number; py?: number }) {
+type Eyes = { dx?: number; dy?: number };
+/** Two plain dots. The group blinks. */
+function Dots({ dx = 0, dy = 0 }: Eyes) {
   return (
-    <>
-      <circle cx={x} cy={y} r={r} fill="#fff" />
-      <circle cx={x + px} cy={y + py} r={r * 0.42} fill={INK} stroke="none" />
-    </>
+    <g className="a1-pet-eyes">
+      <circle cx={50 + dx} cy={54 + dy} r="4.6" fill={INK} stroke="none" />
+      <circle cx={76 + dx} cy={52 + dy} r="4.6" fill={INK} stroke="none" />
+    </g>
   );
 }
-const Nose = ({ x, y, rx = 8 }: { x: number; y: number; rx?: number }) => (
-  <ellipse cx={x} cy={y} rx={rx} ry={rx * 0.68} fill={NOSE} transform={`rotate(-9 ${x} ${y})`} />
+const Nose = ({ y = 66 }: { y?: number }) => <ellipse cx="63" cy={y} rx="7" ry="5" fill={NOSE} stroke="none" />;
+const Star = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
+  <path
+    transform={`translate(${x} ${y}) scale(${s})`}
+    d="M0-8l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L0 4 -5 6.2l1.2-5.6L-8-2.2l5.6-.6z"
+    fill={GOLD}
+    strokeWidth="2"
+  />
 );
-const Hairs = ({ x, y }: { x: number; y: number }) => <path fill="none" d={`M${x} ${y}q-6-9-3-12M${x + 4} ${y}q0-10 4-13M${x + 8} ${y + 1}q8-5 11-3`} />;
 
 function Pose({ mood }: { mood: Mood }) {
   switch (mood) {
+    case "talk":
+      return (
+        <>
+          <g className="a1-pet-gaze"><Dots dx={4} /><Nose y={67} /></g>
+          <path d="M57 77q6 9 12 0z" fill={INK} />
+        </>
+      );
+    case "ask":
+      return (
+        <>
+          <g className="a1-pet-gaze"><Dots dx={-1} dy={-1} /><Nose y={66} /></g>
+          <ellipse cx="63" cy="79" rx="3.4" ry="4.2" fill={INK} />
+          <path d="M96 30q0-12 9-12t9 8q0 6-7 9-2 1.6-2 5M105 45v.5" fill="none" strokeWidth="3" />
+        </>
+      );
+    case "proud":
+      return (
+        <>
+          <Dots dy={-1} />
+          <Nose />
+          <path d="M50 74q13 15 26 0" fill="none" />
+          <ellipse cx="42" cy="68" rx="5" ry="3" fill={NOSE} stroke="none" opacity="0.8" />
+          <ellipse cx="84" cy="66" rx="5" ry="3" fill={NOSE} stroke="none" opacity="0.8" />
+          <Star x={63} y={92} s={1.2} />
+        </>
+      );
     case "closed":
       return (
         <>
-          <path d={FLAT} fill={SKIN} />
-          <Hairs x={44} y={70} />
-          <path fill="none" d="M24 80q6 4 12 0M60 79q6 5 12 1M42 87q7-3 13 1" />
-          <Nose x={49} y={80} />
-          <path fill="none" d="M2 95q30-3 52 0t45-2" />
-          <path className="a1-pet-z" fill="none" d="M66 38h13l-13 14h14M84 20h9l-9 10h10" />
-        </>
-      );
-    case "line-too-long":
-      return (
-        <>
-          <path d={TALL} fill={SKIN} />
-          <Hairs x={45} y={6} />
-          <Eye x={42} y={24} r={7} py={2} />
-          <Eye x={60} y={26} r={5.5} py={1.5} />
-          <path fill="none" d="M34 20q8-3 16 1M54 22q6-2 12 1M41 49q10-4 20 1" />
-          <Nose x={52} y={37} />
-          <path fill="#8fd0ff" d="M76 30q9 12 3 17q-8 2-7-6z" />
+          <path d="M43 57q7 6 14 0M69 55q7 6 14 0" fill="none" />
+          <Nose />
+          <path d="M57 77q6 4 12 0" fill="none" />
+          <path className="a1-pet-z" d="M92 34h12l-12 13h12M108 14h8l-8 9h9" fill="none" strokeWidth="2.6" />
         </>
       );
     case "made-it":
       return (
         <>
-          <path fill="none" d="M19 50Q4 40 8 22M80 47q17-10 12-29" />
-          <path d={BLOB} fill={SKIN} />
-          <Hairs x={46} y={15} />
-          <path fill="none" d="M27 40q8-13 16-1M59 38q7-11 14 1" />
-          <path fill="#7a1f2e" d="M31 61q20 6 42-2q-4 24-23 23q-15-1-19-21" />
-          <path fill={NOSE} d="M42 79q8-10 18-2q-8 7-18 2" />
-          <Nose x={53} y={50} />
+          <Dots dy={-1} />
+          <Nose />
+          <path d="M49 73q14 17 28 0z" fill={INK} />
+          <path d="M104 52V16" fill="none" />
+          <path d="M104 16l13 5-13 6z" fill="#ff5f57" />
         </>
       );
     case "worth-it":
       return (
         <>
-          <path d={BLOB} fill={SKIN} />
-          <Hairs x={46} y={15} />
-          <path fill="#ffd12e" d="M33 24l5 11l12 2l-10 6l1 12l-8-9l-12 4l6-10l-7-9l11 2zM67 29l3 8l9 1l-7 5l2 9l-7-6l-8 4l3-9l-5-6h8z" />
-          <path fill="none" d="M34 70q16 13 36-3" />
-          <path fill={NOSE} d="M55 76q2 14 10 10q5-3 0-14" />
-          <Nose x={52} y={58} />
-          <path fill="#9fd8ff" d="M69 68q7 9 2 12q-6 1-2-12" />
+          <Dots dy={-1} />
+          <Nose />
+          <path d="M51 75q12 12 24 0" fill="none" />
+          <Star x={24} y={24} />
+          <Star x={102} y={26} s={0.8} />
         </>
       );
     case "lost":
       return (
         <>
-          <path d={BLOB} fill={SKIN} />
-          <Hairs x={40} y={16} />
-          <path fill="none" d="M36 40q3-4 6 0q1 8-8 7q-8-3-4-11q7-9 16-1q6 10-2 17" />
-          <Eye x={67} y={41} r={6} px={2} py={-2} />
-          <path fill="none" d="M34 72q6-7 12 0t12-1t12 0" />
-          <Nose x={53} y={57} />
-          <path fill="none" d="M83 14q2-10 10-7q7 4 0 10q-5 3-4 8" />
-          <circle cx="89" cy="33" r="2.4" fill={INK} />
+          <Dots dx={5} dy={-5} />
+          <Nose y={65} />
+          <path d="M53 79q5-5 10 0t10 0" fill="none" />
+          <path d="M18 34q0-10 8-10t8 7q0 5-6 8-2 1-2 5M26 46v.5" fill="none" strokeWidth="3" />
+        </>
+      );
+    case "line-too-long":
+      return (
+        <>
+          <Dots dx={3} />
+          <Nose />
+          <ellipse cx="63" cy="80" rx="5" ry="6" fill={INK} />
+          <path d="M104 38q7 9 2 14-6 2-6-4z" fill="#8cc8ff" />
         </>
       );
     case "suspicious":
       return (
         <>
-          <path d={BLOB} fill={SKIN} />
-          <Hairs x={46} y={15} />
-          <path fill="#fff" d="M25 44q10-4 21 0q-9 10-21 0M57 42q9-3 18 0q-8 8-18 0" />
-          <circle cx="40" cy="46" r="3" fill={INK} stroke="none" />
-          <circle cx="70" cy="44" r="2.8" fill={INK} stroke="none" />
-          <path fill="none" d="M22 36l26 6M55 36q10-8 22-5M38 71q14-2 30-1" />
-          <Nose x={51} y={58} rx={9} />
+          <Dots dx={5} dy={2} />
+          <path d="M40 45l20 5M70 50l20-5" fill="none" />
+          <Nose />
+          <path d="M54 78h18" fill="none" />
         </>
       );
     default:
       return (
         <>
-          <path d={BLOB} fill={SKIN} />
-          <Hairs x={46} y={15} />
-          <g className="a1-pet-gaze">
-            <g className="a1-pet-eyes">
-              <Eye x={37} y={41} r={10} px={1} py={1} />
-              <Eye x={65} y={39} r={6.5} px={0.5} />
-            </g>
-          </g>
-          <path fill="none" d="M40 70q9 6 17 1q5-3 10 1" />
-          <Nose x={52} y={57} />
+          <g className="a1-pet-gaze"><Dots /><Nose /></g>
+          <path d="M55 77q8 5 16-1" fill="none" />
         </>
       );
   }
@@ -134,13 +158,29 @@ export function Mascot({ mood = "idle", size = 48 }: { mood?: Mood; size?: numbe
     <svg
       className={`a1-pet is-${mood}`}
       width={size}
-      height={size}
-      viewBox="-2 -2 104 104"
+      height={Math.round(size * 0.94)}
+      viewBox="0 0 120 112"
       role="img"
       aria-label={`${LABEL[mood]} (placeholder drawing)`}
     >
-      <g className="a1-pet-body" stroke={INK} strokeWidth={size < 44 ? 5 : 3.6} strokeLinecap="round" strokeLinejoin="round">
+      <g className="a1-pet-body" stroke={INK} strokeWidth={size < 60 ? 4.6 : 3.4} strokeLinecap="round" strokeLinejoin="round">
+        <path d={FEET} fill="none" />
+        <path d={BLOB} fill="#fff" />
         <Pose mood={mood} />
+      </g>
+    </svg>
+  );
+}
+
+/** The small head for the header bar: no feet, no motion. */
+export function MascotIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="8 8 104 104" aria-hidden className="a1-pet-icon">
+      <g stroke={INK} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d={BLOB} fill="#fff" />
+        <circle cx="50" cy="56" r="5.5" fill={INK} stroke="none" />
+        <circle cx="76" cy="54" r="5.5" fill={INK} stroke="none" />
+        <ellipse cx="63" cy="68" rx="8" ry="5.6" fill={NOSE} stroke="none" />
       </g>
     </svg>
   );

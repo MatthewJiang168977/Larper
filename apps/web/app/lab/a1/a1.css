@@ -39,14 +39,15 @@
   outline: 3px solid var(--accent-ink); outline-offset: 2px;
 }
 
-/* header */
-.a1-top { position: absolute; top: 12px; left: 18px; right: 18px; height: 66px; display: flex; align-items: center; gap: 10px; z-index: 1; }
-.a1-screen .a1-wordmark { font-size: 56px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; padding-bottom: 6px; }
-.a1-screen .a1-screen-title { font-size: 28px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; }
-.a1-time { margin-left: auto; align-self: flex-start; padding-top: 4px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* header: a small bar, mascot icon, wordmark, screen name, time */
+.a1-top { position: absolute; top: 0; left: 0; right: 0; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 18px; z-index: 5; background: rgb(245 245 245 / 86%); backdrop-filter: blur(10px); }
+.a1-brand { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+.a1-screen .a1-where { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.a1-time { margin-left: auto; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.a1-pet-icon { flex: none; }
 
 /* windows */
-.a1-screen .a1-figure { position: absolute; left: 16px; right: 16px; top: 88px; }
+.a1-screen .a1-figure { position: absolute; left: 16px; right: 16px; top: 64px; }
 .a1-win { background: #fff; border-radius: 24px; box-shadow: var(--edge), var(--shadow); overflow: hidden; }
 .a1-win-title { height: 38px; display: flex; align-items: center; justify-content: center; position: relative; font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .a1-lights { position: absolute; left: 16px; display: flex; gap: 7px; }
@@ -93,9 +94,9 @@
 .a1 .a1-screen .a1-dock button[aria-current="page"] { background: var(--accent-tint); color: var(--accent-ink); }
 
 /* deck: the window sits on two more */
-.a1-stack::before, .a1-stack::after { content: ""; position: absolute; top: 78px; left: 32px; right: 32px; height: 60px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); }
-.a1-stack::after { top: 83px; left: 24px; right: 24px; }
-.a1-screen .a1-stack .a1-figure { z-index: 1; }
+.a1-stack::before, .a1-stack::after { content: ""; position: absolute; top: 56px; left: 32px; right: 32px; height: 60px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); }
+.a1-stack::after { top: 61px; left: 24px; right: 24px; }
+.a1-screen .a1-stack .a1-figure { z-index: 1; top: 70px; }
 .a1-screen .a1-list { padding: 0 8px; }
 .a1 .a1-screen .a1-list button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 12px; min-height: 76px; border-radius: 8px; text-align: left; }
 .a1-list li + li { margin-top: 2px; }
@@ -108,11 +109,11 @@
 .a1-screen .a1-foot { padding: 10px 20px 16px; font-size: 14px; color: var(--ink-2); text-align: center; }
 
 /* check-in */
-.a1-chat { position: absolute; top: 84px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 9px; }
+.a1-chat { position: absolute; top: 62px; left: 16px; right: 16px; display: flex; flex-direction: column; gap: 9px; }
 .a1-screen .a1-bub { max-width: 84%; padding: 10px 17px; border-radius: 22px; line-height: 1.35; box-shadow: inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(255 255 255 / 25%), var(--shadow); }
 .a1-screen .a1-bub.is-me { align-self: flex-end; border-bottom-right-radius: 8px; background: linear-gradient(var(--b0), var(--b1) 25%, var(--b2) 75%, var(--b4)); }
 .a1-screen .a1-bub.is-them { align-self: flex-start; border-bottom-left-radius: 8px; background: linear-gradient(#fff, #fff 40%, #ececec); }
-.a1-screen .a1-chat ~ .a1-figure { top: 258px; }
+.a1-screen .a1-chat ~ .a1-figure { top: 250px; }
 .a1-react { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 2px 12px 0; }
 .a1 .a1-screen .a1-react button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 5px 0; border-radius: 8px; font-size: 13px; color: var(--ink-2); }
 .a1 .a1-screen .a1-react button[aria-pressed="true"] { background: var(--accent-tint); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent-ink); }
@@ -120,10 +121,20 @@
 .a1-note { display: block; width: calc(100% - 24px); margin: 0 12px; padding: 10px 12px; border: 0; resize: none; font: inherit; color: inherit; min-height: 68px; border-radius: 8px; background: var(--wash); caret-color: var(--accent-ink); }
 
 .a1-screen .a1-bub.is-counted { max-width: 100%; font-weight: 600; }
+.a1-screen .a1-bub.is-peach { background: linear-gradient(#ffe6cc, #ffd2a6); }
+.a1-ask { display: flex; align-items: flex-end; gap: 8px; }
+.a1-ask > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.a1-ask .a1-bub { max-width: 100%; }
+
+/* quest card: the mascot talks from the left edge */
+.a1-quest-mascot { position: absolute; z-index: 3; left: -6px; top: 56px; }
+.a1-screen .a1-bub.a1-quest-bubble { position: absolute; z-index: 3; left: 104px; top: 66px; max-width: 252px; }
+.a1-screen.is-quest .a1-figure { top: 172px; }
+.a1-screen.is-quest .a1-photo { height: 124px; }
 
 /* journal */
-.a1 .a1-screen .a1-back { position: absolute; top: 76px; left: 14px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; font-size: 15px; color: var(--ink-2); }
-.a1-screen .a1-back ~ .a1-figure { top: 126px; }
+.a1 .a1-screen .a1-back { position: absolute; top: 58px; left: 14px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; font-size: 15px; color: var(--ink-2); }
+.a1-screen .a1-back ~ .a1-figure { top: 112px; }
 .a1-when { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .a1-screen .a1-text { margin-top: 12px; line-height: 1.5; }
 .a1-screen .a1-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
@@ -131,16 +142,49 @@
 .a1-tags li.is-skip { background: var(--wash); color: var(--ink-2); }
 .a1-screen .a1-reacted { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
 
-/* profile */
-.a1-screen .a1-spec { margin-top: 10px; }
-.a1-spec div { display: flex; gap: 12px; padding: 8px 0; font-size: 15px; }
+/* profile: your desktop */
+.a1-screen.is-desktop { background-color: var(--bg); }
+.a1[data-wallpaper="dots"] .a1-screen.is-desktop { background-image: radial-gradient(rgb(0 0 0 / 11%) 1px, transparent 1.3px); background-size: 18px 18px; }
+.a1[data-wallpaper="gradient"] .a1-screen.is-desktop {
+  background-image: radial-gradient(90% 55% at 10% 0%, #ffd9c4, transparent 62%), radial-gradient(80% 50% at 100% 45%, #c9defb, transparent 62%), linear-gradient(180deg, #f1e6ff, #dff0ff 70%, #e9f6e6);
+}
+.a1[data-wallpaper="doodle"] .a1-screen.is-desktop {
+  background-color: #fbf6ec; background-size: 200px 200px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200' fill='none' stroke='%23161214' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='.5'%3E%3Cpath d='M22 32q6-14 14 0t14 0'/%3E%3Cpath d='M124 22l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z'/%3E%3Ccircle cx='162' cy='96' r='10'/%3E%3Cpath d='M158 93h.1M168 93h.1M158 99q4 3 8 0'/%3E%3Cpath d='M30 108q10-12 22 0q-6 14-22 0'/%3E%3Cpath d='M82 150l22-4-2 15-22 4z'/%3E%3Cpath d='M148 168q8-14 16 0M146 170h20'/%3E%3Cpath d='M62 72l9 9m0-9l-9 9'/%3E%3Cpath d='M104 96q10-12 22 0'/%3E%3Cpath d='M14 176c10-7 14 7 24 0'/%3E%3Cpath d='M176 40q8 6 0 14'/%3E%3C/svg%3E");
+}
+
+.a1-dw { position: absolute; z-index: 1; background: #fff; border-radius: 16px; box-shadow: var(--edge), var(--shadow); overflow: hidden; }
+.a1-dw-bar { height: 28px; display: flex; align-items: center; justify-content: center; position: relative; padding: 0 10px 0 52px; font-size: 12px; font-weight: 500; color: var(--ink-2); background: linear-gradient(#fafafa, #f0f0f0); white-space: nowrap; }
+.a1-dw-bar > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.a1-dw.is-photo .a1-dw-bar > span:last-child { display: none; }
+.a1-dw-bar .a1-lights { left: 11px; gap: 5px; }
+.a1-dw-bar .a1-lights i { width: 10px; height: 10px; }
+.a1-dw-body { padding: 8px 16px 12px; }
+.a1-dw-body .a1-title { font-size: 22px; }
+.a1-dw-body .a1-place { margin-top: 2px; font-size: 13px; }
+.a1-dw-body .a1-spec { margin-top: 6px; }
+.a1-dw-body .a1-spec div { padding: 5px 0; font-size: 14px; line-height: 1.3; }
+.a1-dw-body .a1-spec dt { width: 104px; white-space: nowrap; }
+.a1-dw-body .a1-spec div:nth-child(n+4) { flex-direction: column; gap: 0; }
+.a1-dw-body .a1-spec div:nth-child(n+4) dt { width: auto; font-size: 12px; }
+.a1-dw.is-photo .a1-dw-photo { height: 76px; margin: 0 6px; border-radius: 8px; }
+.a1-dw-caption { padding: 6px 8px 8px; font-size: 13px; line-height: 1.25; color: var(--ink); text-align: center; }
+.a1-dw.is-prompt .a1-dw-answer { padding: 8px 16px 12px; font-size: 15px; line-height: 1.35; text-wrap: pretty; }
+
+.a1-spec div { display: flex; gap: 12px; }
 .a1-spec div + div { border-top: 1px solid var(--hair); }
-.a1-spec dt { width: 124px; flex: none; color: var(--ink-2); }
+.a1-spec dt { flex: none; color: var(--ink-2); }
 .a1-screen .a1-spec dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.a1-screen .a1-folders { position: absolute; left: 16px; right: 16px; top: 476px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+
+/* neighborhood folders: desktop icons down the right side */
+.a1-screen .a1-folders { position: absolute; z-index: 1; left: 272px; top: 60px; width: 110px; display: grid; grid-template-columns: repeat(2, 55px); gap: 6px 2px; }
 .a1-folders li { display: grid; justify-items: center; }
-.a1 .a1-screen .a1-folders button { display: grid; justify-items: center; gap: 2px; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
-.a1-folders span { background: var(--bg); padding: 0 6px; border-radius: 8px; }
+.a1 .a1-screen .a1-folders button { min-width: 0; min-height: 0; width: 55px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 4px 0 2px; border-radius: 8px; font-size: 11.5px; line-height: 1.15; text-align: center; }
+.a1-folders span { background: rgb(255 255 255 / 88%); padding: 1px 4px; border-radius: 6px; }
+
+/* the pet sits on the desk, to the right of the first prompt */
+.a1-pet-spot { position: absolute; z-index: 1; left: 308px; top: 494px; display: grid; justify-items: center; }
+.a1-pet-spot::after { content: ""; width: 58px; height: 9px; margin-top: -4px; border-radius: 50%; background: rgb(0 0 0 / 14%); }
 
 /* stickers */
 .a1 .a1-screen .a1-sticker { position: absolute; z-index: 3; display: none; rotate: calc(var(--tilt) * var(--tilt-k)); }
@@ -153,16 +197,16 @@
 
 /* mascot */
 .a1-pet { flex: none; overflow: visible; }
-.a1-pet.is-look .a1-pet-gaze { translate: 2px 5px; }
-.a1-sticker .a1-pet.is-look .a1-pet-gaze { translate: 2px -3px; }
+.a1-pet.is-look .a1-pet-gaze { translate: 5px 3px; }
+.a1-pet.is-ask .a1-pet-body { rotate: -5deg; }
 .a1-pet-body { transform-box: view-box; transform-origin: 50% 90%; }
 
 /* Motion: only when the panel says on AND the system doesn't ask for less. */
 @media (prefers-reduced-motion: no-preference) {
   .a1[data-motion="on"] .a1-in { animation: a1-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 70ms) backwards; }
-  .a1[data-motion="on"] :is(.is-idle, .is-look) .a1-pet-body { animation: a1-bob 3.2s ease-in-out infinite; }
+  .a1[data-motion="on"] :is(.is-idle, .is-look, .is-talk, .is-ask, .is-proud) .a1-pet-body { animation: a1-bob 3.2s ease-in-out infinite; }
   .a1[data-motion="on"] .a1-pet-eyes { animation: a1-blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
-  .a1[data-motion="on"] .a1-top .is-look .a1-pet-gaze { animation: a1-glance 5.5s ease-in-out infinite; }
+  .a1[data-motion="on"] .a1-pet.is-look .a1-pet-gaze { animation: a1-glance 5.5s ease-in-out infinite; }
   .a1[data-motion="on"] .is-made-it .a1-pet-body { animation: a1-hop 1.1s cubic-bezier(0.3, 0, 0.3, 1) 3; }
   .a1[data-motion="on"] .a1-pet-z { animation: a1-z 2.8s ease-in-out infinite; }
   .a1[data-motion="on"] .a1-sticker .is-wobbling { animation: a1-wobble 0.6s ease-out; }
@@ -170,7 +214,7 @@
 @keyframes a1-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes a1-bob { 50% { translate: 0 -3px; scale: 0.98 1.03; } }
 @keyframes a1-blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 0.15; } }
-@keyframes a1-glance { 0%, 55%, 100% { translate: 2px 5px; } 65%, 85% { translate: -3px 5px; } }
+@keyframes a1-glance { 0%, 55%, 100% { translate: 5px 3px; } 65%, 85% { translate: -4px 3px; } }
 @keyframes a1-hop { 35% { translate: 0 -9px; } 60% { translate: 0 1px; scale: 1.05 0.92; } }
 @keyframes a1-z { 50% { translate: 4px -7px; opacity: 0.4; } }
 @keyframes a1-wobble { 20% { rotate: -12deg; } 45% { rotate: 9deg; } 70% { rotate: -5deg; } }

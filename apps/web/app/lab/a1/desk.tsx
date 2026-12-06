@@ -16,6 +16,7 @@ const DEFAULTS = {
   motion: true,
   fry: false,
   background: "dots" as "flat" | "dots",
+  wallpaper: "dots" as "dots" | "gradient" | "doodle",
 };
 
 function Choice<T extends string>({ legend, value, options, onPick }: { legend: string; value: T; options: readonly T[]; onPick: (v: T) => void }) {
@@ -44,8 +45,11 @@ function Range({ label, value, max, step, onChange }: { label: string; value: nu
   );
 }
 
-export function Desk({ children, bare }: { children: ReactNode; bare: boolean }) {
-  const [t, setT] = useState(DEFAULTS);
+export type Initial = Partial<typeof DEFAULTS>;
+
+/** `initial` lets a capture URL start from a tweak (?wallpaper=doodle&density=3&fry=1). */
+export function Desk({ children, bare, initial }: { children: ReactNode; bare: boolean; initial?: Initial }) {
+  const [t, setT] = useState({ ...DEFAULTS, ...initial });
   const [open, setOpen] = useState(false);
   const set = <K extends keyof typeof DEFAULTS>(k: K, v: (typeof DEFAULTS)[K]) => setT((s) => ({ ...s, [k]: v }));
   const vars = {
@@ -56,7 +60,7 @@ export function Desk({ children, bare }: { children: ReactNode; bare: boolean })
   } as CSSProperties;
 
   return (
-    <div className="a1" style={vars} data-density={t.density} data-motion={t.motion ? "on" : "off"} data-bg={t.background} data-accent={t.accent}>
+    <div className="a1" style={vars} data-density={t.density} data-motion={t.motion ? "on" : "off"} data-bg={t.background} data-wallpaper={t.wallpaper} data-accent={t.accent}>
       <FryContext value={t.fry}>{children}</FryContext>
       {!bare && (
         <div className="a1-tweaks">
@@ -70,6 +74,7 @@ export function Desk({ children, bare }: { children: ReactNode; bare: boolean })
               <Choice legend="motion" value={t.motion ? "on" : "off"} options={["on", "off"]} onPick={(v) => set("motion", v === "on")} />
               <Choice legend="deep fry" value={t.fry ? "on" : "off"} options={["off", "on"]} onPick={(v) => set("fry", v === "on")} />
               <Choice legend="background" value={t.background} options={["flat", "dots"]} onPick={(v) => set("background", v)} />
+              <Choice legend="profile wallpaper" value={t.wallpaper} options={["dots", "gradient", "doodle"]} onPick={(v) => set("wallpaper", v)} />
               <button type="button" className="a1-reset" onClick={() => setT(DEFAULTS)}>reset</button>
             </div>
           )}
