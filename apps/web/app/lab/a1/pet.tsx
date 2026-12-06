@@ -669,6 +669,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
         } catch {
           // synthetic events in tests have no capturable pointer
         }
+        P.suppressClick = false;
         P.ptr = toPhone(e);
         P.ptrT = e.timeStamp;
         P.pv = { x: 0, y: 0 };
@@ -838,8 +839,10 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       if (calm && !el.contains(e.target as Node)) P.calmUntil = performance.now() + 2500;
     };
     phone.addEventListener("pointerdown", touched);
-    const focusIn = () => {
-      P.focused = true;
+    const focusIn = (e: FocusEvent) => {
+      // a click focuses the button too; only keyboard focus should hold it still
+      P.focused = (e.target as Element).matches(":focus-visible");
+      if (!P.focused) return;
       if (!offHome && !P.busy && P.mode === "ground" && (P.x < -w * 0.4 || P.x > W - w * 0.6)) run(goHome);
     };
     const focusOut = () => (P.focused = false);
@@ -1000,9 +1003,7 @@ function Thing({ item, onMove, onSettle, onClose }: { item: Item; onMove: (x: nu
           className="a1-thing-grip"
           aria-label={`move ${TITLES[item.kind]}`}
           aria-describedby={gripHint}
-          onKeyUp={(e) => {
-            if (e.key.startsWith("Arrow")) onSettle();
-          }}
+          onBlur={onSettle}
           onKeyDown={(e) => {
             const step = e.shiftKey ? 48 : 12;
             const d = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, [number, number]>)[e.key];

@@ -49,7 +49,7 @@ function Top({ name }: { name: string }) {
   return (
     <>
       <header className="a1-top a1-in" style={enter(0)}>
-        <button ref={btn} type="button" className="a1-about-btn" aria-label="about the blob" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <button ref={btn} type="button" className="a1-about-btn" aria-label="about the blob" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
           <MascotIcon size={26} />
         </button>
         <span className="a1-brand">larper</span>
@@ -150,7 +150,7 @@ function Toast({ text, action, onAction, onDone, focus }: { text: string; action
       role="status"
       onPointerEnter={() => setHold(true)}
       onPointerLeave={() => setHold(false)}
-      onFocus={() => setHold(true)}
+      onFocus={(e) => setHold(e.target.matches(":focus-visible"))}
       onBlur={() => setHold(false)}
     >
       <span>{text}</span>
@@ -267,6 +267,7 @@ function Deck() {
 function CheckIn() {
   const [note, setNote] = useState(checkIn.note);
   const [kept, setKept] = useState(false);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   return (
     <Phone label="check-in" className="a1-screen is-checkin">
       <Top name="check in" />
@@ -292,7 +293,7 @@ function CheckIn() {
           })}
         </div>
         <label className="a1-label" htmlFor="a1-note">note</label>
-        <textarea id="a1-note" className="a1-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        <textarea ref={noteRef} id="a1-note" className="a1-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         <div className="a1-actions">
           <button type="button" className="a1-quiet" onClick={() => setKept(note.trim() !== "")}>cancel</button>
           <button type="button" className="a1-primary">save to journal</button>
@@ -304,6 +305,7 @@ function CheckIn() {
           action="toss it"
           onAction={() => {
             setNote("");
+            noteRef.current?.focus();
             setKept(false);
           }}
           onDone={() => setKept(false)}
