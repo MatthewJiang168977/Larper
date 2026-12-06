@@ -30,7 +30,8 @@ const emotes = {
 const emoteKeys = Object.keys(emotes) as (keyof typeof emotes)[];
 
 // Where the deck's sleeper and the check-in asker sit, in screen pixels (measured).
-const DECK_HOME = { x: 32, y: 282 };
+// naps beside the window, not on a row: rows are buttons
+const DECK_HOME = { x: 300, y: 476 };
 const ASK_HOME = { x: 16, y: 150 };
 
 /** Staggered entrance: the index is the element's place in the queue. */
@@ -142,7 +143,7 @@ function Deck() {
               <li key={q.id} className={`a1-in ${n === 0 ? "is-today" : ""}`} style={enter(n + 2)}>
                 <button type="button">
                   <span className="a1-list-ico">
-                    {n === 2 ? null : <Icon.pin size={20} />}
+                    {n === 2 ? <Mascot mood="closed" size={36} label={null} /> : <Icon.pin size={20} />}
                   </span>
                   <span className="a1-list-main">
                     <strong>{q.place}</strong>

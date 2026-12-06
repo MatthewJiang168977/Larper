@@ -5,11 +5,12 @@ import { PetWorld, type PetMode } from "./pet";
 // The dev-only tweaks panel. Everything is React state: a reload goes back to the defaults.
 
 const FONTS = { inter: "var(--a1-inter)", figtree: "var(--a1-figtree)", system: "system-ui" };
-const ACCENTS = { peach: "#f0884a", blue: "#0f7fff", plum: "#8a4fd0", leaf: "#1f8a4c", tomato: "#e0492f" };
+// peach-flat is the current look; aqua-gloss is the glossy blue pills and bubbles from e87344c, kept to compare.
+const ACCENTS = { "peach-flat": "#f0884a", "aqua-gloss": "#0f7fff" };
 
 const DEFAULTS = {
   font: "inter" as keyof typeof FONTS,
-  accent: "peach" as keyof typeof ACCENTS,
+  accent: "peach-flat" as keyof typeof ACCENTS,
   shadow: 1,
   motion: true,
   pet: "roams" as PetMode,
@@ -65,7 +66,7 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
           {open && (
             <div className="a1-panel" id="a1-panel" role="group" aria-label="tweaks">
               <Choice legend="body font" value={t.font} options={["inter", "figtree", "system"]} onPick={(v) => set("font", v)} />
-              <Choice legend="accent" value={t.accent} options={["peach", "blue", "plum", "leaf", "tomato"]} onPick={(v) => set("accent", v)} />
+              <Choice legend="accent" value={t.accent} options={["peach-flat", "aqua-gloss"]} onPick={(v) => set("accent", v)} />
               <Range label="shadow" value={t.shadow} max={2} step={0.25} onChange={(v) => set("shadow", v)} />
               <Choice legend="motion" value={t.motion ? "on" : "off"} options={["on", "off"]} onPick={(v) => set("motion", v === "on")} />
               <Choice legend="pet" value={t.pet} options={["stays", "roams", "gremlin"]} onPick={(v) => set("pet", v)} />

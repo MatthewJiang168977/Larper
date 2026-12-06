@@ -14,7 +14,7 @@
   --edge: 0 0 0 1px rgb(0 0 0 / 9%);
   --b0: #edf4ff; --b1: #d6e7ff; --b2: #a2c7ff; --b3: #99cbf8; --b4: #a2d2f7; --bline: #221898;
 }
-.a1:not([data-accent="blue"]) {
+.a1:not([data-accent="aqua-gloss"]) {
   --b0: color-mix(in srgb, var(--accent) 7%, #fff);
   --b1: color-mix(in srgb, var(--accent) 17%, #fff);
   --b2: color-mix(in srgb, var(--accent) 40%, #fff);
@@ -122,6 +122,16 @@
 
 .a1-screen .a1-bub.is-counted { max-width: 100%; font-weight: 600; }
 .a1-screen .a1-bub.is-peach { background: #ffe0c4; }
+
+/* aqua-gloss: the e87344c pill buttons and bubbles, so they can be compared live with peach-flat */
+.a1[data-accent="aqua-gloss"] .a1-screen .a1-primary {
+  background: linear-gradient(var(--b0), var(--b1) 18%, var(--b2) 50%, var(--b3) 80%, var(--b4));
+  border: 1px solid var(--bline);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(255 255 255 / 25%), var(--shadow);
+}
+.a1[data-accent="aqua-gloss"] .a1-screen .a1-bub { border: 0; box-shadow: inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 0 0 1px rgb(255 255 255 / 25%), var(--edge), var(--shadow); }
+.a1[data-accent="aqua-gloss"] .a1-screen .a1-bub:is(.is-me, .is-peach) { background: linear-gradient(var(--b0), var(--b1) 25%, var(--b2) 75%, var(--b4)); }
+.a1[data-accent="aqua-gloss"] .a1-screen .a1-bub.is-them:not(.is-peach) { background: linear-gradient(#fff, #fff 40%, #ececec); }
 .a1-ask { display: flex; align-items: flex-end; gap: 8px; }
 .a1-ask > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
 .a1-ask .a1-bub { max-width: 100%; }
@@ -195,6 +205,10 @@
 .a1-pet-foot { transform-box: fill-box; transform-origin: 50% 0; }
 .a1-pw-shadow { position: absolute; left: 20%; right: 20%; bottom: -4px; height: 9px; border-radius: 50%; background: rgb(0 0 0 / 14%); transition: opacity 0.2s, scale 0.2s; }
 .a1-pw.act-held .a1-pw-shadow { opacity: 0; scale: 0.4; }
+/* Shot mode: every frame (label, phone, gap) is exactly 900px, so frame n spans y = 900n to 900n + 900
+   and a crop can never pick up the dock of the screen above it. */
+.a1 .lab-shot-mode .lab-column { gap: 0; }
+.a1 .lab-shot-mode .lab-shot { height: 900px; overflow: hidden; }
 .a1-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the buttons you came for always sit above the pet and anything it drags in */
 .a1 .a1-screen .a1-actions { position: relative; z-index: 8; }

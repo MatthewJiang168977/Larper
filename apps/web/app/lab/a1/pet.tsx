@@ -52,6 +52,8 @@ const TITLES: Record<Kind, string> = {
 const DROP_LINES = ["here.", "for you.", "found this.", "you're welcome."] as const;
 const DISTRESS = ["tantrum", "flee", "ko", "cry"] as const;
 const ITEM_W = 150;
+const ITEM_H = 165; // tallest thing it brings back, with its caption
+const TILT_PAD = 12; // room for the ±6° tilt
 
 type Props = {
   size: number;
@@ -77,6 +79,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
   const swing = useRef<HTMLDivElement>(null);
   const shadow = useRef<HTMLSpanElement>(null);
   const printsRef = useRef<HTMLDivElement>(null);
+  const bubRef = useRef<HTMLParagraphElement>(null);
   const api = useRef<null | { down: (e: ReactPointerEvent) => void; move: (e: ReactPointerEvent) => void; up: () => void; boop: () => void; fetch: () => void }>(null);
   const [v, setV] = useState<View>({ act: rest === "nap" ? "nap" : "home", mood: restMood, facing: 1, fx: null, carrying: null, line: null, sr: "", side: "r", room: 252, atHome: true, n: 0 });
   const [items, setItems] = useState<Item[]>([]);
@@ -119,16 +122,62 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     let foot = 1;
     let ids = 0;
 
-    // Places a wandering pet and its deliveries keep off: the decision and the things you tap.
-    const keepOff = () => {
+    // What a pet and its deliveries keep off: every control you can tap or type in, the dock,
+    // the reactions and the reasons on a decision. Phone coordinates, with a 6px margin.
+    type Box = { x0: number; y0: number; x1: number; y1: number };
+    const zones = (): Box[] => {
       const pr = phone.getBoundingClientRect();
-      return [...phone.querySelectorAll(".a1-actions, .a1-why, .a1-react, .a1-note, .a1-dock")].map((e) => {
-        const q = e.getBoundingClientRect();
-        return { x0: q.left - pr.left - 6, y0: q.top - pr.top - 6, x1: q.right - pr.left + 6, y1: q.bottom - pr.top + 6 };
-      });
+      return [...phone.querySelectorAll(".a1-actions, .a1-why, .a1-react, .a1-note, .a1-dock, button, input, textarea, select, a[href]")]
+        .filter((e) => !e.closest(".a1-pw, .a1-thing"))
+        .map((e) => {
+          const q = e.getBoundingClientRect();
+          return { x0: q.left - pr.left - 6, y0: q.top - pr.top - 6, x1: q.right - pr.left + 6, y1: q.bottom - pr.top + 6 };
+        })
+        .filter((k) => k.x1 - k.x0 > 12 && k.y1 - k.y0 > 12); // hidden controls measure zero
     };
-    const clearOf = (x: number, y: number, ww: number, hh: number) =>
-      keepOff().every((k) => x + ww < k.x0 || x > k.x1 || y + hh < k.y0 || y > k.y1);
+    const hits = (k: Box, x: number, y: number, ww: number, hh: number) => !(x + ww <= k.x0 || x >= k.x1 || y + hh <= k.y0 || y >= k.y1);
+    const clearOf = (x: number, y: number, ww: number, hh: number, zs = zones()) => zs.every((k) => !hits(k, x, y, ww, hh));
+    type Pt = { x: number; y: number };
+    /** Points to walk through to reach (x, y) without crossing a control, or null if there's no way. */
+    const route = (x: number, y: number, zs = zones()): Pt[] | null => {
+      // a pet that starts or ends on something (it was dropped there) may still walk off it
+      const free = zs.filter((k) => !hits(k, P.x, P.y, w, h) && !hits(k, x, y, w, h));
+      const line = (ax: number, ay: number, bx: number, by: number) => {
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 10));
+        for (let i = 0; i <= n; i++) if (!clearOf(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n, w, h, free)) return false;
+        return true;
+      };
+      if (line(P.x, P.y, x, y)) return [{ x, y }];
+      const b = bounds();
+      const via: Pt[] = [];
+      for (const k of free) for (const vx of [k.x0 - w - 2, k.x1 + 2]) for (const vy of [k.y0 - h - 2, k.y1 + 2]) via.push({ x: clamp(vx, b.x0, b.x1), y: clamp(vy, b.y0, b.y1) });
+      for (let i = 0; i < 24; i++) via.push({ x: rand(b.x0, b.x1), y: rand(b.y0, b.y1) });
+      let best: Pt | null = null;
+      let cost = Infinity;
+      for (const v of via) {
+        const c = Math.hypot(v.x - P.x, v.y - P.y) + Math.hypot(x - v.x, y - v.y);
+        if (c < cost && clearOf(v.x, v.y, w, h, free) && line(P.x, P.y, v.x, v.y) && line(v.x, v.y, x, y)) {
+          best = v;
+          cost = c;
+        }
+      }
+      return best && [best, { x, y }];
+    };
+    // keeps the speech bubble inside the phone, whichever side it opens on
+    const fitBubble = () => {
+      const bub = bubRef.current;
+      if (!bub) return;
+      const pr = phone.getBoundingClientRect();
+      const q = bub.getBoundingClientRect();
+      const [ox, oy] = (bub.dataset.off ?? "0,0").split(",").map(Number);
+      const nx = q.left - ox - pr.left;
+      const ny = q.top - oy - pr.top;
+      const dx = Math.max(6 - nx, Math.min(0, W - 6 - (nx + q.width)));
+      const dy = Math.max(TOP - 4 - ny, Math.min(0, H - 6 - (ny + q.height)));
+      if (dx === ox && dy === oy) return;
+      bub.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+      bub.dataset.off = `${dx},${dy}`;
+    };
 
     const view = (p: Partial<View>) => {
       if (p.facing) P.facing = p.facing;
@@ -179,6 +228,29 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
         el.style.setProperty("--stride", `${clamp(24 / speed, 0.11, 0.4).toFixed(3)}s`);
         target = { x, y, speed, t0: performance.now(), done: () => { pending.delete(cancel); target = null; resolve(); } };
       });
+    const follow = async (path: Pt[], speed: number, face?: 1 | -1) => {
+      for (const p of path) await go(p.x, p.y, speed, face);
+    };
+    /** Walks by a clear path. With none on screen it ducks out the nearest edge and comes back in
+     * level with where it's going, the way it does when it fetches. Straight there only if boxed in. */
+    const walkTo = async (x: number, y: number, speed: number, face?: 1 | -1) => {
+      const direct = route(x, y);
+      if (direct) return follow(direct, speed, face);
+      const sides = (P.x + w / 2 < W / 2 ? [-1, 1] : [1, -1]).map((sd) => (sd < 0 ? -w - 24 : W + 24));
+      for (const out of sides) {
+        const away = route(out, P.y);
+        if (!away) continue;
+        await follow(away, speed, face);
+        for (const back of [out, ...sides.filter((o) => o !== out)]) {
+          P.x = back; // offscreen, so neither move can be seen
+          P.y = clamp(y, TOP, FLOOR - h);
+          const inward = route(x, y);
+          if (inward) return follow(inward, speed, face);
+        }
+        return follow([{ x, y }], speed, face);
+      }
+      return follow([{ x, y }], speed, face);
+    };
     const swallow = (e: unknown) => {
       if (e !== CANCEL) console.error(e);
     };
@@ -192,30 +264,32 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     };
 
     const bounds = () => ({ x0: 8, x1: W - w - 8, y0: TOP, y1: FLOOR - h });
+    /** A clear spot at least 90px away with a clear way there, as a path; null if there's none. */
     const somewhere = () => {
       const b = bounds();
-      let fallback = { x: rand(b.x0, b.x1), y: rand(b.y0, b.y1) };
-      for (let i = 0; i < 16; i++) {
+      const zs = zones();
+      for (let i = 0; i < 24; i++) {
         const x = rand(b.x0, b.x1);
         const y = rand(b.y0, b.y1);
-        if (!clearOf(x, y, w, h)) continue;
-        if (Math.hypot(x - P.x, y - P.y) > 90) return { x, y };
-        fallback = { x, y };
+        if (Math.hypot(x - P.x, y - P.y) < 90 || !clearOf(x, y, w, h, zs)) continue;
+        const path = route(x, y, zs);
+        if (path) return path;
       }
-      return fallback;
+      return null;
     };
     const speed = () => (modeRef.current === "gremlin" ? 105 : 70);
 
     // behaviours
     const goHome = async () => {
       view({ act: "walk", mood: "idle", fx: null, line: null });
-      await go(home.x, home.y, speed());
+      await walkTo(home.x, home.y, speed());
       view({ act: rest === "nap" ? "nap" : "home", mood: restMood, facing: 1, atHome: true });
     };
     const wander = async () => {
-      const p = somewhere();
+      const path = somewhere();
+      if (!path) return lookAround(); // boxed in: it stays put
       view({ act: "walk", mood: "idle", line: null, atHome: false });
-      await go(p.x, p.y, speed());
+      await follow(path, speed());
       view({ act: "idle" });
     };
     const lookAround = async () => {
@@ -233,17 +307,28 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     const zoomies = async () => {
       view({ act: "run", mood: "happy", line: null });
       for (let i = 0; i < 3; i++) {
-        const p = somewhere();
-        await go(p.x, p.y, 300);
+        const path = somewhere();
+        if (!path) break;
+        await follow(path, 300);
       }
       view({ act: "idle", mood: "idle" });
     };
+    /** Puts the thing down beside it, somewhere clear of every control. False if there's no room. */
     const dropItem = (kind: Kind) => {
-      const x = clamp(P.facing < 0 ? P.x - ITEM_W + 22 : P.x + w - 22, 4, W - ITEM_W - 4);
-      let y = clamp(P.y + h * 0.15 - 30, TOP, FLOOR - 150);
-      for (let i = 1; i < 10 && !clearOf(x, y, ITEM_W, 140); i++) y = clamp(y + (i % 2 ? -1 : 1) * i * 36, TOP, FLOOR - 150);
-      setItems((xs) => [...xs, { id: ++ids, kind, x, y, tilt: rand(-6, 6), note: pick(NOTES) }]);
+      const zs = zones();
+      const near = clamp(P.facing < 0 ? P.x - ITEM_W + 22 : P.x + w - 22, 4, W - ITEM_W - 4);
+      const far = clamp(P.facing < 0 ? P.x + w - 22 : P.x - ITEM_W + 22, 4, W - ITEM_W - 4);
+      const y0 = clamp(P.y + h * 0.15 - 30, TOP, FLOOR - ITEM_H);
+      const spots: Pt[] = [];
+      for (let i = 0; i < 14; i++) {
+        const y = clamp(y0 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 36, TOP, FLOOR - ITEM_H);
+        spots.push({ x: near, y }, { x: far, y });
+      }
+      const spot = spots.find((p) => clearOf(p.x - TILT_PAD, p.y - TILT_PAD, ITEM_W + TILT_PAD * 2, ITEM_H + TILT_PAD * 2, zs));
       view({ carrying: null });
+      if (!spot) return false;
+      setItems((xs) => [...xs, { id: ++ids, kind, x: spot.x, y: spot.y, tilt: rand(-6, 6), note: pick(NOTES) }]);
+      return true;
     };
     /** `eager`: you asked, so it runs. */
     const fetch = async (eager = false) => {
@@ -253,7 +338,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       const offX = side < 0 ? -w - 24 : W + 24;
       if (P.x > -w && P.x < W) {
         view({ act: eager ? "run" : "walk", mood: "idle", line: null });
-        await go(offX, clamp(P.y, TOP, FLOOR - h), eager ? 280 : speed() * 1.2);
+        await walkTo(offX, clamp(P.y, TOP, FLOOR - h), eager ? 280 : speed() * 1.2);
       }
       P.x = offX;
       await sleep(eager ? rand(400, 700) : rand(700, 1500));
@@ -261,21 +346,24 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       if (kind === P.lastKind) kind = pick(KINDS);
       P.lastKind = kind;
       view({ act: "walk", mood: "idle", carrying: kind });
+      // comes back in level with a clear spot, so it walks in (backwards) along a clear line
       const b = bounds();
-      let x = 0;
-      let y = 0;
-      for (let i = 0; i < 16; i++) {
-        x = side < 0 ? rand(b.x0 + 120, W / 2) : rand(W / 2 - w, b.x1 - 120);
-        y = rand(b.y0 + 20, b.y1 - 40);
-        if (clearOf(x, y, w, h)) break;
+      const zs = zones();
+      let path: Pt[] | null = null;
+      for (let i = 0; i < 40 && !path; i++) {
+        const x = side < 0 ? rand(b.x0 + 60, W / 2) : rand(W / 2 - w, b.x1 - 60);
+        const y = rand(b.y0 + 10, b.y1 - 10);
+        if (!clearOf(x, y, w, h, zs)) continue;
+        P.y = y; // still offscreen, so this move can't be seen
+        const p = route(x, y, zs);
+        if (p && (p.length === 1 || i > 24)) path = p;
       }
-      // walks in backwards, facing the thing it's dragging
-      await go(x, y, speed() * (eager ? 1.2 : 0.7), side);
+      await follow(path ?? [{ x: home.x, y: home.y }], speed() * (eager ? 1.2 : 0.7), side);
       view({ act: "idle" });
       await sleep(250);
-      dropItem(kind);
-      const said = pick(DROP_LINES);
-      view({ line: said, sr: `${said} it dragged in ${TITLES[kind]}.`, mood: "happy" });
+      const placed = dropItem(kind);
+      const said = placed ? pick(DROP_LINES) : "no room for it. i ate it.";
+      view({ line: said, sr: placed ? `${said} it dragged in ${TITLES[kind]}.` : said, mood: placed ? "happy" : "fine" });
       await sleep(1500);
       view({ line: null, mood: "idle" });
       if (offHome && Math.random() < 0.6) await goHome();
@@ -334,14 +422,31 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       flee: async () => {
         const side: 1 | -1 = P.x + w / 2 < W / 2 ? -1 : 1;
         view({ act: "run", mood: "held", fx: null, line: null });
-        await go(side < 0 ? -w - 30 : W + 30, P.y, 360);
+        const out = side < 0 ? -w - 30 : W + 30;
+        await walkTo(out, P.y, 360);
         await sleep(1700);
-        P.x = side < 0 ? -w * 0.52 : W - w * 0.48;
+        // peeks back in where both the peek and the spot it walks to are clear
+        const zs = zones();
+        const peekX = side < 0 ? -w * 0.52 : W - w * 0.48;
+        let to: Pt | null = null;
+        for (let i = 0; i < 30 && !to; i++) {
+          const y = i === 0 ? clamp(P.y, TOP, FLOOR - h) : rand(TOP, FLOOR - h);
+          const x = side < 0 ? rand(20, 110) : W - w - rand(20, 110);
+          if (!clearOf(peekX, y, w, h, zs) || !clearOf(x, y, w, h, zs)) continue;
+          P.x = out;
+          P.y = y;
+          if (route(x, y, zs)?.length === 1) to = { x, y };
+        }
+        if (!to) {
+          await goHome();
+          return;
+        }
+        P.x = peekX;
         apply();
         view({ act: "idle", mood: "suspicious", facing: side < 0 ? 1 : -1, fx: "peek" });
         await sleep(1700);
         view({ fx: null, act: "walk", mood: "idle" });
-        await go(side < 0 ? rand(20, 110) : W - w - rand(20, 110), P.y, speed());
+        await go(to.x, to.y, speed());
         view({ act: "idle" });
       },
       ko: async () => {
@@ -440,15 +545,15 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
         view({ act: "idle", fx: "land", mood: wild ? "dizzy" : "suspicious" });
         await sleep(330);
         view({ fx: wild ? "dizzy" : null, line: wild ? "the room is spinning." : P.fling > 600 ? "rude." : pick(["ok.", "i can walk."]) });
-        await sleep(wild ? 2000 : 1100);
-        view({ fx: null, line: null, mood: "idle" });
-        if (live && !clearOf(P.x, P.y, w, h)) {
-          // landed on a button: step off it
-          const p = somewhere();
+        // landed on a button: it gets off straight away, still talking
+        const off = !clearOf(P.x, P.y, w, h) ? somewhere() : null;
+        if (off) {
           view({ act: "walk" });
-          await go(p.x, p.y, speed());
+          await follow(off, live ? speed() * 1.6 : 400);
           view({ act: "idle" });
         }
+        await sleep(wild ? 2000 : 1100);
+        view({ fx: null, line: null, mood: "idle" });
       });
     };
 
@@ -600,10 +705,12 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
         }
       }
       apply();
+      fitBubble();
       raf = requestAnimationFrame(frame);
     };
 
     apply();
+    fitBubble();
     if (!hands) {
       api.current = null;
       return;
@@ -690,7 +797,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
           </span>
         )}
         {bubble && (
-          <p className={`a1-bub is-them is-peach a1-pw-say is-${v.side}`} style={{ maxWidth: v.line ? v.room : 252 }} aria-hidden={v.line ? true : undefined}>
+          <p ref={bubRef} className={`a1-bub is-them is-peach a1-pw-say is-${v.side}`} style={{ maxWidth: v.line ? v.room : 252 }} aria-hidden={v.line ? true : undefined}>
             {bubble}
           </p>
         )}

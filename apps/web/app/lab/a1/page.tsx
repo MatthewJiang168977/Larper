@@ -7,12 +7,13 @@ import { Desk, type Initial } from "./desk";
 import { a1FontVars } from "./fonts";
 import { Screens } from "./screens";
 
-type SearchParams = Promise<{ shot?: string; wallpaper?: string; pet?: string }>;
+type SearchParams = Promise<{ shot?: string; wallpaper?: string; pet?: string; accent?: string }>;
 
 async function Columns({ searchParams }: { searchParams: SearchParams }) {
-  const { shot, wallpaper, pet } = await searchParams;
+  const { shot, wallpaper, pet, accent } = await searchParams;
   const initial: Initial = {};
   if (wallpaper === "dots" || wallpaper === "gradient" || wallpaper === "doodle") initial.wallpaper = wallpaper;
+  if (accent === "peach-flat" || accent === "aqua-gloss") initial.accent = accent;
   if (pet === "stays" || pet === "roams" || pet === "gremlin") initial.pet = pet;
   return (
     <Desk bare={Boolean(shot)} initial={initial}>
@@ -26,7 +27,7 @@ async function Columns({ searchParams }: { searchParams: SearchParams }) {
 }
 
 // ?shot=1 is a bare 390px column for captures; ?shot=row puts the five side by side.
-// ?wallpaper= and ?pet= set the starting tweaks. Pets only roam outside shot mode.
+// ?wallpaper=, ?pet= and ?accent= set the starting tweaks. Pets only roam outside shot mode.
 // 404 in production.
 export default function A1({ searchParams }: { searchParams: SearchParams }) {
   assertDesignLab();
