@@ -1,5 +1,7 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { TimeOfDayContext } from "./map-screen";
+import { PHASES, type TimeOfDay } from "./phases";
 import { PetWorld, type PetMode } from "./pet";
 
 // The dev-only tweaks panel. Everything is React state: a reload goes back to the defaults.
@@ -16,6 +18,8 @@ const DEFAULTS = {
   pet: "roams" as PetMode,
   background: "dots" as "flat" | "dots",
   wallpaper: "dots" as "dots" | "gradient" | "doodle",
+  // The map screen's palette: auto follows the clock; a phase pins it.
+  time: "auto" as TimeOfDay,
 };
 
 function Choice<T extends string>({ legend, value, options, onPick }: { legend: string; value: T; options: readonly T[]; onPick: (v: T) => void }) {
@@ -60,7 +64,9 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
   return (
     <div className="a1" style={vars} data-motion={t.motion ? "on" : "off"} data-bg={t.background} data-wallpaper={t.wallpaper} data-accent={t.accent}>
       {/* Shot mode keeps every pet at home, so captures stay the same. */}
-      <PetWorld value={{ mode: t.pet, live: !bare && t.motion, interactive: !bare }}>{children}</PetWorld>
+      <TimeOfDayContext value={t.time}>
+        <PetWorld value={{ mode: t.pet, live: !bare && t.motion, interactive: !bare }}>{children}</PetWorld>
+      </TimeOfDayContext>
       {!bare && (
         <div className="a1-tweaks">
           {open && (
@@ -71,6 +77,7 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
               <Choice legend="motion" value={t.motion ? "on" : "off"} options={["on", "off"]} onPick={(v) => set("motion", v === "on")} />
               <Choice legend="pet" value={t.pet} options={["stays", "roams", "gremlin"]} onPick={(v) => set("pet", v)} />
               <Choice legend="background" value={t.background} options={["flat", "dots"]} onPick={(v) => set("background", v)} />
+              <Choice legend="time of day (map)" value={t.time} options={["auto", ...PHASES]} onPick={(v) => set("time", v)} />
               <Choice legend="profile wallpaper" value={t.wallpaper} options={["dots", "gradient", "doodle"]} onPick={(v) => set("wallpaper", v)} />
               <button type="button" className="a1-reset" onClick={() => setT(DEFAULTS)}>reset</button>
             </div>

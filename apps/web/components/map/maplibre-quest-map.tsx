@@ -195,14 +195,20 @@ function allowRotation(map: MLMap, on: boolean) {
 
 export default function MapLibreQuestMap({
   me, quest, deck, selectedId, onSelect, bottomInset, rightInset = 0, bottomCovered = false,
-  controlsHost, initialStyle = journalStyle, palette,
+  controlsHost, initialStyle = journalStyle, palette, onMeElement,
 }: QuestMapProps & {
   /** Base style for maps with a fixed palette. Read when the map mounts. */
   initialStyle?: StyleSpecification;
   /** Live styles with the same layer structure and sources, differing only in paint and light. */
   palette?: { mode: MapPhase; style: StyleSpecification };
+  /** The "you are here" pin's element once it exists (null when the map goes), for callers that draw their own marker in it. */
+  onMeElement?: (el: HTMLElement | null) => void;
 }) {
   const paletteStyle = palette?.style;
+  const onMeElementRef = useRef(onMeElement);
+  useEffect(() => {
+    onMeElementRef.current = onMeElement;
+  }, [onMeElement]);
   const markerDescriptionId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -266,6 +272,7 @@ export default function MapLibreQuestMap({
       mapRef.current = null;
       meMarkerRef.current = null;
       haloMarkerRef.current = null;
+      onMeElementRef.current?.(null);
       markersRef.current = [];
       pinOrderRef.current = [];
     };
@@ -319,8 +326,9 @@ export default function MapLibreQuestMap({
       haloMarkerRef.current = new lib.Marker({ element: halo, pitchAlignment: "map", rotationAlignment: "map" })
         .setLngLat([me.lng, me.lat])
         .addTo(map);
-      const { root } = pinElement("pin-me", "", "You are here");
+      const { root, pin } = pinElement("pin-me", "", "You are here");
       meMarkerRef.current = new lib.Marker({ element: root }).setLngLat([me.lng, me.lat]).addTo(map);
+      onMeElementRef.current?.(pin);
     } else {
       haloMarkerRef.current?.setLngLat([me.lng, me.lat]);
       meMarkerRef.current.setLngLat([me.lng, me.lat]);

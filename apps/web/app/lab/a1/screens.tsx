@@ -2,6 +2,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { checkIn, deck, journalEntry, profile, quest } from "../directions/fixture";
 import { Icon, Note, Phone } from "../directions/shared";
+import dynamic from "next/dynamic";
+import { usePinnedTime } from "./map-screen";
 import { Mascot, MascotIcon, type Mood } from "./mascot";
 import { Pet } from "./pet";
 
@@ -42,7 +44,7 @@ const ASK_HOME = { x: 16, y: 150 };
 const enter = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /** The small header bar: mascot icon, wordmark, screen name, time. */
-function Top({ name }: { name: string }) {
+function Top({ name, time = "4:02 pm" }: { name: string; time?: string }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -54,7 +56,7 @@ function Top({ name }: { name: string }) {
         </button>
         <span className="a1-brand">larper</span>
         <h1 className="a1-where">{name}</h1>
-        <span className="a1-time">4:02 pm</span>
+        <span className="a1-time">{time}</span>
       </header>
       {open && (
         <AboutBlob
@@ -516,7 +518,46 @@ function NothingOpen() {
   );
 }
 
-export function Screens() {
+// MapLibre needs the browser, as in the design lab (quest-fixture.tsx).
+const MapWallpaper = dynamic(() => import("./map-screen").then((m) => m.MapWallpaper), { ssr: false });
+
+// The map screen: the card floats this far up, so the map frames the pins above it.
+const MAP_CARD_INSET = 360;
+
+/**
+ * The map as the desktop wallpaper, today's quest as a window over it. You are the blob
+ * (map-screen.tsx); the quest is a small flag. The tweaks' "time of day" pins the palette.
+ */
+function MapScreen() {
+  const { at, clock, phase } = usePinnedTime();
+  const [controls, setControls] = useState<HTMLDivElement | null>(null);
+  return (
+    <Phone label={`map · ${phase}`} className="a1-screen is-map a1-mapscreen">
+      <MapWallpaper at={at} phase={phase} bottomInset={MAP_CARD_INSET} controlsHost={controls} />
+      <Top name="map" time={clock} />
+      <div ref={setControls} className="a1-map-controls" />
+      <Win title="today's quest" i={2} className="a1-map-card">
+        <div className="a1-body">
+          <h2 className="a1-title">{quest.title}</h2>
+          <p className="a1-place">{quest.place} <span>· {quest.hood}</span></p>
+          <ul className="a1-meta">
+            <li><Icon.walk size={18} />{quest.walk}</li>
+            <li><Icon.clock size={18} />{quest.closes}</li>
+          </ul>
+        </div>
+        <div className="a1-actions">
+          <button type="button" className="a1-quiet">not today</button>
+          <button type="button" className="a1-primary">accept quest</button>
+        </div>
+      </Win>
+      <Dock active="quest" />
+    </Phone>
+  );
+}
+
+/** `only="map"`: just the map screen (?shot=map, for captures of each time of day). */
+export function Screens({ only }: { only?: "map" }) {
+  if (only === "map") return <MapScreen />;
   return (
     <>
       <QuestCard />
@@ -527,6 +568,7 @@ export function Screens() {
       <TooFar />
       <LocationOff />
       <NothingOpen />
+      <MapScreen />
     </>
   );
 }
