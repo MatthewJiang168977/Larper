@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Mascot, type Mood } from "./mascot";
 
 // The roaming pet. It lives inside one 390 x 844 screen and has a small life of its own:
@@ -49,7 +49,12 @@ const TITLES: Record<Kind, string> = {
   brain: "big-brain.png",
   note: "blob-note.txt",
 };
-const DROP_LINES = ["here.", "for you.", "found this.", "you're welcome."] as const;
+const DROP_LINES = ["here.", "for you.", "found this."] as const;
+// cry makes you the villain, so it's the rarest meltdown and it ends with a recovery
+const DISTRESS_WEIGHT = { tantrum: 3, flee: 3, ko: 3, cry: 1 } as const;
+const HINT = "press to boop it. press f or double-click to send it fetching. drag it to pick it up.";
+// the first pet you point at (or tab to) says how to play, once per page
+let hinted = false;
 const DISTRESS = ["tantrum", "flee", "ko", "cry"] as const;
 const ITEM_W = 150;
 const ITEM_H = 165; // tallest thing it brings back, with its caption
@@ -80,7 +85,9 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
   const shadow = useRef<HTMLSpanElement>(null);
   const printsRef = useRef<HTMLDivElement>(null);
   const bubRef = useRef<HTMLParagraphElement>(null);
-  const api = useRef<null | { down: (e: ReactPointerEvent) => void; move: (e: ReactPointerEvent) => void; up: () => void; boop: () => void; fetch: () => void }>(null);
+  const hitRef = useRef<HTMLButtonElement>(null);
+  const hintId = useId();
+  const api = useRef<null | { down: (e: ReactPointerEvent) => void; move: (e: ReactPointerEvent) => void; up: () => void; boop: () => void; fetch: () => void; hint: (how: "mouse" | "key") => void }>(null);
   const [v, setV] = useState<View>({ act: rest === "nap" ? "nap" : "home", mood: restMood, facing: 1, fx: null, carrying: null, line: null, sr: "", side: "r", room: 252, atHome: true, n: 0 });
   const [items, setItems] = useState<Item[]>([]);
   const modeRef = useRef(world.mode);
@@ -111,7 +118,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       facing: 1 as 1 | -1, atHome: true, awake: 0, busy: false, act: (rest === "nap" ? "nap" : "home") as Act,
       clicks: [] as number[], lastDistress: "", lastKind: "" as Kind | "", n: 0,
       down: null as null | { x: number; y: number; grabbed: boolean }, suppressClick: false,
-      carrying: null as Kind | null, focused: false,
+      carrying: null as Kind | null, focused: false, calmUntil: 0, fit: "", fitEl: null as HTMLElement | null,
     };
     let gen = 0;
     const pending = new Set<() => void>();
@@ -138,6 +145,27 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     const hits = (k: Box, x: number, y: number, ww: number, hh: number) => !(x + ww <= k.x0 || x >= k.x1 || y + hh <= k.y0 || y >= k.y1);
     const clearOf = (x: number, y: number, ww: number, hh: number, zs = zones()) => zs.every((k) => !hits(k, x, y, ww, hh));
     type Pt = { x: number; y: number };
+    // what deliveries try not to cover after the controls: windows, the chat, headers, other deliveries
+    const content = (): Box[] => {
+      const pr = phone.getBoundingClientRect();
+      return [...phone.querySelectorAll(".a1-win, .a1-dw, .a1-file, .a1-chat .a1-bub, .a1-top, .a1-thing-placed")].map((e) => {
+        const q = e.getBoundingClientRect();
+        return { x0: q.left - pr.left, y0: q.top - pr.top, x1: q.right - pr.left, y1: q.bottom - pr.top };
+      });
+    };
+    const overlap = (ks: Box[], x: number, y: number, ww: number, hh: number) =>
+      ks.reduce((a, k) => a + Math.max(0, Math.min(x + ww, k.x1) - Math.max(x, k.x0)) * Math.max(0, Math.min(y + hh, k.y1) - Math.max(y, k.y0)), 0);
+    /** Places a delivery could go: clear of every control, least covered content first. */
+    const itemSpots = (zs: Box[]) => {
+      const soft = content();
+      const out: (Pt & { score: number; cover: number })[] = [];
+      for (let y = TOP; y <= FLOOR - ITEM_H; y += 24)
+        for (let x = 4; x <= W - ITEM_W - 4; x += 24)
+          if (clearOf(x - TILT_PAD, y - TILT_PAD, ITEM_W + TILT_PAD * 2, ITEM_H + TILT_PAD * 2, zs))
+            out.push({ x, y, cover: overlap(soft, x, y, ITEM_W, ITEM_H) / (ITEM_W * ITEM_H), score: 0 });
+      for (const o of out) o.score = o.cover * ITEM_W * ITEM_H + rand(0, 900);
+      return out.sort((a, b) => a.score - b.score);
+    };
     /** Points to walk through to reach (x, y) without crossing a control, or null if there's no way. */
     const route = (x: number, y: number, zs = zones()): Pt[] | null => {
       // a pet that starts or ends on something (it was dropped there) may still walk off it
@@ -167,6 +195,10 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     const fitBubble = () => {
       const bub = bubRef.current;
       if (!bub) return;
+      const key = `${Math.round(P.x)},${Math.round(P.y)},${bub.className},${bub.textContent}`;
+      if (key === P.fit && bub === P.fitEl) return;
+      P.fit = key;
+      P.fitEl = bub;
       const pr = phone.getBoundingClientRect();
       const q = bub.getBoundingClientRect();
       const [ox, oy] = (bub.dataset.off ?? "0,0").split(",").map(Number);
@@ -182,7 +214,10 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     const view = (p: Partial<View>) => {
       if (p.facing) P.facing = p.facing;
       if (p.act) P.act = p.act;
-      if (p.atHome !== undefined) P.atHome = p.atHome;
+      if (p.atHome !== undefined) {
+        P.atHome = p.atHome;
+        phone.toggleAttribute("data-pet-away", !p.atHome);
+      }
       if ("carrying" in p) P.carrying = p.carrying ?? null;
       if (p.line) {
         const right = W - (P.x + w) - 8;
@@ -314,8 +349,13 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       view({ act: "idle", mood: "idle" });
     };
     /** Puts the thing down beside it, somewhere clear of every control. False if there's no room. */
-    const dropItem = (kind: Kind) => {
+    const dropItem = (kind: Kind, at?: Pt) => {
       const zs = zones();
+      if (at && clearOf(at.x - TILT_PAD, at.y - TILT_PAD, ITEM_W + TILT_PAD * 2, ITEM_H + TILT_PAD * 2, zs)) {
+        view({ carrying: null });
+        setItems((xs) => [...xs, { id: ++ids, kind, x: at.x, y: at.y, tilt: rand(-6, 6), note: pick(NOTES) }]);
+        return true;
+      }
       const near = clamp(P.facing < 0 ? P.x - ITEM_W + 22 : P.x + w - 22, 4, W - ITEM_W - 4);
       const far = clamp(P.facing < 0 ? P.x + w - 22 : P.x - ITEM_W + 22, 4, W - ITEM_W - 4);
       const y0 = clamp(P.y + h * 0.15 - 30, TOP, FLOOR - ITEM_H);
@@ -332,6 +372,9 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
     };
     /** `eager`: you asked, so it runs. */
     const fetch = async (eager = false) => {
+      // on its own it only fetches when there's a spot mostly clear of your stuff; asked, it finds room
+      const spots = itemSpots(zones()).filter((p) => eager || p.cover <= 0.4);
+      if (!spots.length) return lookAround();
       const max = modeRef.current === "gremlin" ? 4 : 2;
       if (itemsRef.current.length >= max) setItems((xs) => xs.slice(1)); // the oldest one goes
       const side: 1 | -1 = offHome ? (home.x < 0 ? -1 : 1) : P.x + w / 2 < W / 2 ? -1 : 1;
@@ -346,10 +389,23 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       if (kind === P.lastKind) kind = pick(KINDS);
       P.lastKind = kind;
       view({ act: "walk", mood: "idle", carrying: kind });
-      // comes back in level with a clear spot, so it walks in (backwards) along a clear line
+      // picks where the thing goes first (clear of controls, over as little as it can), then comes
+      // back in level with that spot, walking backwards along a clear line, and puts it down there
       const b = bounds();
       const zs = zones();
       let path: Pt[] | null = null;
+      let spot: Pt | undefined;
+      for (const s0 of spots.slice(0, 14)) {
+        const t = { x: side < 0 ? s0.x + ITEM_W - 22 : s0.x - w + 22, y: s0.y + 30 - h * 0.15 };
+        if (t.x < b.x0 || t.x > b.x1 || t.y < b.y0 || t.y > b.y1 || !clearOf(t.x, t.y, w, h, zs)) continue;
+        P.y = t.y; // still offscreen, so this move can't be seen
+        const p = route(t.x, t.y, zs);
+        if (p) {
+          path = p;
+          spot = s0;
+          break;
+        }
+      }
       for (let i = 0; i < 40 && !path; i++) {
         const x = side < 0 ? rand(b.x0 + 60, W / 2) : rand(W / 2 - w, b.x1 - 60);
         const y = rand(b.y0 + 10, b.y1 - 10);
@@ -361,7 +417,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       await follow(path ?? [{ x: home.x, y: home.y }], speed() * (eager ? 1.2 : 0.7), side);
       view({ act: "idle" });
       await sleep(250);
-      const placed = dropItem(kind);
+      const placed = dropItem(kind, spot);
       const said = placed ? pick(DROP_LINES) : "no room for it. i ate it.";
       view({ line: said, sr: placed ? `${said} it dragged in ${TITLES[kind]}.` : said, mood: placed ? "happy" : "fine" });
       await sleep(1500);
@@ -375,7 +431,7 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       if (rest === "nap" && P.atHome && P.act !== "nap" && P.awake <= 0) return async () => view({ act: "nap", mood: "closed", facing: 1 });
       if (!roam) return P.atHome ? still : goHome;
       // holds still while focused, or while you're at the buttons on a decision screen
-      if (P.focused || (calm && phone.querySelector(".a1-actions:hover, .a1-actions:focus-within"))) return still;
+      if (P.focused || (calm && (performance.now() < P.calmUntil || phone.querySelector(".a1-actions:hover, .a1-actions:focus-within")))) return still;
       if (rest === "nap" && P.awake <= 0) {
         if (!P.atHome) return goHome;
         return P.act === "nap" ? async () => {} : async () => view({ act: "nap", mood: "closed", facing: 1 });
@@ -458,9 +514,11 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       },
       cry: async () => {
         view({ act: "idle", fx: "cry", mood: "cry", line: "i was just standing here." });
-        await sleep(2800);
-        view({ line: null, mood: "fine" });
-        await sleep(900);
+        await sleep(2400);
+        view({ fx: null, line: "…ok. we're fine.", mood: "fine" });
+        await sleep(1600);
+        view({ line: null });
+        await sleep(400);
         view({ fx: null, mood: "idle" });
       },
     };
@@ -479,7 +537,8 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       if (n >= 5) {
         P.clicks = [];
         const pool = DISTRESS.filter((k) => k !== P.lastDistress && (live || k !== "flee"));
-        const kind = pick(pool);
+        let roll = Math.random() * pool.reduce((a, k) => a + DISTRESS_WEIGHT[k], 0);
+        const kind = pool.find((k) => (roll -= DISTRESS_WEIGHT[k]) < 0) ?? pool[0];
         P.lastDistress = kind;
         P.busy = true;
         if (P.carrying) dropItem(P.carrying);
@@ -591,6 +650,16 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
         P.down = null;
       },
       boop,
+      hint: (how) => {
+        if (hinted || P.busy || P.mode !== "ground") return;
+        hinted = true;
+        const line = how === "key" ? "enter boops me. f sends me fetching." : "boop me, drag me, or double-click and i fetch.";
+        run(async () => {
+          view({ line, sr: HINT });
+          await sleep(3000);
+          view({ line: null });
+        });
+      },
       // double-click: "go get me something". Cancels the two boops it took to ask.
       fetch: () => {
         if (P.busy || P.mode !== "ground") return;
@@ -715,6 +784,10 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       api.current = null;
       return;
     }
+    const touched = (e: PointerEvent) => {
+      if (calm && !el.contains(e.target as Node)) P.calmUntil = performance.now() + 2500;
+    };
+    phone.addEventListener("pointerdown", touched);
     const focusIn = () => (P.focused = true);
     const focusOut = () => (P.focused = false);
     el.addEventListener("focusin", focusIn);
@@ -730,6 +803,8 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
       cancelAnimationFrame(raf);
       el.removeEventListener("focusin", focusIn);
       el.removeEventListener("focusout", focusOut);
+      phone.removeEventListener("pointerdown", touched);
+      phone.removeAttribute("data-pet-away");
       phone.removeEventListener("pointermove", look);
       phone.removeEventListener("pointerleave", unlook);
       api.current = null;
@@ -749,7 +824,12 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
           key={it.id}
           item={it}
           onMove={(x, y) => setItems((xs) => xs.map((o) => (o.id === it.id ? { ...o, x, y } : o)))}
-          onClose={() => setItems((xs) => xs.filter((o) => o.id !== it.id))}
+          onClose={() => {
+            // keyboard users land back on the pet, not on the page
+            const hadFocus = document.activeElement?.closest(".a1-thing") != null;
+            setItems((xs) => xs.filter((o) => o.id !== it.id));
+            if (hadFocus) hitRef.current?.focus();
+          }}
         />
       ))}
       <div
@@ -764,9 +844,17 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
           </div>
         )}
         <button
+          ref={hitRef}
           type="button"
           className="a1-pw-hit"
           aria-label={label}
+          aria-describedby={hintId}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") api.current?.hint("mouse");
+          }}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(":focus-visible")) api.current?.hint("key");
+          }}
           onPointerDown={(e) => api.current?.down(e)}
           onPointerMove={(e) => api.current?.move(e)}
           onPointerUp={() => api.current?.up()}
@@ -797,10 +885,11 @@ export function Pet({ size, home, pose, rest = "pose", say, label, calm = false 
           </span>
         )}
         {bubble && (
-          <p ref={bubRef} className={`a1-bub is-them is-peach a1-pw-say is-${v.side}`} style={{ maxWidth: v.line ? v.room : 252 }} aria-hidden={v.line ? true : undefined}>
+          <p ref={bubRef} className={`a1-bub is-them is-peach a1-pw-say is-${v.line ? v.side : "r"}`} style={{ maxWidth: v.line ? v.room : 252 }} aria-hidden={v.line ? true : undefined}>
             {bubble}
           </p>
         )}
+        <span id={hintId} hidden>{HINT}</span>
         {/* always mounted, so screen readers announce each new line */}
         <span className="a1-sr" aria-live="polite">{v.line ? v.sr : ""}</span>
       </div>

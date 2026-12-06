@@ -135,7 +135,10 @@
 .a1-ask { display: flex; align-items: flex-end; gap: 8px; }
 .a1-ask > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
 .a1-ask .a1-bub { max-width: 100%; }
-.a1-ask-spot { flex: none; width: 64px; height: 60px; }
+.a1-ask-spot { flex: none; width: 64px; height: 60px; display: flex; align-items: flex-end; justify-content: center; transition: width 0.3s ease; }
+.a1-ask-spot .a1-pet-icon { opacity: 0; transition: opacity 0.2s ease; }
+.lab-phone[data-pet-away] .a1-ask-spot { width: 34px; }
+.lab-phone[data-pet-away] .a1-ask-spot .a1-pet-icon { opacity: 1; }
 
 /* quest card: the pet talks from the left edge (pet.tsx places it) */
 .a1-screen.is-quest .a1-figure { top: 172px; }

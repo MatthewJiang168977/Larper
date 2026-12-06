@@ -30,8 +30,10 @@ const emotes = {
 const emoteKeys = Object.keys(emotes) as (keyof typeof emotes)[];
 
 // Where the deck's sleeper and the check-in asker sit, in screen pixels (measured).
-// naps beside the window, not on a row: rows are buttons
-const DECK_HOME = { x: 300, y: 476 };
+// naps out on the empty floor below the list, not on a row: rows are buttons
+// a1's wording for the shared fixture's reasons
+const REASON_COPY: Record<string, string> = { "open now, checked in by someone tuesday": "open now · someone checked in tuesday" };
+const DECK_HOME = { x: 171, y: 612 };
 const ASK_HOME = { x: 16, y: 150 };
 
 /** Staggered entrance: the index is the element's place in the queue. */
@@ -113,7 +115,7 @@ function QuestCard() {
           </ul>
           <div className="a1-why a1-in" style={enter(7)}>
             <h3>why this place</h3>
-            <ul>{quest.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+            <ul>{quest.reasons.map((r) => <li key={r}>{REASON_COPY[r] ?? r}</li>)}</ul>
           </div>
         </div>
         <div className="a1-actions a1-in" style={enter(8)}>
@@ -121,7 +123,7 @@ function QuestCard() {
           <button type="button" className="a1-primary">accept quest</button>
         </div>
       </Win>
-      <Pet size={104} home={{ x: -6, y: 56 }} pose="talk" say="ok this one’s good. trust me" calm label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
+      <Pet size={104} home={{ x: -6, y: 56 }} pose="talk" say="ok this one’s good. trust me" calm label="the blob" />
       <Dock active="quest" />
     </Phone>
   );
@@ -158,7 +160,7 @@ function Deck() {
           <p className="a1-foot">one unlocks each morning. the rest wait here.</p>
         </Win>
       </div>
-      <Pet size={48} home={DECK_HOME} pose="closed" rest="nap" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
+      <Pet size={48} home={DECK_HOME} pose="closed" rest="nap" label="the blob" />
       <Dock active="quest" />
     </Phone>
   );
@@ -171,7 +173,7 @@ function CheckIn() {
       <div className="a1-chat" role="log" aria-label="check-in">
         <p className="a1-bub is-me a1-in" style={enter(1)}>i’m at tsuru</p>
         <div className="a1-ask a1-in" style={enter(2)}>
-          <span className="a1-ask-spot" aria-hidden />
+          <span className="a1-ask-spot" aria-hidden><MascotIcon size={30} /></span>
           <div>
             <p className="a1-bub is-them is-peach is-counted">{checkIn.distanceAway}. that counts.</p>
             <p className="a1-bub is-them is-peach">how was it? add a note, or don’t.</p>
@@ -197,7 +199,7 @@ function CheckIn() {
         <textarea id="a1-note" className="a1-note" rows={2} defaultValue={checkIn.note} />
         <div className="a1-actions"><button type="button" className="a1-quiet">cancel</button><button type="button" className="a1-primary">save to journal</button></div>
       </Win>
-      <Pet size={64} home={ASK_HOME} pose="ask" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
+      <Pet size={64} home={ASK_HOME} pose="ask" label="the blob" />
       <Dock active="quest" />
     </Phone>
   );
@@ -226,7 +228,7 @@ function Entry() {
           </ul>
         </div>
       </Win>
-      <Pet size={64} home={{ x: 420, y: 610 }} pose="idle" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
+      <Pet size={64} home={{ x: 286, y: 640 }} pose="idle" label="the blob" />
       <Dock active="journal" />
     </Phone>
   );
@@ -260,8 +262,8 @@ function Profile() {
   ] as const;
   const prompts = [
     { q: "my class", a: "basement scout. i find the door nobody uses.", x: 12, y: 480 },
-    { q: "a perfect thursday is…", a: "a long walk to a short line, then soft serve.", x: 86, y: 568 },
-    { q: "hill i’ll die on", a: "the best seat is the one by the radiator.", x: 12, y: 652 },
+    { q: "a perfect thursday is…", a: "a long walk to a short line, then soft serve.", x: 30, y: 566 },
+    { q: "hill i’ll die on", a: "the best seat is the one by the radiator.", x: 48, y: 652 },
   ];
   return (
     <Phone label="profile" className="a1-screen is-desktop">
@@ -306,7 +308,7 @@ function Profile() {
         </DWin>
       ))}
 
-      <Pet size={72} home={{ x: 312, y: 492 }} pose="proud" label={"the blob. press to boop it, press f or double-click to send it fetching, or drag it around."} />
+      <Pet size={72} home={{ x: 312, y: 492 }} pose="proud" label="the blob" />
       <Dock active="you" />
     </Phone>
   );
