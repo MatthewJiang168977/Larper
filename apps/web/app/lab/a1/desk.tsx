@@ -1,6 +1,6 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { FryContext } from "./sticker";
+import { PetWorld, type PetMode } from "./pet";
 
 // The dev-only tweaks panel. Everything is React state: a reload goes back to the defaults.
 
@@ -11,10 +11,8 @@ const DEFAULTS = {
   font: "inter" as keyof typeof FONTS,
   accent: "peach" as keyof typeof ACCENTS,
   shadow: 1,
-  density: 2,
-  tilt: 1,
   motion: true,
-  fry: false,
+  pet: "roams" as PetMode,
   background: "dots" as "flat" | "dots",
   wallpaper: "dots" as "dots" | "gradient" | "doodle",
 };
@@ -47,7 +45,7 @@ function Range({ label, value, max, step, onChange }: { label: string; value: nu
 
 export type Initial = Partial<typeof DEFAULTS>;
 
-/** `initial` lets a capture URL start from a tweak (?wallpaper=doodle&density=3&fry=1). */
+/** `initial` lets a capture URL start from a tweak (?wallpaper=doodle&pet=gremlin). */
 export function Desk({ children, bare, initial }: { children: ReactNode; bare: boolean; initial?: Initial }) {
   const [t, setT] = useState({ ...DEFAULTS, ...initial });
   const [open, setOpen] = useState(false);
@@ -56,12 +54,12 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
     "--font": FONTS[t.font],
     "--accent": ACCENTS[t.accent],
     "--shade": t.shadow,
-    "--tilt-k": t.tilt,
   } as CSSProperties;
 
   return (
-    <div className="a1" style={vars} data-density={t.density} data-motion={t.motion ? "on" : "off"} data-bg={t.background} data-wallpaper={t.wallpaper} data-accent={t.accent}>
-      <FryContext value={t.fry}>{children}</FryContext>
+    <div className="a1" style={vars} data-motion={t.motion ? "on" : "off"} data-bg={t.background} data-wallpaper={t.wallpaper} data-accent={t.accent}>
+      {/* Shot mode keeps every pet at home, so captures stay the same. */}
+      <PetWorld value={{ mode: t.pet, live: !bare && t.motion }}>{children}</PetWorld>
       {!bare && (
         <div className="a1-tweaks">
           {open && (
@@ -69,10 +67,8 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
               <Choice legend="body font" value={t.font} options={["inter", "figtree", "system"]} onPick={(v) => set("font", v)} />
               <Choice legend="accent" value={t.accent} options={["peach", "blue", "plum", "leaf", "tomato"]} onPick={(v) => set("accent", v)} />
               <Range label="shadow" value={t.shadow} max={2} step={0.25} onChange={(v) => set("shadow", v)} />
-              <Range label="stickers" value={t.density} max={3} step={1} onChange={(v) => set("density", v)} />
-              <Range label="tilt" value={t.tilt} max={2} step={0.25} onChange={(v) => set("tilt", v)} />
               <Choice legend="motion" value={t.motion ? "on" : "off"} options={["on", "off"]} onPick={(v) => set("motion", v === "on")} />
-              <Choice legend="deep fry" value={t.fry ? "on" : "off"} options={["off", "on"]} onPick={(v) => set("fry", v === "on")} />
+              <Choice legend="pet" value={t.pet} options={["stays", "roams", "gremlin"]} onPick={(v) => set("pet", v)} />
               <Choice legend="background" value={t.background} options={["flat", "dots"]} onPick={(v) => set("background", v)} />
               <Choice legend="profile wallpaper" value={t.wallpaper} options={["dots", "gradient", "doodle"]} onPick={(v) => set("wallpaper", v)} />
               <button type="button" className="a1-reset" onClick={() => setT(DEFAULTS)}>reset</button>

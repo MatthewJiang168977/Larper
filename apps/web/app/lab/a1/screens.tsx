@@ -2,18 +2,18 @@ import type { CSSProperties, ReactNode } from "react";
 import { checkIn, deck, journalEntry, profile, quest } from "../directions/fixture";
 import { Icon, Note, Phone } from "../directions/shared";
 import { Mascot, MascotIcon, type Mood } from "./mascot";
-import { Sticker } from "./sticker";
+import { Pet } from "./pet";
 
 // Same sample content as /lab/directions. The one addition: a closed place in the deck,
 // for the sleeping mascot.
 //
-// One mascot per screen, doing something for that screen:
-//   quest card  talks, in a peach bubble     deck     sleeps on the closed place
+// One mascot per screen, and it's the pet (pet.tsx): it starts at its post, doing something
+// for that screen, then has a life of its own.
+//   quest card  talks, in a peach bubble     deck     asleep on the closed place
 //   check-in    asks how it went             profile  sits on the desktop, proud
-//   journal     none (the note's own :worth-it: is the person's typed emote)
+//   journal     away; it wanders in now and then, dragging something
 // The six faces in the check-in picker are the emote set, like emoji, not a second mascot.
-// Stickers sit on card edges and peek from the screen sides. Nothing sits in the band
-// above the nav bar.
+// The things it drags in are made of the blob too. No other art.
 
 const emote = (mood: Mood) =>
   function Emote({ inline }: { inline?: boolean }) {
@@ -28,6 +28,10 @@ const emotes = {
   suspicious: emote("suspicious"),
 };
 const emoteKeys = Object.keys(emotes) as (keyof typeof emotes)[];
+
+// Where the deck's sleeper and the check-in asker sit, in screen pixels (measured).
+const DECK_HOME = { x: 32, y: 282 };
+const ASK_HOME = { x: 16, y: 150 };
 
 /** Staggered entrance: the index is the element's place in the queue. */
 const enter = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -48,7 +52,7 @@ function Lights() {
   return <span className="a1-lights" aria-hidden><i /><i /><i /></span>;
 }
 
-function Win({ title, file, children, i, stickers }: { title: string; file: string; children: ReactNode; i: number; stickers?: ReactNode }) {
+function Win({ title, file, children, i }: { title: string; file: string; children: ReactNode; i: number }) {
   return (
     <figure className="a1-figure a1-in" style={enter(i)}>
       <div className="a1-win">
@@ -59,7 +63,6 @@ function Win({ title, file, children, i, stickers }: { title: string; file: stri
         {children}
       </div>
       <figcaption className="a1-file">{file}</figcaption>
-      {stickers}
     </figure>
   );
 }
@@ -94,21 +97,10 @@ function QuestCard() {
   return (
     <Phone label="quest card" className="a1-screen is-quest">
       <Top name="today" />
-      <div className="a1-quest-mascot a1-in" style={enter(1)}>
-        <Mascot mood="talk" size={104} />
-      </div>
-      <p className="a1-bub is-them is-peach a1-quest-bubble a1-in" style={enter(2)}>ok this one’s good. trust me</p>
       <Win
         title="today's quest"
         file="tsuru-tea.jpg"
         i={3}
-        stickers={
-          <>
-            <Sticker src="transit-card.svg" name="transit card" level={1} width={96} tilt={9} top={-34} right={-34} />
-            <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-9} top={270} left={-34} />
-            <Sticker src="takeout-box.svg" name="takeout box" level={3} width={70} tilt={-11} top={380} right={-50} />
-          </>
-        }
       >
         <Photo tone="tea" caption="the counter, downstairs" />
         <div className="a1-body">
@@ -128,6 +120,7 @@ function QuestCard() {
           <button type="button" className="a1-primary">accept quest</button>
         </div>
       </Win>
+      <Pet size={104} home={{ x: -6, y: 56 }} pose="talk" say="ok this one’s good. trust me" label={"the blob. drag it around, or press to boop it."} />
       <Dock active="quest" />
     </Phone>
   );
@@ -143,21 +136,13 @@ function Deck() {
           title="4 quests"
           file="up-next.txt"
           i={1}
-          stickers={
-            <>
-              <Sticker src="pigeon.svg" name="pigeon" level={1} width={84} tilt={7} top={-40} right={-34} />
-              <Sticker src="hydrant.svg" name="hydrant" level={2} width={68} tilt={-5} top={150} left={-48} />
-              <Sticker src="deli-cup.svg" name="deli cup" level={1} width={76} tilt={-9} bottom={-34} right={-34} />
-              <Sticker src="transit-card.svg" name="transit card" level={3} width={84} tilt={-11} top={300} right={-44} />
-            </>
-          }
         >
           <ul className="a1-list">
             {deck.map((q, n) => (
               <li key={q.id} className={`a1-in ${n === 0 ? "is-today" : ""}`} style={enter(n + 2)}>
                 <button type="button">
                   <span className="a1-list-ico">
-                    {n === 2 ? <Mascot mood="closed" size={44} /> : <Icon.pin size={20} />}
+                    {n === 2 ? null : <Icon.pin size={20} />}
                   </span>
                   <span className="a1-list-main">
                     <strong>{q.place}</strong>
@@ -172,6 +157,7 @@ function Deck() {
           <p className="a1-foot">one unlocks each morning. the rest wait here.</p>
         </Win>
       </div>
+      <Pet size={48} home={DECK_HOME} pose="closed" rest="nap" label={"the blob. drag it around, or press to boop it."} />
       <Dock active="quest" />
     </Phone>
   );
@@ -184,7 +170,7 @@ function CheckIn() {
       <div className="a1-chat" role="log" aria-label="check-in">
         <p className="a1-bub is-me a1-in" style={enter(1)}>i’m at tsuru</p>
         <div className="a1-ask a1-in" style={enter(2)}>
-          <Mascot mood="ask" size={64} />
+          <span className="a1-ask-spot" aria-hidden />
           <div>
             <p className="a1-bub is-them is-peach is-counted">{checkIn.distanceAway}. that counts.</p>
             <p className="a1-bub is-them is-peach">how was it? add a note, or don’t.</p>
@@ -195,13 +181,6 @@ function CheckIn() {
         title="how it went"
         file="note-to-self.txt"
         i={4}
-        stickers={
-          <>
-            <Sticker src="hydrant.svg" name="hydrant" level={2} width={64} tilt={5} top={176} left={-46} />
-            <Sticker src="deli-cup.svg" name="deli cup" level={2} width={64} tilt={-11} top={300} right={-46} />
-            <Sticker src="takeout-box.svg" name="takeout box" level={3} width={64} tilt={-3} bottom={-30} left={-50} />
-          </>
-        }
       >
         <div className="a1-react">
           {emoteKeys.map((k) => {
@@ -217,6 +196,7 @@ function CheckIn() {
         <textarea id="a1-note" className="a1-note" rows={2} defaultValue={checkIn.note} />
         <div className="a1-actions"><button type="button" className="a1-quiet">cancel</button><button type="button" className="a1-primary">save to journal</button></div>
       </Win>
+      <Pet size={64} home={ASK_HOME} pose="ask" label={"the blob. drag it around, or press to boop it."} />
       <Dock active="quest" />
     </Phone>
   );
@@ -231,13 +211,6 @@ function Entry() {
         title={`entry ${journalEntry.number}`}
         file="thu-dec-3.jpg"
         i={2}
-        stickers={
-          <>
-            <Sticker src="transit-card.svg" name="transit card" level={1} width={92} tilt={-8} top={-36} right={-34} />
-            <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-3} top={250} left={-52} />
-            <Sticker src="deli-cup.svg" name="deli cup" level={2} width={66} tilt={9} top={340} right={-48} />
-          </>
-        }
       >
         <Photo tone="dusk" caption="soft serve, 4:12" small />
         <div className="a1-body is-last">
@@ -252,6 +225,7 @@ function Entry() {
           </ul>
         </div>
       </Win>
+      <Pet size={64} home={{ x: 420, y: 610 }} pose="idle" label={"the blob. drag it around, or press to boop it."} />
       <Dock active="journal" />
     </Phone>
   );
@@ -331,12 +305,7 @@ function Profile() {
         </DWin>
       ))}
 
-      <div className="a1-pet-spot a1-in" style={enter(9)}>
-        <Mascot mood="proud" size={72} />
-      </div>
-
-      <Sticker src="hydrant.svg" name="hydrant" level={1} width={58} tilt={8} top={316} left={338} />
-      <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-9} top={572} left={14} />
+      <Pet size={72} home={{ x: 312, y: 492 }} pose="proud" label={"the blob. drag it around, or press to boop it."} />
       <Dock active="you" />
     </Phone>
   );
