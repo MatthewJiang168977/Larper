@@ -105,7 +105,7 @@ function QuestCard() {
         stickers={
           <>
             <Sticker src="transit-card.svg" name="transit card" level={1} width={96} tilt={9} top={-34} right={-34} />
-            <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-9} top={270} left={-52} />
+            <Sticker src="pigeon.svg" name="pigeon" level={2} width={72} tilt={-9} top={270} left={-34} />
             <Sticker src="cursed-orb.svg" name="cursed orb" level={3} width={60} tilt={-8} top={186} right={-44} />
             <Sticker src="takeout-box.svg" name="takeout box" level={3} width={70} tilt={-11} top={380} right={-50} />
           </>
@@ -187,13 +187,13 @@ function CheckIn() {
         <div className="a1-ask a1-in" style={enter(2)}>
           <Mascot mood="ask" size={64} />
           <div>
-            <p className="a1-bub is-them is-peach is-counted">{checkIn.distanceAway}. that counts. (ﾉ◕ヮ◕)ﾉ</p>
+            <p className="a1-bub is-them is-peach is-counted">{checkIn.distanceAway}. that counts.</p>
             <p className="a1-bub is-them is-peach">how was it? add a note, or don’t.</p>
           </div>
         </div>
       </div>
       <Win
-        title="react"
+        title="how it went"
         file="note-to-self.txt"
         i={4}
         stickers={
@@ -217,7 +217,7 @@ function CheckIn() {
         </div>
         <label className="a1-label" htmlFor="a1-note">note</label>
         <textarea id="a1-note" className="a1-note" rows={2} defaultValue={checkIn.note} />
-        <div className="a1-actions"><button type="button" className="a1-primary">save to journal</button></div>
+        <div className="a1-actions"><button type="button" className="a1-quiet">cancel</button><button type="button" className="a1-primary">save to journal</button></div>
       </Win>
       <Dock active="quest" />
     </Phone>
@@ -288,8 +288,8 @@ function Profile() {
   ] as const;
   const prompts = [
     { q: "my class", a: "basement scout. i find the door nobody uses.", x: 12, y: 480 },
-    { q: "a perfect thursday is…", a: "a long walk to a short line, then soft serve.", x: 86, y: 564 },
-    { q: "hill i’ll die on", a: "the best seat is the one by the radiator.", x: 12, y: 648 },
+    { q: "a perfect thursday is…", a: "a long walk to a short line, then soft serve.", x: 86, y: 568 },
+    { q: "hill i’ll die on", a: "the best seat is the one by the radiator.", x: 12, y: 652 },
   ];
   return (
     <Phone label="profile" className="a1-screen is-desktop">
@@ -335,7 +335,7 @@ function Profile() {
       ))}
 
       <div className="a1-pet-spot a1-in" style={enter(9)}>
-        <Mascot mood="proud" size={80} />
+        <Mascot mood="proud" size={72} />
       </div>
 
       <Sticker src="hydrant.svg" name="hydrant" level={1} width={58} tilt={8} top={316} left={338} />

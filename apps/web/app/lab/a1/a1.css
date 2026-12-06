@@ -183,13 +183,13 @@
 .a1-folders span { background: rgb(255 255 255 / 88%); padding: 1px 4px; border-radius: 6px; }
 
 /* the pet sits on the desk, to the right of the first prompt */
-.a1-pet-spot { position: absolute; z-index: 1; left: 308px; top: 494px; display: grid; justify-items: center; }
+.a1-pet-spot { position: absolute; z-index: 1; left: 312px; top: 490px; display: grid; justify-items: center; }
 .a1-pet-spot::after { content: ""; width: 58px; height: 9px; margin-top: -4px; border-radius: 50%; background: rgb(0 0 0 / 14%); }
 
 /* stickers */
 .a1 .a1-screen .a1-sticker { position: absolute; z-index: 3; display: none; rotate: calc(var(--tilt) * var(--tilt-k)); }
-.a1-sticker img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 10px rgb(0 0 0 / calc(0.18 * var(--shade)))); }
-.a1-sticker img.is-fried { image-rendering: pixelated; filter: saturate(2.1) contrast(1.4) drop-shadow(0 8px 10px rgb(0 0 0 / calc(0.18 * var(--shade)))); }
+.a1-sticker img { display: block; width: 100%; height: auto; filter: drop-shadow(1.6px 0 0 #1a1a1a) drop-shadow(-1.6px 0 0 #1a1a1a) drop-shadow(0 1.6px 0 #1a1a1a) drop-shadow(0 -1.6px 0 #1a1a1a) drop-shadow(0 2px 2px rgb(0 0 0 / calc(0.28 * var(--shade)))); }
+.a1-sticker img.is-fried { image-rendering: pixelated; filter: saturate(2.1) contrast(1.4) drop-shadow(1.6px 0 0 #1a1a1a) drop-shadow(-1.6px 0 0 #1a1a1a) drop-shadow(0 1.6px 0 #1a1a1a) drop-shadow(0 -1.6px 0 #1a1a1a) drop-shadow(0 2px 2px rgb(0 0 0 / calc(0.28 * var(--shade)))); }
 .a1-sticker > span, .a1-sticker .a1-pet { display: block; }
 .a1[data-density="1"] .a1-screen .a1-sticker[data-level="1"],
 .a1[data-density="2"] .a1-screen .a1-sticker:is([data-level="1"], [data-level="2"]),

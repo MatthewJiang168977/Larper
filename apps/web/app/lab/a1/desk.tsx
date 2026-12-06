@@ -5,11 +5,11 @@ import { FryContext } from "./sticker";
 // The dev-only tweaks panel. Everything is React state: a reload goes back to the defaults.
 
 const FONTS = { inter: "var(--a1-inter)", figtree: "var(--a1-figtree)", system: "system-ui" };
-const ACCENTS = { blue: "#0f7fff", plum: "#8a4fd0", leaf: "#1f8a4c", tomato: "#e0492f" };
+const ACCENTS = { peach: "#f0884a", blue: "#0f7fff", plum: "#8a4fd0", leaf: "#1f8a4c", tomato: "#e0492f" };
 
 const DEFAULTS = {
   font: "inter" as keyof typeof FONTS,
-  accent: "blue" as keyof typeof ACCENTS,
+  accent: "peach" as keyof typeof ACCENTS,
   shadow: 1,
   density: 2,
   tilt: 1,
@@ -67,7 +67,7 @@ export function Desk({ children, bare, initial }: { children: ReactNode; bare: b
           {open && (
             <div className="a1-panel" id="a1-panel" role="group" aria-label="tweaks">
               <Choice legend="body font" value={t.font} options={["inter", "figtree", "system"]} onPick={(v) => set("font", v)} />
-              <Choice legend="accent" value={t.accent} options={["blue", "plum", "leaf", "tomato"]} onPick={(v) => set("accent", v)} />
+              <Choice legend="accent" value={t.accent} options={["peach", "blue", "plum", "leaf", "tomato"]} onPick={(v) => set("accent", v)} />
               <Range label="shadow" value={t.shadow} max={2} step={0.25} onChange={(v) => set("shadow", v)} />
               <Range label="stickers" value={t.density} max={3} step={1} onChange={(v) => set("density", v)} />
               <Range label="tilt" value={t.tilt} max={2} step={0.25} onChange={(v) => set("tilt", v)} />
