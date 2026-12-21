@@ -30,18 +30,22 @@ export class ProfileController {
 
   @Get('me')
   async me(@CurrentUser() user: AuthUser) {
-    const { rows } = await this.pg.query<{ vec: string }>(
-      'SELECT vec::text AS vec FROM taste_profiles WHERE user_id = $1',
+    // One round trip: the taste vector (null before onboarding) and whether the account has
+    // ever completed a check-in. The journal only loads the newest quests, so it can't tell.
+    const { rows } = await this.pg.query<{ vec: string | null; everCheckedIn: boolean }>(
+      `SELECT (SELECT vec::text FROM taste_profiles WHERE user_id = $1) AS vec,
+              EXISTS (SELECT 1 FROM quests WHERE user_id = $1 AND status = 'completed') AS "everCheckedIn"`,
       [user.id],
     );
+    const { vec, everCheckedIn } = rows[0];
     // demo: the shared demo account (demo/demo-account.ts). The web app then shows
     // Midtown instead of an empty map when the visitor is outside the demo region.
     const demo = isDemoUser(user.clerkId);
     // privacy: which export and delete controls the web app may offer (privacy-deletes.ts).
     const privacy = privacyCapability(this.deletes, demo);
-    if (!rows.length) return { id: user.id, onboarded: false, topTags: [], demo, privacy };
+    if (vec === null) return { id: user.id, onboarded: false, topTags: [], demo, privacy, everCheckedIn };
     await this.tags.ready();
-    return { id: user.id, onboarded: true, topTags: topTags(JSON.parse(rows[0].vec), this.tags.tagOf), demo, privacy };
+    return { id: user.id, onboarded: true, topTags: topTags(JSON.parse(vec), this.tags.tagOf), demo, privacy, everCheckedIn };
   }
 
   @Get('onboarding/cards')

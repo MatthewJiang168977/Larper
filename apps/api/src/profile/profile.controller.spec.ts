@@ -10,7 +10,7 @@ describe('ProfileController GET /me', () => {
   let before: string | undefined;
 
   beforeEach(() => {
-    pg.query.mockReset().mockResolvedValue({ rows: [] });
+    pg.query.mockReset().mockResolvedValue({ rows: [{ vec: null, everCheckedIn: false }] });
     before = process.env.DEMO_CLERK_USER_ID;
     process.env.DEMO_CLERK_USER_ID = 'user_demo9';
   });
@@ -26,6 +26,7 @@ describe('ProfileController GET /me', () => {
       topTags: [],
       demo: false,
       privacy: { export: true, deleteHistory: false, deleteAccount: false },
+      everCheckedIn: false,
     });
   });
 
@@ -43,8 +44,19 @@ describe('ProfileController GET /me', () => {
   });
 
   it('includes privacy for an onboarded account too', async () => {
-    pg.query.mockResolvedValue({ rows: [{ vec: '[]' }] });
+    pg.query.mockResolvedValue({ rows: [{ vec: '[]', everCheckedIn: false }] });
     const me = await make('history').me({ id: 'u1', clerkId: 'user_a' });
     expect(me).toMatchObject({ onboarded: true, privacy: { export: true, deleteHistory: true, deleteAccount: false } });
+  });
+
+  it('reports everCheckedIn from the one query, onboarded or not', async () => {
+    const user = { id: 'u1', clerkId: 'user_a' };
+    pg.query.mockResolvedValue({ rows: [{ vec: null, everCheckedIn: true }] });
+    expect(await make('off').me(user)).toMatchObject({ onboarded: false, everCheckedIn: true });
+    pg.query.mockResolvedValue({ rows: [{ vec: '[]', everCheckedIn: true }] });
+    expect(await make('off').me(user)).toMatchObject({ onboarded: true, everCheckedIn: true });
+    pg.query.mockResolvedValue({ rows: [{ vec: '[]', everCheckedIn: false }] });
+    expect(await make('off').me(user)).toMatchObject({ onboarded: true, everCheckedIn: false });
+    expect(pg.query).toHaveBeenCalledTimes(3);
   });
 });
