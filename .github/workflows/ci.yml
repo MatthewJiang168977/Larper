@@ -251,6 +251,9 @@ jobs:
       # change the image doesn't restart Postgres.
       - name: Postgres tag follows the image's contents
         run: bash scripts/test/pg-tag.test.sh
+      # The weekly Overture release check (overture-release.yml) fails when it should.
+      - name: Overture release check
+        run: bash scripts/test/check-overture-release.test.sh
       - name: Render with each values file
         run: |
           chart=infra/helm/larper
