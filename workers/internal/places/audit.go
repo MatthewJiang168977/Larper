@@ -65,7 +65,7 @@ type AuditReport struct {
 }
 
 // evidence splits one place's tags by what fired them, by asking the taxonomy about each part
-// of the place alone (an empty name matches no keyword; keywords need only the root).
+// of the place alone (an empty name matches no keyword).
 func evidence(tax *taxonomy.Taxonomy, p taxonomy.Place) (category, alternate, keyword map[string]bool) {
 	set := func(r taxonomy.Result) map[string]bool {
 		m := map[string]bool{}
@@ -77,12 +77,8 @@ func evidence(tax *taxonomy.Taxonomy, p taxonomy.Place) (category, alternate, ke
 	category = set(tax.Tag(taxonomy.Place{Hierarchy: p.Hierarchy}))
 	alternate = set(tax.Tag(taxonomy.Place{Alternates: p.Alternates}))
 	keyword = map[string]bool{}
-	if len(p.Hierarchy) > 0 {
-		root := p.Hierarchy[:1]
-		keyword = set(tax.Tag(taxonomy.Place{Name: p.Name, Hierarchy: root}))
-		for t := range set(tax.Tag(taxonomy.Place{Hierarchy: root})) {
-			delete(keyword, t)
-		}
+	for _, t := range tax.KeywordTags(p) {
+		keyword[t] = true
 	}
 	return category, alternate, keyword
 }

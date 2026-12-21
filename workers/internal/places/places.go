@@ -60,9 +60,10 @@ type Options struct {
 
 type Result struct {
 	Read, Kept int
-	// Places loaded before and now flagged: closed, or no longer in Overture.
-	Closed, Gone int
-	Areas        []string // geohash5 areas whose stats were recomputed (places landed there)
+	// Places loaded before and now flagged: closed, no longer in Overture, or left without
+	// a tag by the taxonomy.
+	Closed, Gone, Untagged int
+	Areas                  []string // geohash5 areas whose stats were recomputed (places landed there)
 }
 
 // Load runs the whole pipeline for one extract file.
@@ -106,14 +107,19 @@ type extracted struct {
 	rows   [][]any
 	read   int
 	status map[string]string // Overture id -> open, permanently_closed, ...
+	// Listed places the taxonomy gives no tag, so the merge won't touch them (retire.go).
+	untagged map[string]bool
 }
 
 // tagFile streams the parquet file and returns copy-ready rows for places that
 // fire at least one tag, each with why its point is suspect (NULL if it isn't).
 func tagFile(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationCheck) (extracted, error) {
-	out := extracted{status: map[string]string{}}
+	out := extracted{status: map[string]string{}, untagged: map[string]bool{}}
 	read, err := eachRow(path, func(p overtureRow) {
 		out.status[p.OvertureID] = status(p)
+		if untagged(p, tax) {
+			out.untagged[p.OvertureID] = true
+		}
 		res, ok := tagRow(p, tax, minConf)
 		if !ok {
 			return
@@ -177,6 +183,12 @@ func tagRow(p overtureRow, tax *taxonomy.Taxonomy, minConf float64) (taxonomy.Re
 	}
 	res := tax.Tag(taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
 	return res, res.Vec != nil
+}
+
+// untagged reports whether the taxonomy gives a listed place no tag, whatever its status
+// or confidence.
+func untagged(p overtureRow, tax *taxonomy.Taxonomy) bool {
+	return p.Name != nil && tax.Tag(taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates}).Vec == nil
 }
 
 // suspect is why a place never reaches a deck, or "": the reported list, then the
@@ -268,11 +280,11 @@ func upsert(ctx context.Context, pool *pgxpool.Pool, ex extracted, o Options) (R
 		o.Release, mark); err != nil {
 		return res, fmt.Errorf("mark areas: %w", err)
 	}
-	retired, err := retire(ctx, tx, ex.status, o)
+	retired, err := retire(ctx, tx, ex.status, ex.untagged, o)
 	if err != nil {
 		return res, fmt.Errorf("retire: %w", err)
 	}
-	res.Closed, res.Gone = retired.closed, retired.gone
+	res.Closed, res.Gone, res.Untagged = retired.closed, retired.gone, retired.untagged
 	res.Areas = slices.Compact(slices.Sorted(slices.Values(append(touched, retired.areas...))))
 	return res, tx.Commit(ctx)
 }

@@ -81,9 +81,9 @@ func TestAudit(t *testing.T) {
 	if got := tag("thrift"); got != (TagCount{Tag: "thrift", Loaded: 2, Category: 2, Keyword: 1}) {
 		t.Errorf("thrift: %+v", got)
 	}
-	// "Poke Bowl" bowls by name alone.
-	if got := tag("bowling"); got != (TagCount{Tag: "bowling", Loaded: 1, Keyword: 1, KeywordOnly: 1}) {
-		t.Errorf("bowling: %+v", got)
+	// "Omakase" is a counter by name alone.
+	if got := tag("omakase-counter"); got != (TagCount{Tag: "omakase-counter", Loaded: 1, Keyword: 1, KeywordOnly: 1}) {
+		t.Errorf("omakase-counter: %+v", got)
 	}
 	// The closed cafe by category, the corner by its alternate.
 	if got := tag("cafe"); got != (TagCount{Tag: "cafe", Loaded: 2, Category: 1, Alternate: 1}) {
