@@ -144,8 +144,9 @@ tags:
       categories: [historic_site]
       names: [memorial, monument, statue, fort, lighthouse, light house, castle, arch, museum, historic site, cemetery, burial ground, burying ground, clock]
       not_names: [apartment, apartments, apt, apts, condominium, condominiums, condo, condos, co op, cooperative, tower, towers, residence, residences, houses, owners, associates, corporation, corp, management, lofts, realty, real estate, suites, tenant, tenants, housing, llc, inc, llp, rental, rentals, luxury, living, avenue, ave, street]
-      # Where one of the words above is part of another name.
-      ignore: [fort lee, fort greene, on fort, sand castle, south street seaport]
+      # Where one of the words above is part of another name: a town, a street, or a building
+      # named after a castle or a fort.
+      ignore: [fort lee, fort greene, on fort, sand castle, south street seaport, castle gardens, fort tryon gardens, fort independence]
       # Sights with plain names. Add one here when a good place goes missing.
       places:
         - 91b41dc1-59cb-4822-af8b-bb45d3b96f42 # Empire State Building, 20 W 34th St
@@ -174,6 +175,8 @@ tags:
         - 8c4b132b-88ee-498d-85cb-e36b26bebb13 # The Blockhouse, Central Park
         - 43f029c4-1221-4a95-9e7c-dc1776ce6bc7 # Hall of Fame for Great Americans
         - 9c3bdef3-7335-4580-b502-528cd070cae4 # Alexander Hamilton's Gravesite
+        - c6e93187-8a76-46fd-afba-cab6adb9b299 # Koenig Sphere, 165 Liberty St
+        - 4b6ec7e1-d7d2-4c7e-8111-22814a6a2f4b # Seneca Village Site
   - { id: 102, tag: cemetery,          categories: [cemetery, memorial_park] }
   - { id: 103, tag: social-club,       categories: [social_club] }
 

@@ -43,6 +43,9 @@ func TestHistoricSitesWorthVisiting(t *testing.T) {
 		{name: "The Post on Fort"},
 		{name: "Fort Place Cooperative"},
 		{name: "AVA Fort Greene"},
+		{name: "Fortune Society - Castle Gardens"}, // supportive housing
+		{name: "Fort Tryon Gardens"},
+		{name: "Fort Independence"},
 		{name: "200 Fort Washington Avenue"},
 		{name: "Milbank LLP"},
 		{name: "Amboy Road"},
