@@ -32,7 +32,7 @@ export function JournalView({ entries, everCheckedIn, error, retry, previewContr
 }) {
   const count = entries?.length;
   // GET /quests returns only the newest 50, so a list with no check-in in it may hide an older
-  // one: only /me knows. An empty list proves it, as quests are never filtered out of it.
+  // one: only /me knows. An empty list is proof: completed quests are never filtered out of it.
   const noCheckIns = !!entries && !entries.some((entry) => entry.status === "completed") &&
     (entries.length === 0 || everCheckedIn === false);
   const footer = error ? errorTitle : count === undefined ? "opening the journal…" : `${count} ${count === 1 ? "file" : "files"}`;
