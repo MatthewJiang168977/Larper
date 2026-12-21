@@ -373,7 +373,8 @@ import() { # image name, tag, docker build args...
     return
   fi
   log "building $name:$tag ($IMAGE_PLATFORM) and importing it into k3s"
-  docker buildx build --builder larper-multi --platform "$IMAGE_PLATFORM" --provenance=false \
+  # Plain progress: started from PowerShell, the live display ends up in the piped image.
+  docker buildx build --progress=plain --builder larper-multi --platform "$IMAGE_PLATFORM" --provenance=false \
     -t "$REG/$name:$tag" --output type=docker,dest=- "$@" \
     | vm "sudo k3s ctr -n k8s.io images import -"
 }
