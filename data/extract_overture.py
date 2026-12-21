@@ -13,7 +13,7 @@ import pathlib
 import re
 import duckdb
 
-RELEASE = "2026-09-23.1"
+RELEASE = "2026-12-16.0"
 NYC_BBOX = (-74.26, 40.49, -73.70, 40.92)  # xmin, ymin, xmax, ymax: the five boroughs
 SQL = pathlib.Path(__file__).resolve().parent.parent / "workers/internal/places/overture_extract.sql"
 

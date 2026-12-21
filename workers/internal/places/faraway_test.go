@@ -25,6 +25,9 @@ func TestFarawaySuspect(t *testing.T) {
 		{"Dorney Park Pennsylvania.", "park", true},
 		{"Villa Albergoni: Crema, Italy", "historic_site", true},
 		{"Lincoln Memorial Washington DC", "monument", true},
+		{"Lincoln Memorial, Washington, D.C.", "monument", true},
+		{"Cataratas del Niágara", "park", true},
+		{"Playa Del Carmen, Mexico", "beach", true},
 		// Businesses borrow faraway names: kept.
 		{"Niagara", "dive_bar", false},
 		{"The Adirondack", "beer_bar", false},
@@ -43,6 +46,8 @@ func TestFarawaySuspect(t *testing.T) {
 		{"The Colorado", "historic_site", false},
 		{"Rushmore", "historic_site", false},
 		{"Little Italy", "park", false},
+		{"Plaza Puerto Rico", "park", false},
+		{"Parque Mexico", "park", false},
 		{"Maine Monument", "historic_site", false},
 		{"Eisenhower Park", "park", false}, // too common a name on its own
 		{"Central Park", "park", false},
@@ -75,6 +80,7 @@ func TestFarawayKeepsThePlaceWhereItReallyIs(t *testing.T) {
 		{"Virginia Beach Virginia", 36.853, -75.978},
 		{"Presque Isle, Pennsylvania", 42.158, -80.115},
 		{"Playa Del Carmen, Mexico", 20.629, -87.074},
+		{"Paradise Beach, Carriacou, Grenada", 12.48, -61.45},
 	}
 	for _, c := range cases {
 		if got := farawaySuspect(c.name, []string{"park"}, c.lat, c.lng); got != "" {

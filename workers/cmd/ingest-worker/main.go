@@ -52,7 +52,7 @@ func main() {
 	defer stop()
 
 	cfg := config{
-		release:   platform.Env("OVERTURE_RELEASE", "2026-09-23.1"),
+		release:   platform.Env("OVERTURE_RELEASE", "2026-12-16.0"),
 		lease:     time.Duration(platform.EnvInt("JOB_LEASE_SECONDS", 120)) * time.Second,
 		idlePoll:  2 * time.Second,
 		duckMem:   platform.Env("DUCKDB_MEMORY_LIMIT", "512MB"),
