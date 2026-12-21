@@ -73,3 +73,4 @@ d33be567-b09a-4caf-905f-04056caecb89 Mohegan Sun Arena, Connecticut: in Uncasvil
 ccb0999b-ff19-412e-be91-a60047a3539d Delaware (rivier): in the Delaware River
 77550328-38be-4fc8-a3dd-d1a53ff3251f Edinburgh Castle: in Scotland
 004372e0-6b30-4996-8414-0ae06f7acac5 SC state fair: in South Carolina
+bd42efa7-36af-40d3-aee2-ab627b5e2f59 washington dc world war II memorial: the same, under a new id in 2026-12-16.0
