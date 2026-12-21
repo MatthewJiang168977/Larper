@@ -513,6 +513,23 @@ Its Kubernetes service account can only `get` the `pg-backups` ObjectStore.
 Check by hand: `kubectl -n larper create job --from=cronjob/backup-check backup-check-now`,
 then `kubectl -n larper logs job/backup-check-now` (one `backup-check {...}` line).
 
+## Rotate the database passwords
+
+Each service logs in to Postgres as its own role, with a password the chart generates once
+and every later deploy keeps. To replace one, after it was printed or copied somewhere, use
+`scripts/rotate-db-passwords.sh` (the command and the role names are at its top). It changes
+production, so it needs the owner's approval.
+
+- Start with one worker (`reliability`), and do the rest only if every check passes.
+- API requests that need the database can fail between the password change and the new pods.
+- Avoid the backup check (minute 17) and the demo reset (04:00 New York).
+- The owner role `larper` (Secret `pg-app`) isn't covered: CloudNativePG generated that one.
+
+**Rolling back the app can undo a rotation.** Helm stores the Secrets in each revision, so
+`helm rollback` to a revision from before the rotation can bring the old passwords back.
+Rotate again after one. First used 2026-12-21, for all seven roles: revisions up to 26 hold
+the old ones.
+
 ## Sentry
 
 The API and the Go workers report to Sentry when `~/.oci/larper-sentry.env` exists. They

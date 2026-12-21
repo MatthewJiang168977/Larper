@@ -259,6 +259,9 @@ helm -n larper history larper
 helm -n larper rollback larper <revision-from-1.7> --wait --timeout 10m
 ```
 
+Rolling back past a database password rotation can bring the old passwords back: see
+[Rotate the database passwords](../../infra/oci-k3s/README.md#rotate-the-database-passwords).
+
 This restores the old Deployments and removes `reliability-worker`. It does **not** roll the schema
 back, and does not need to: 0023-0026 are written to keep the old pods working (add first, drop
 later), and `delete_my_history` keeps its return value. Leave the schema at 26. Do not run the
