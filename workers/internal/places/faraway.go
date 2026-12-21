@@ -122,7 +122,7 @@ func endsWithRegion(name, n, region, leaf string, afterComma bool) bool {
 	if !ok {
 		return false
 	}
-	trimmed := strings.TrimRightFunc(strings.ToLower(name), func(r rune) bool { return !unicode.IsLetter(r) })
+	trimmed := strings.TrimRightFunc(unaccent.Replace(strings.ToLower(name)), func(r rune) bool { return !unicode.IsLetter(r) })
 	if head, ok := strings.CutSuffix(trimmed, region); ok {
 		if head = strings.TrimSpace(head); strings.HasSuffix(head, ",") || strings.HasSuffix(head, ".") {
 			return true

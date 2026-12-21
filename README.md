@@ -480,7 +480,9 @@ deck or the area stats (`places.location_suspect`). Outdoor places and landmarks
 else ("Niagara Falls State Park" in Midtown) are flagged by `workers/internal/places/faraway_places.txt`,
 which lists where the real ones are. Places with no postcode that are still wrong go in
 `workers/internal/places/reported_places.txt`, as do real places with a garbage postcode (`allow`
-lines; 8 so far). Existing rows get the flag on their area's next load.
+lines; 8 so far). Existing rows get the flag on their area's next load. So do places Overture now
+says are closed or no longer lists (`workers/internal/places/retire.go`); a load whose extract is
+missing over 10% of an area's places fails instead, as it's probably incomplete.
 
 ### Auth
 The browser calls the API directly at `NEXT_PUBLIC_API_URL`, cross-origin. Auth is a Clerk session

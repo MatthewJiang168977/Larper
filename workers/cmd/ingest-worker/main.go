@@ -206,7 +206,7 @@ func ingest(ctx context.Context, pool *pgxpool.Pool, tax *taxonomy.Taxonomy, gh 
 	// Mark exactly the requested cell: even a cell of river with no quest-worthy places
 	// has been surveyed, and the API must stop asking for it.
 	return places.Load(ctx, pool, tax, places.Options{
-		Path: out, Release: cfg.release, MinConf: cfg.minConf, MarkOnly: []string{gh}, Location: cfg.location,
+		Path: out, Release: cfg.release, MinConf: cfg.minConf, MarkOnly: []string{gh}, Box: &box, Location: cfg.location,
 	})
 }
 

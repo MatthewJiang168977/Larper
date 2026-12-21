@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -35,6 +36,9 @@ type overtureRow struct {
 	Street     *string  `parquet:"street"`
 	// For the closure rules (closed.go).
 	BasicCategory *string `parquet:"basic_category"`
+	// open, permanently_closed, temporarily_closed or unvouched (overture_extract.sql).
+	// Nil in a file extracted before the column existed, which held only open places.
+	Status *string `parquet:"status"`
 }
 
 type Options struct {
@@ -46,32 +50,38 @@ type Options struct {
 	// river). Unset (bulk loads), every area a place landed in is marked. Either way,
 	// stats are recomputed for every area a place landed in.
 	MarkOnly []string
+	// Box is the area the file covers completely. Set, a place already loaded there that
+	// the file doesn't list is flagged as gone (retire.go). Nil when the file's coverage
+	// isn't known (load-places -in): then only places it says are closed are flagged.
+	Box *Box
 	// Location flags places whose address contradicts their point (location.go).
 	Location LocationCheck
 }
 
 type Result struct {
 	Read, Kept int
-	Areas      []string // geohash5 areas whose stats were recomputed (places landed there)
+	// Places loaded before and now flagged: closed, or no longer in Overture.
+	Closed, Gone int
+	Areas        []string // geohash5 areas whose stats were recomputed (places landed there)
 }
 
 // Load runs the whole pipeline for one extract file.
 func Load(ctx context.Context, pool *pgxpool.Pool, tax *taxonomy.Taxonomy, o Options) (Result, error) {
-	rows, read, err := tagFile(o.Path, tax, o.MinConf, o.Location)
+	ex, err := tagFile(o.Path, tax, o.MinConf, o.Location)
 	if err != nil {
 		return Result{}, err
 	}
 	if err := syncTags(ctx, pool, tax); err != nil {
 		return Result{}, err
 	}
-	areas, err := upsert(ctx, pool, rows, o.Release, o.MarkOnly)
+	res, err := upsert(ctx, pool, ex, o)
 	if err != nil {
 		return Result{}, err
 	}
-	if err := stats.Recompute(ctx, pool, areas); err != nil {
+	if err := stats.Recompute(ctx, pool, res.Areas); err != nil {
 		return Result{}, err
 	}
-	return Result{Read: read, Kept: len(rows), Areas: areas}, nil
+	return res, nil
 }
 
 func str(p *string) string {
@@ -91,16 +101,24 @@ func orNull(p *string) any {
 	return *p
 }
 
+// extracted is a file's rows ready to load, and the status of every place in it.
+type extracted struct {
+	rows   [][]any
+	read   int
+	status map[string]string // Overture id -> open, permanently_closed, ...
+}
+
 // tagFile streams the parquet file and returns copy-ready rows for places that
 // fire at least one tag, each with why its point is suspect (NULL if it isn't).
-func tagFile(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationCheck) ([][]any, int, error) {
-	var out [][]any
+func tagFile(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationCheck) (extracted, error) {
+	out := extracted{status: map[string]string{}}
 	read, err := eachRow(path, func(p overtureRow) {
+		out.status[p.OvertureID] = status(p)
 		res, ok := tagRow(p, tax, minConf)
 		if !ok {
 			return
 		}
-		out = append(out, []any{
+		out.rows = append(out.rows, []any{
 			p.OvertureID, *p.Name, *p.Lng, *p.Lat, p.Hierarchy, orNull(p.Brand),
 			taxonomy.ChainKey(*p.Name, str(p.Brand)),
 			res.Tags, taxonomy.VectorLiteral(res.Vec), float32(*p.Confidence),
@@ -108,10 +126,8 @@ func tagFile(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationC
 			orNull(ptr(suspect(loc, p))),
 		})
 	})
-	if err != nil {
-		return nil, read, err
-	}
-	return out, read, nil
+	out.read = read
+	return out, err
 }
 
 // eachRow streams the parquet file's rows to fn and returns how many it read.
@@ -142,9 +158,16 @@ func eachRow(path string, fn func(overtureRow)) (int, error) {
 	}
 }
 
-// usable reports whether a row has what a load needs, at enough confidence.
+func status(p overtureRow) string {
+	if p.Status == nil {
+		return "open"
+	}
+	return *p.Status
+}
+
+// usable reports whether a row is open and has what a load needs, at enough confidence.
 func usable(p overtureRow, minConf float64) bool {
-	return p.Name != nil && p.Lng != nil && p.Lat != nil && p.Confidence != nil && *p.Confidence >= minConf
+	return status(p) == "open" && p.Name != nil && p.Lng != nil && p.Lat != nil && p.Confidence != nil && *p.Confidence >= minConf
 }
 
 // tagRow is the loader's keep rule: a usable row that fires at least one tag.
@@ -192,12 +215,13 @@ func syncTags(ctx context.Context, pool *pgxpool.Pool, tax *taxonomy.Taxonomy) e
 	return nil
 }
 
-// upsert COPYs rows into a temp table and merges them into places in one
-// transaction. Returns the geohash5 areas touched.
-func upsert(ctx context.Context, pool *pgxpool.Pool, rows [][]any, release string, markOnly []string) ([]string, error) {
+// upsert COPYs rows into a temp table, merges them into places and retires the places that
+// closed or went away, in one transaction. Result.Areas are the geohash5 areas touched.
+func upsert(ctx context.Context, pool *pgxpool.Pool, ex extracted, o Options) (Result, error) {
+	res := Result{Read: ex.read, Kept: len(ex.rows)}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
-		return nil, err
+		return res, err
 	}
 	defer tx.Rollback(ctx)
 
@@ -205,12 +229,12 @@ func upsert(ctx context.Context, pool *pgxpool.Pool, rows [][]any, release strin
 		overture_id text, name text, lng float8, lat float8, categories text[], brand text,
 		chain_key text, tags text[], tag_vec text, confidence real,
 		website text, instagram text, phone text, location_suspect text) ON COMMIT DROP`); err != nil {
-		return nil, err
+		return res, err
 	}
 	cols := []string{"overture_id", "name", "lng", "lat", "categories", "brand", "chain_key", "tags", "tag_vec", "confidence",
 		"website", "instagram", "phone", "location_suspect"}
-	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"stage"}, cols, pgx.CopyFromRows(rows)); err != nil {
-		return nil, fmt.Errorf("copy: %w", err)
+	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"stage"}, cols, pgx.CopyFromRows(ex.rows)); err != nil {
+		return res, fmt.Errorf("copy: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO places (overture_id, name, geom, categories, brand, chain_key, tags, tag_vec, confidence,
@@ -225,24 +249,30 @@ func upsert(ctx context.Context, pool *pgxpool.Pool, rows [][]any, release strin
 		  tag_vec = EXCLUDED.tag_vec, confidence = EXCLUDED.confidence, website = EXCLUDED.website,
 		  instagram = EXCLUDED.instagram, phone = EXCLUDED.phone,
 		  location_suspect = EXCLUDED.location_suspect, updated_at = now()`); err != nil {
-		return nil, fmt.Errorf("merge: %w", err)
+		return res, fmt.Errorf("merge: %w", err)
 	}
 
 	var touched []string
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(array_agg(DISTINCT ST_GeoHash(ST_SetSRID(ST_MakePoint(lng, lat), 4326), 5)), '{}')
 		FROM stage`).Scan(&touched); err != nil {
-		return nil, fmt.Errorf("areas: %w", err)
+		return res, fmt.Errorf("areas: %w", err)
 	}
 	mark := touched
-	if markOnly != nil {
-		mark = markOnly
+	if o.MarkOnly != nil {
+		mark = o.MarkOnly
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO areas_ingested (geohash5, source_release) SELECT unnest($2::text[]), $1
 		ON CONFLICT (geohash5) DO UPDATE SET source_release = EXCLUDED.source_release, ingested_at = now()`,
-		release, mark); err != nil {
-		return nil, fmt.Errorf("mark areas: %w", err)
+		o.Release, mark); err != nil {
+		return res, fmt.Errorf("mark areas: %w", err)
 	}
-	return touched, tx.Commit(ctx)
+	retired, err := retire(ctx, tx, ex.status, o)
+	if err != nil {
+		return res, fmt.Errorf("retire: %w", err)
+	}
+	res.Closed, res.Gone = retired.closed, retired.gone
+	res.Areas = slices.Compact(slices.Sorted(slices.Values(append(touched, retired.areas...))))
+	return res, tx.Commit(ctx)
 }

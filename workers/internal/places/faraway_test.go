@@ -28,6 +28,7 @@ func TestFarawaySuspect(t *testing.T) {
 		{"Lincoln Memorial, Washington, D.C.", "monument", true},
 		{"Cataratas del Niágara", "park", true},
 		{"Playa Del Carmen, Mexico", "beach", true},
+		{"Cancún, México", "beach", true},
 		// Businesses borrow faraway names: kept.
 		{"Niagara", "dive_bar", false},
 		{"The Adirondack", "beer_bar", false},
