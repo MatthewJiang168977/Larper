@@ -1,0 +1,94 @@
+/* B2 · Glass. Blur is functional here: it keeps the UI legible over the live map without hiding it. */
+.glassd {
+  --ink: #0e1116;
+  --ink-2: #3c434e;
+  --go: #007a51;
+  background: #dfe1dc;
+  color: var(--ink);
+  font-family: var(--f-schibsted), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.glassd ::selection { background: #bfe8d6; color: var(--ink); }
+.glassd button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.glass-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.glass {
+  background: rgb(250 250 248 / 84%);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid rgb(14 17 22 / 10%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 70%) inset, 0 18px 40px -18px rgb(14 17 22 / 35%);
+}
+/* No blur support, reduced transparency or more contrast: the glass turns solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass, .glass-chip { background: #f7f7f5; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .glass, .glass-chip { background: #f7f7f5; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+.glass-mono { font-family: var(--f-geistmono), monospace; font-variant-numeric: tabular-nums; }
+.glass-chip {
+  position: absolute; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px;
+  font-size: 14px; font-weight: 500;
+  background: rgb(250 250 248 / 78%); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 6px 18px -8px rgb(14 17 22 / 35%);
+}
+.glass-top { top: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.glass-top-ok { color: #005c3d; }
+
+.glass-sheet { position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 30px; padding: 20px 20px 20px; }
+.glass-sheet-head { display: flex; gap: 12px; align-items: center; }
+.glass-thumb { width: 56px; height: 56px; border-radius: 14px; font-size: 9px; flex: none; }
+.glass-place { font-weight: 600; font-size: 17px; }
+.glass-dim { color: var(--ink-2); font-size: 15px; }
+.glass-h1 { font-size: 27px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; margin-top: 14px; text-wrap: balance; }
+.glass-metrics { display: flex; gap: 16px; margin-top: 8px; font-size: 15px; color: var(--ink-2); }
+.glass-why { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.glass-why li { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+.glass-why svg { color: var(--ink-2); flex: none; }
+.glass-actions { display: flex; gap: 10px; margin-top: 18px; }
+.glass-btn { height: 54px; padding: 0 20px; border-radius: 27px; background: rgb(14 17 22 / 7%); font-weight: 600; }
+.glass-go { flex: 1; height: 54px; border-radius: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--go); color: #fff; font-weight: 600; font-size: 17px; }
+.glass-wide { width: 100%; margin-top: 14px; }
+
+.glass-tabs { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 30px; }
+.glass-tabs button { height: 50px; min-width: 50px; padding: 0 14px; border-radius: 25px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.glass-tabs button[aria-current="page"] { background: var(--ink); color: #fff; }
+
+/* deck feed */
+.glass-full { position: absolute; inset: 0; background: #b9bab6; align-items: start; padding-top: 300px; }
+.glass-scrim { position: absolute; inset: 38% 0 0; background: linear-gradient(rgb(8 10 14 / 0%), rgb(8 10 14 / 72%) 55%, rgb(8 10 14 / 86%)); }
+.glass-round { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+.glass-caption { position: absolute; left: 20px; right: 20px; bottom: 104px; color: #fff; }
+.glass-caption-place { font-weight: 600; font-size: 16px; }
+.glass-h1-light { color: #fff; margin-top: 6px; font-size: 29px; }
+.glass-caption-meta { margin-top: 8px; font-size: 15px; color: #e6e8ea; }
+.glass-next { position: absolute; left: 10px; right: 10px; bottom: 14px; height: 74px; text-align: left; color: var(--ink); border-radius: 22px; display: flex; align-items: center; gap: 10px; padding: 0 20px; font-size: 15px; }
+.glass-next strong { font-weight: 600; }
+
+/* check-in */
+.glass-react { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.glass-react button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 8px; border-radius: 18px; background: rgb(255 255 255 / 55%); font-size: 13px; color: var(--ink-2); }
+.glass-react button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.glass-field { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: rgb(255 255 255 / 65%); min-height: 76px; font-size: 16px; }
+
+/* journal */
+.glass-hero { position: absolute; inset: 0 0 auto; height: 430px; background: #b9bab6; align-items: start; padding-top: 180px; }
+.glass-entry-top { position: absolute; top: 16px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; }
+.glass-entry-top .glass-chip { position: static; }
+.glass-card { position: absolute; left: 10px; right: 10px; top: 330px; border-radius: 30px; padding: 20px; }
+.glass-card .glass-h1 { margin-top: 4px; }
+.glass-text { margin-top: 10px; font-size: 16px; line-height: 1.5; }
+.glass-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.glass-pill { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 16px; background: #e3f3ec; color: #005c3d; font-size: 14px; font-weight: 500; }
+.glass-pill.is-skip { background: rgb(14 17 22 / 6%); color: var(--ink-2); }
+.glass-reacted { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+
+/* profile */
+.glass-profile { position: absolute; top: 16px; left: 10px; right: 10px; border-radius: 26px; padding: 14px 18px; display: flex; gap: 14px; align-items: center; }
+.glass-profile .glass-h1 { margin-top: 0; }
+.glass-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 600; flex: none; }
+.glass-stats { position: absolute; left: 10px; right: 10px; bottom: 96px; border-radius: 26px; padding: 18px; font-size: 17px; }
+.glass-stats b { font-weight: 700; }
+.glass-stats .glass-dim { margin-top: 6px; }
+.glass-recent { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.glass-recent li { display: flex; align-items: center; gap: 10px; }
+.glass-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.glass-recent li:first-child .glass-dot { background: var(--go); }

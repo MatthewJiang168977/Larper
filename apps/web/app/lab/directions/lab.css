@@ -1,0 +1,68 @@
+/* The lab's own frame: neutral, so the six directions are judged on their own. */
+.lab-root {
+  min-height: 100vh;
+  background: #e7e6e3;
+  color: #1d1d1f;
+  font-family: system-ui, sans-serif;
+  padding: 32px 24px 80px;
+}
+.lab-head { max-width: 60rem; margin: 0 0 32px; }
+.lab-head h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 6px; }
+.lab-head p { margin: 0; color: #4a4a4f; font-size: 15px; line-height: 1.5; }
+
+.lab-columns { display: flex; gap: 40px; align-items: flex-start; overflow-x: auto; padding-bottom: 24px; }
+.lab-column { flex: 0 0 390px; display: flex; flex-direction: column; gap: 28px; }
+.lab-column-head h2 { font-size: 19px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+.lab-column-head p { margin: 0; font-size: 14px; color: #4a4a4f; line-height: 1.45; }
+.lab-column-head .lab-group { font-size: 12px; color: #6b6b70; margin-bottom: 2px; }
+
+.lab-shot { margin: 0; }
+.lab-shot-label { font: 500 12px/1 ui-monospace, monospace; color: #5b5b60; margin: 0 0 8px; }
+
+/* Every screen: 390 x 844, clipped like a phone. Directions style inside. */
+.lab-phone {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  border-radius: 28px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 10%);
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+}
+.lab-phone *, .lab-phone *::before, .lab-phone *::after { box-sizing: border-box; }
+.lab-phone :where(h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd) { margin: 0; padding: 0; }
+.lab-phone :where(ul, ol) { list-style: none; }
+.lab-phone :where(button) {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+  cursor: pointer; min-height: 44px; min-width: 44px; box-shadow: none; text-transform: none;
+}
+.lab-phone :where(a) { color: inherit; }
+
+.lab-photo {
+  display: grid; place-items: center;
+  background: #c9c9c6;
+  color: #3f3f3d;
+  font: 500 12px/1 ui-monospace, monospace;
+  letter-spacing: 0.02em;
+}
+
+.lab-emote-inline { display: inline-flex; vertical-align: -0.35em; margin: 0 0.15em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-phone *, .lab-phone *::before, .lab-phone *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ?shot=1: a bare 390px column for screenshots. */
+.lab-root:has(.lab-shot-mode) { padding: 0; background: #e7e6e3; }
+.lab-root:has(.lab-shot-mode) .lab-head, .lab-shot-mode .lab-column-head { display: none; }
+.lab-shot-mode { gap: 0; padding: 0; overflow: visible; }
+.lab-shot-mode .lab-column { gap: 16px; }
+.lab-shot-mode .lab-shot-label { margin: 0; padding: 10px 12px 8px; }
+.lab-shot-mode .lab-phone { border-radius: 0; box-shadow: none; }
+/* ?shot=row: the five screens side by side, for review sheets. */
+.lab-shot-row .lab-column { flex-direction: row; flex-basis: auto; }

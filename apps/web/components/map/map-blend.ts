@@ -70,10 +70,16 @@ const textColorOf = (layers: StyleSpecification["layers"], id: string) => {
   return ((layer && "paint" in layer ? layer.paint : undefined) as Record<string, string> | undefined)?.["text-color"] as string;
 };
 
+/** One style per phase, all with the same layers (Larper OS's, or a lab direction's). */
+export type PhaseStyles = Record<MapAppearance["phase"], StyleSpecification>;
+
 /** The map style for a moment: the phase's palette mixed toward the next, lit from where the sun is. */
-export function styleFor({ phase, next, t, altitude, azimuth }: MapAppearance): StyleSpecification {
-  const from = larperOsPhaseStyles[phase];
-  const to = larperOsPhaseStyles[next];
+export function styleFor(
+  { phase, next, t, altitude, azimuth }: MapAppearance,
+  styles: PhaseStyles = larperOsPhaseStyles,
+): StyleSpecification {
+  const from = styles[phase];
+  const to = styles[next];
   const ground = (key: "paper" | "water") =>
     mixColors(fillOf(from.layers, key), fillOf(to.layers, key), t);
   const layers = from.layers.map((layer) => {
