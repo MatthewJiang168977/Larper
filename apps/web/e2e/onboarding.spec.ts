@@ -29,10 +29,7 @@ test("a new account picks its vibes, then gets a quest", async ({ api, page }) =
 });
 
 test("the last step opens today's quest", async ({ page }) => {
-  // A known bug, not a flaky test: coming from "/", the quest never loads until a refresh.
-  // The home page is kept alive behind onboarding, and QuestScreen's `meReady` only ever holds
-  // its first /me answer, from before onboarding. Fixing it fails this line: delete it then.
-  test.fail();
+  // Coming from "/": that page is kept alive behind onboarding, with what it knew before.
   await page.goto("/");
   await page.getByRole("link", { name: "Set your vibes" }).click();
   const onboarding = onboardingScreen(page);
