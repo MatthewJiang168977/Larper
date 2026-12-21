@@ -378,6 +378,9 @@ jobs:
       # clean commit through.
       - name: pre-commit hook blocks staged secrets
         run: bash scripts/test/pre-commit-hook.test.sh
+      # The commit-msg hook (.githooks/commit-msg) deletes Claude co-author lines only.
+      - name: commit-msg hook strips Claude co-author lines
+        run: bash scripts/test/commit-msg-hook.test.sh
 
   results:
     name: Load-test results (no session IDs or tokens)
