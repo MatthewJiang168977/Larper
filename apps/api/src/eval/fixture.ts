@@ -52,3 +52,23 @@ export function fixture(seed = 20261126): { places: EvalPlace[]; golden: Map<str
   }
   return { places, golden };
 }
+
+// Regression traps for the trust gate's rule d): a trade business filed under a leisure category,
+// and a twin that is a real leisure place. Both carry the same tags and sit on the same spot, so a
+// taste vector for those tags ranks them alike and only the gate tells them apart. They are not in
+// fixture() on purpose: adding places there moves the baseline's area stats.
+export function tradeNameTrap(at: { lat: number; lng: number }): { trap: EvalPlace; control: EvalPlace } {
+  const shared = {
+    lat: at.lat,
+    lng: at.lng,
+    categories: ['shopping', 'specialty_store', 'arts_crafts_and_hobby_store', 'hobby_shop'],
+    tags: ['art-supply', 'hobby-shop'],
+    vec: { 'art-supply': Math.SQRT1_2, 'hobby-shop': Math.SQRT1_2 },
+    confidence: 0.99,
+    chainLocations: 1,
+  };
+  return {
+    trap: { ...shared, id: '900001', overtureId: 'synthetic-trap-trade-name', name: 'Synthetic Plumbing and Heating' },
+    control: { ...shared, id: '900002', overtureId: 'synthetic-trap-control', name: 'Synthetic Hobby Shop' },
+  };
+}
