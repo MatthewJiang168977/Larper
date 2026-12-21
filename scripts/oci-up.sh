@@ -25,6 +25,8 @@
 #   WEB_ORIGIN=https://example.com  # the web app (CORS and Clerk's authorized parties)
 #   ACME_ENV=staging                # staging | production | off (no certificate)
 #   ACME_EMAIL=you@example.com      # optional ACME contact
+#   ADMIN_USER_IDS=<id>,<id>        # optional: who may use /admin/* (Larper user ids or
+#                                   # Clerk user_... ids, no spaces); unset: no admins
 # Then ports 80 and 443 open in the VCN security list and the VM's firewall, and the
 # API answers at https://$PUBLIC_HOST. Without PUBLIC_HOST both are SSH-only.
 #   SECURITY_LIST=open|closed|skip  # override the security list: e.g. closed to deploy
@@ -33,6 +35,10 @@
 # Needs: ~/larper-oci-instance.env (scripts/oci-capacity-probe.sh writes it), the SSH
 # key ~/.ssh/larper_oci, the OCI CLI, docker buildx (builder larper-multi), helm,
 # kubectl, and infra/terraform/aws applied (the SQS credentials).
+#
+# The Clerk secret key comes from WEB_ENV: ~/.oci/larper-web-prod.env when it exists,
+# else apps/web/.env.local. Only a production key (sk_live_) is written to the cluster;
+# ALLOW_DEV_CLERK=1 allows a development one (the local stand-in).
 #
 # What it does:
 #   1. runs infra/oci-k3s/bootstrap.sh on the VM (updates, SSH, firewall, k3s), then
@@ -110,7 +116,7 @@ PUBLIC_ENV=${PUBLIC_ENV:-$HOME/.oci/larper-public.env}
 if [[ -f $PUBLIC_ENV && $CLOSE == 0 ]]; then
   while IFS='=' read -r k v; do
     v=${v%$'\r'}
-    case $k in PUBLIC_HOST | WEB_ORIGIN | ACME_ENV | ACME_EMAIL) [[ -n ${!k:-} ]] || printf -v "$k" '%s' "$v" ;; esac
+    case $k in PUBLIC_HOST | WEB_ORIGIN | ACME_ENV | ACME_EMAIL | ADMIN_USER_IDS) [[ -n ${!k:-} ]] || printf -v "$k" '%s' "$v" ;; esac
   done < <(grep -E '^[A-Z_]+=' "$PUBLIC_ENV")
 fi
 PUBLIC_HOST=${PUBLIC_HOST:-}
@@ -118,6 +124,7 @@ PUBLIC_HOST=${PUBLIC_HOST:-}
 WEB_ORIGIN=${WEB_ORIGIN:-}
 ACME_ENV=${ACME_ENV:-staging}
 ACME_EMAIL=${ACME_EMAIL:-}
+ADMIN_USER_IDS=${ADMIN_USER_IDS:-}
 PUBLIC=0
 if [[ -n $PUBLIC_HOST ]]; then
   PUBLIC=1
@@ -134,11 +141,17 @@ SECURITY_LIST=${SECURITY_LIST:-$([[ $PUBLIC == 1 ]] && echo open || echo closed)
 # missing or malformed value stops the deploy here, before anything remote changes (a
 # resize's backup and reboot included), never as an empty Secret after the images.
 # --close writes no Secret.
-WEB_ENV=${WEB_ENV:-apps/web/.env.local}
+if [[ -z ${WEB_ENV:-} ]]; then
+  WEB_ENV=$HOME/.oci/larper-web-prod.env
+  [[ -e $WEB_ENV ]] || WEB_ENV=apps/web/.env.local
+fi
 DEMO_ENV=${DEMO_ENV:-$HOME/.oci/larper-demo.env}
 if [[ $CLOSE == 0 ]]; then
   # shellcheck source=lib/oci-secrets.sh
   source scripts/lib/oci-secrets.sh
+  if [[ -n $ADMIN_USER_IDS ]]; then
+    secret_shape "ADMIN_USER_IDS (environment or $PUBLIC_ENV)" "$ADMIN_IDS_RE" "$ADMIN_USER_IDS"
+  fi
   # aws-sqs: the ingest-worker's SQS key (infra/terraform/aws). A failed output stops
   # the script at the assignment.
   SQS_ACCESS_KEY_ID=$(terraform -chdir=infra/terraform/aws output -raw access_key_id)
@@ -186,6 +199,15 @@ if [[ $CLOSE == 0 ]]; then
     secret_shape "$privacy_what, needed: a values file sets privacy.deletes \"all\"" "$CLERK_SECRET_KEY_RE" "$CLERK_SECRET_KEY"
   elif [[ -n $CLERK_SECRET_KEY ]]; then
     secret_shape "$privacy_what" "$CLERK_SECRET_KEY_RE" "$CLERK_SECRET_KEY"
+  fi
+  # Prod runs Clerk's production instance: a development key in clerk-privacy or
+  # clerk-demo would break sign-in's account calls there.
+  if [[ -n $CLERK_SECRET_KEY ]]; then
+    log "Clerk secret key: from $WEB_ENV"
+    if [[ $CLERK_SECRET_KEY != sk_live_* && ${ALLOW_DEV_CLERK:-} != 1 ]]; then
+      echo "refusing to deploy: CLERK_SECRET_KEY in $WEB_ENV is not a production key (sk_live_...); ALLOW_DEV_CLERK=1 allows it" >&2
+      exit 1
+    fi
   fi
 fi
 
@@ -501,6 +523,13 @@ if [[ $PUBLIC == 1 ]]; then
     --set-string clerk.authorizedParties="$WEB_ORIGIN")
 fi
 
+admin_args "$ADMIN_USER_IDS"
+if [[ -n $ADMIN_USER_IDS ]]; then
+  log "admins: ADMIN_USER_IDS is set"
+else
+  log "no ADMIN_USER_IDS: no admins (/admin/* answers 404)"
+fi
+
 log "larper"
 # A cluster from before the per-service DB roles needs this once (see the script).
 scripts/pg-owner-createrole.sh
@@ -513,7 +542,7 @@ helm upgrade --install larper infra/helm/larper -n larper -f infra/helm/larper/v
   --set api.image="$REG/larper-api:$TAG" \
   --set postgres.backup.endpointURL="$ENDPOINT" \
   --set postgres.backup.serverName="$SERVER_NAME" \
-  "${restore[@]}" "${monitoring[@]}" "${public[@]}" "${demo[@]}" "${sentry[@]}" \
+  "${restore[@]}" "${monitoring[@]}" "${public[@]}" "${demo[@]}" "${sentry[@]}" "${admins[@]}" \
   --wait --timeout 20m
 
 log "backups"

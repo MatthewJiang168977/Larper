@@ -1,5 +1,25 @@
 # Move Larper to Clerk production
 
+**Cutover done 2026-12-03.** Production runs on Clerk's production instance. The steps
+below are kept as the record and the rollback reference.
+
+## After the cutover
+
+- The production keys are in the owner-local `~/.oci/larper-web-prod.env`.
+  `apps/web/.env.local` keeps the development keys, for local work.
+- Always deploy with the production `WEB_ENV`. `scripts/oci-up.sh` picks
+  `~/.oci/larper-web-prod.env` when it exists, logs the path it used, and refuses a
+  non-`sk_live_` key. If `WEB_ENV` is set in your shell, it wins: check that log line.
+  `ALLOW_DEV_CLERK=1` is for rehearsals, not production. The one exception is a rollback to the
+  development instance (section 4): `WEB_ENV=apps/web/.env.local ALLOW_DEV_CLERK=1`.
+  Also put the development demo user's id back in `DEMO_ENV`, or remove `DEMO_USER_ID` to
+  turn the demo off: a production id with a development key breaks the demo and its reset.
+- `scripts/demo-account.sh` reads the same file, so `create` and `reset` act on production
+  (each needs its own approval). `create` refuses while `DEMO_ENV` records a user that
+  isn't this instance's user for `DEMO_EMAIL`.
+- Making yourself admin: [Name the admin](#5-name-the-admin).
+- Inviting pilot users: [Inviting pilot users](#inviting-pilot-users).
+
 This procedure is for the owner. It changes live authentication, DNS, and deployment
 settings. Rehearse locally with test keys, then schedule a cutover that leaves time
 to verify both the web app and API. Keep the previous Vercel deployment, API
@@ -92,3 +112,47 @@ Reference [Clerk DNS, certificates and authorized parties](https://clerk.com/doc
   accounts and data created during the window for the next attempt.
 
 Reference [Clerk webhook setup and delivery](https://clerk.com/docs/guides/development/webhooks/syncing).
+
+## 5. Name the admin
+
+Do this last, after the cutover checks pass. User IDs belong to one Clerk instance, so an
+ID from before the cutover is not the right one.
+
+- [ ] Sign in on `https://playlarper.com` with your own account. Under **your data**,
+  choose **download my data** and read `account.id` in the file. The file holds your
+  personal data: keep it out of the repository.
+- [ ] Add `ADMIN_USER_IDS=<id>` to the owner-local `~/.oci/larper-public.env`. Several
+  admins are comma-separated with no spaces; Larper IDs (digits) and Clerk IDs
+  (`user_...`) both work. Never commit a real ID. Leave the file's other lines as they are.
+- [ ] Rerun `scripts/oci-up.sh` from `C:\dev\larper`. It is a production deploy, so it
+  needs its own approval. Its output should say `admins: ADMIN_USER_IDS is set`.
+- [ ] Signed in as that account, `https://playlarper.com/admin/places` loads. Signed out
+  or as another account, it shows "not found".
+
+To remove admins, delete the line (and unset the variable) and run the deploy again.
+
+## Inviting pilot users
+
+Invite with `scripts/invite.sh`, not from the Clerk dashboard. A dashboard invitation can't
+set a redirect URL, so its link opens Clerk's Account Portal instead of Larper's themed
+sign-up page. The script sends each invitation with
+`redirect_url=https://playlarper.com/sign-up`.
+
+It sends real email from the production instance, so running it without `--dry-run` is a
+live Clerk change and needs the owner's approval.
+
+- [ ] Keep the production `CLERK_SECRET_KEY` (`sk_live_...`) in
+  `~/.oci/larper-web-prod.env` (or name another file in `WEB_ENV`), outside the repository.
+  The script refuses any other kind of key.
+- [ ] Check the list first. This reads no key and sends nothing:
+  `scripts/invite.sh --dry-run --file list.txt`. One address per line; `#` starts a comment.
+  Keep the list outside the repository.
+- [ ] Send: `scripts/invite.sh --file list.txt`, or `scripts/invite.sh a@example.com
+  b@example.com`. Invitations expire after 30 days; change that with `--expires-days N`.
+- [ ] Read the line for each address: `invited`, `already invited`, `already a user` or
+  `error: ...`. The script exits non-zero if any errored and never retries. After
+  `no response from Clerk`, check the dashboard's invitations. Running the list again does
+  not invite anyone twice. Clerk limits invitations to 100 requests an hour; the script
+  stops sending when it is rate limited.
+- [ ] Open the first invitation yourself (a disposable address) and confirm the link lands
+  on `https://playlarper.com/sign-up` and the sign-up completes.

@@ -94,44 +94,66 @@ func orNull(p *string) any {
 // tagFile streams the parquet file and returns copy-ready rows for places that
 // fire at least one tag, each with why its point is suspect (NULL if it isn't).
 func tagFile(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationCheck) ([][]any, int, error) {
+	var out [][]any
+	read, err := eachRow(path, func(p overtureRow) {
+		res, ok := tagRow(p, tax, minConf)
+		if !ok {
+			return
+		}
+		out = append(out, []any{
+			p.OvertureID, *p.Name, *p.Lng, *p.Lat, p.Hierarchy, orNull(p.Brand),
+			taxonomy.ChainKey(*p.Name, str(p.Brand)),
+			res.Tags, taxonomy.VectorLiteral(res.Vec), float32(*p.Confidence),
+			orNull(p.Website), orNull(p.Instagram), orNull(p.Phone),
+			orNull(ptr(suspect(loc, p))),
+		})
+	})
+	if err != nil {
+		return nil, read, err
+	}
+	return out, read, nil
+}
+
+// eachRow streams the parquet file's rows to fn and returns how many it read.
+func eachRow(path string, fn func(overtureRow)) (int, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, 0, err
+		return 0, err
 	}
 	defer f.Close()
 
 	r := parquet.NewGenericReader[overtureRow](f)
 	defer r.Close()
 
-	var out [][]any
 	read := 0
 	buf := make([]overtureRow, 4096)
 	for {
 		n, err := r.Read(buf)
 		for _, p := range buf[:n] {
 			read++
-			if p.Name == nil || p.Lng == nil || p.Lat == nil || p.Confidence == nil || *p.Confidence < minConf {
-				continue
-			}
-			res := tax.Tag(taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
-			if res.Vec == nil {
-				continue
-			}
-			out = append(out, []any{
-				p.OvertureID, *p.Name, *p.Lng, *p.Lat, p.Hierarchy, orNull(p.Brand),
-				taxonomy.ChainKey(*p.Name, str(p.Brand)),
-				res.Tags, taxonomy.VectorLiteral(res.Vec), float32(*p.Confidence),
-				orNull(p.Website), orNull(p.Instagram), orNull(p.Phone),
-				orNull(ptr(suspect(loc, p))),
-			})
+			fn(p)
 		}
 		if err == io.EOF {
-			return out, read, nil
+			return read, nil
 		}
 		if err != nil {
-			return nil, read, err
+			return read, err
 		}
 	}
+}
+
+// usable reports whether a row has what a load needs, at enough confidence.
+func usable(p overtureRow, minConf float64) bool {
+	return p.Name != nil && p.Lng != nil && p.Lat != nil && p.Confidence != nil && *p.Confidence >= minConf
+}
+
+// tagRow is the loader's keep rule: a usable row that fires at least one tag.
+func tagRow(p overtureRow, tax *taxonomy.Taxonomy, minConf float64) (taxonomy.Result, bool) {
+	if !usable(p, minConf) {
+		return taxonomy.Result{}, false
+	}
+	res := tax.Tag(taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
+	return res, res.Vec != nil
 }
 
 // suspect is why a place never reaches a deck, or "": the reported list, then the

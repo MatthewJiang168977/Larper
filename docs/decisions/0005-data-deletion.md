@@ -118,7 +118,7 @@ Owner steps:
    in a values file: an unquoted `off` reads as false (treated as off).
 4. Turn on `all` after `history` has been checked, in two deploys:
    - First deploy a `scripts/oci-up.sh` that writes the Secret `clerk-privacy` (key
-     `secretKey`) from `CLERK_SECRET_KEY` in `apps/web/.env.local`, the same key the demo
+     `secretKey`) from `CLERK_SECRET_KEY` in `WEB_ENV`, the same key the demo
      uses. It writes the Secret whenever that file has the key, whether or not the demo
      is on. Check that the Secret exists and holds the same key as `clerk-demo` (compare
      hashes; don't print it).
@@ -129,7 +129,7 @@ Owner steps:
    With `all`, the chart gives the API `CLERK_SECRET_KEY` from that Secret whether or
    not `demo.enabled`; the demo's key is not rendered a second time. `helm template`
    refuses `all` with no `privacy.clerkSecret.name`, and `oci-up.sh` refuses a values
-   file that sets `all` without a well-formed key in `apps/web/.env.local`, because
+   file that sets `all` without a well-formed key in `WEB_ENV`, because
    `PRIVACY_DELETES=all` with no key makes the API pods exit at startup and crash-loop.
    The chart can't check that the Secret exists: a missing one leaves the new pods in
    `CreateContainerConfigError` (the old ones keep serving). Both deploys are live

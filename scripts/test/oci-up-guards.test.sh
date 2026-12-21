@@ -24,7 +24,7 @@ fails=0
 FAKE_SQS_SECRET=$(printf 'abcdefghij%.0s' 1 2 3 4) # 40 characters
 FAKE_S3_SECRET=$(printf 'Zyxwvutsrq%.0s' 1 2 3 4)
 FAKE_S3_ID=$(printf '0123456789%.0s' 1 2 3 4)
-FAKE_CLERK_KEY=$(printf 'sk_%s_%s' test FakeFakeFake123)
+FAKE_CLERK_KEY=$(printf 'sk_%s_%s' live FakeFakeFake123)
 FAKE_TF=good FAKE_S3=none FAKE_CHECK=none FAKE_DEMO=none FAKE_SENTRY=none FAKE_PRIVACY=none
 check() { # description, command...
   local what=$1; shift
@@ -141,7 +141,7 @@ run_up() { # FAKE_OCI mode, FAKE_GIT_STATUS, oci-up.sh arguments...
   sandbox
   env -i PATH="$BOX/bin:/usr/bin:/bin" HOME="$BOX/home" FAKE_DIR="$BOX" FAKE_OCI="$mode" \
     FAKE_GIT_STATUS="$status" OCI_ENV_FILE="$BOX/instance.env" OCI_CLI_CONFIG_FILE="$BOX/home/.oci/config" \
-    PUBLIC_ENV=/nonexistent SSH_KEY="$BOX/no-key" FAKE_TF="$FAKE_TF" FAKE_SQS_SECRET="$FAKE_SQS_SECRET" \
+    PUBLIC_ENV="${FAKE_PUBLIC_ENV:-/nonexistent}" ADMIN_USER_IDS="${FAKE_ADMINS:-}" SSH_KEY="$BOX/no-key" FAKE_TF="$FAKE_TF" FAKE_SQS_SECRET="$FAKE_SQS_SECRET" \
     S3_ENV="$BOX/s3.env" CHECK_ENV="$BOX/check.env" DEMO_ENV="$BOX/demo.env" WEB_ENV="$BOX/web.env" \
     SENTRY_ENV="$BOX/sentry.env" PRIVACY_VALUES_FILES="$PRIVACY_FILES" \
     timeout 60 "$BASH_BIN" "$UP" "$@" >"$BOX/out" 2>&1
@@ -311,11 +311,94 @@ if command -v helm >/dev/null; then
   check "privacy_sets_all agrees with the chart for the Oracle values ($read_all)" test "$rendered" == "$read_all"
 fi
 
+# 10d. ADMIN_USER_IDS, from the environment or PUBLIC_ENV: a malformed list stops the
+#      deploy before anything remote, without printing it; a good one gets past.
+for bad in "abc" "1, 2" "1,,2" "1," "user_" "1;2"; do
+  FAKE_ADMINS=$bad
+  run_up good ""
+  check "admins '$bad': refused, nothing remote" bash -c "[[ $RC != 0 ]] && grep -q 'ADMIN_USER_IDS (environment or .*) isn.t in the expected shape' '$BOX/out' && [[ ! -s '$BOX/oci-calls' && ! -s '$BOX/deploy-calls' ]]"
+done
+FAKE_ADMINS=1,user_test2
+run_up good ""
+check "admins, well-formed: gets past the checks to the first remote step" reached_remote
+FAKE_ADMINS=
+pub=$(mktemp)
+printf 'ADMIN_USER_IDS=not-an-id\r\n' >"$pub"
+FAKE_PUBLIC_ENV=$pub
+run_up good ""
+check "admins from PUBLIC_ENV: read and checked" said "ADMIN_USER_IDS (environment or .*) isn't in the expected shape"
+check "admins from PUBLIC_ENV: not printed" bash -c "! grep -q not-an-id '$BOX/out'"
+FAKE_ADMINS=7
+run_up good ""
+check "admins: the environment wins over PUBLIC_ENV" reached_remote
+FAKE_ADMINS=
+printf 'ADMIN_USER_IDS=12,user_test2\r\n' >"$pub"
+run_up good ""
+check "admins from PUBLIC_ENV, CRLF: accepted" reached_remote
+FAKE_PUBLIC_ENV=
+rm -f "$pub"
+
+# 10e. The helm arguments: none when unset; commas escaped, so the chart gets the whole list.
+admin_argv() { (source scripts/lib/oci-secrets.sh; set -eu; admin_args "$1"; printf '%s|' "${admins[@]}"); }
+check "admin_args, empty: no helm argument" test "$(admin_argv '')" == "|"
+check "admin_args: commas escaped" test "$(admin_argv '1,user_a')" == '--set-string|api.adminUserIds=1\,user_a|'
+check "oci-up.sh passes them to helm upgrade" grep -q '"${admins\[@\]}"' "$UP"
+if command -v helm >/dev/null; then
+  got=$( (source scripts/lib/oci-secrets.sh; admin_args '1,user_a'
+    helm template larper infra/helm/larper -n larper -s templates/api.yaml -f infra/helm/larper/values-oci.yaml \
+      --set postgres.backup.endpointURL=https://objectstorage.example.invalid "${admins[@]}") | grep 'ADMIN_USER_IDS' || true)
+  check "the chart renders the whole list" grep -qF 'value: "1,user_a"' <<<"$got"
+fi
+
 # 11. --close writes no Secret, so a broken source doesn't stop it.
 FAKE_TF=fail
 run_up good "" --close
 FAKE_TF=good
 check "--close with terraform failing: still gets to the security list" reached_remote
+
+# 11b. Only a production Clerk key goes to the cluster, unless ALLOW_DEV_CLERK=1.
+#      WEB_ENV unset: ~/.oci/larper-web-prod.env when it exists, else apps/web/.env.local
+#      (here a copy of the script in a temp tree, so the real file is never read).
+DEV_KEY=$(printf 'sk_%s_%s' test FakeFakeFake123)
+run_clerk() { # prod|dev|"": the key in HOME's prod file; same for the tree's .env.local; VAR=value...
+  local prod=$1 local_key=$2; shift 2
+  FAKE_PRIVACY=all
+  sandbox
+  FAKE_PRIVACY=none
+  mkdir -p "$BOX/tree/scripts" "$BOX/tree/apps/web"
+  cp "$UP" "$BOX/tree/scripts/" && cp -r scripts/lib "$BOX/tree/scripts/"
+  local pair file key
+  for pair in "$BOX/home/.oci/larper-web-prod.env:$prod" "$BOX/tree/apps/web/.env.local:$local_key"; do
+    file=${pair%:*} key=
+    case ${pair##*:} in prod) key=$FAKE_CLERK_KEY ;; dev) key=$DEV_KEY ;; *) continue ;; esac
+    printf 'CLERK_SECRET_KEY=%s\n' "$key" >"$file"
+  done
+  # (cd: the copy runs from the temp tree.)
+  (cd "$BOX/tree" && env -i PATH="$BOX/bin:/usr/bin:/bin" HOME="$BOX/home" FAKE_DIR="$BOX" FAKE_OCI=good \
+    OCI_ENV_FILE="$BOX/instance.env" OCI_CLI_CONFIG_FILE="$BOX/home/.oci/config" PUBLIC_ENV=/nonexistent \
+    SSH_KEY="$BOX/no-key" FAKE_TF=good FAKE_SQS_SECRET="$FAKE_SQS_SECRET" S3_ENV="$BOX/s3.env" \
+    CHECK_ENV="$BOX/check.env" DEMO_ENV="$BOX/demo.env" SENTRY_ENV="$BOX/sentry.env" \
+    PRIVACY_VALUES_FILES="$BOX/privacy.yaml" "$@" timeout 60 "$BASH_BIN" scripts/oci-up.sh) >"$BOX/out" 2>&1
+  RC=$?; [[ -n ${DEBUG:-} ]] && { echo "--- rc=$RC"; cat "$BOX/out"; }
+}
+refused_dev() { [[ $RC != 0 ]] && said "is not a production key" && no_remote && prints_no_secret; }
+run_clerk prod dev
+check "clerk key: the prod file wins over .env.local" reached_remote
+check "clerk key: logs the file it used" said "Clerk secret key: from .*/\.oci/larper-web-prod\.env"
+check "clerk key: prints no secret" prints_no_secret
+run_clerk "" prod
+check "clerk key: no prod file, falls back to .env.local" said "Clerk secret key: from apps/web/\.env\.local"
+run_clerk "" dev
+check "clerk key: a development key is refused, nothing remote" refused_dev
+run_clerk dev prod
+check "clerk key: a development key in the prod file is refused, no fallback" refused_dev
+run_clerk "" dev ALLOW_DEV_CLERK=0
+check "clerk key: ALLOW_DEV_CLERK=0 doesn't allow it" refused_dev
+run_clerk "" dev ALLOW_DEV_CLERK=1
+check "clerk key: ALLOW_DEV_CLERK=1 allows it" reached_remote
+run_clerk prod "" WEB_ENV=apps/web/.env.local
+check "clerk key: an explicit WEB_ENV beats the prod file" said 'in apps/web/\.env\.local), needed'
+check "the local stand-in deploys with the development key" grep -q 'WEB_ENV=apps/web/.env.local ALLOW_DEV_CLERK=1' infra/oci-k3s/test/run.sh
 
 # 12. scripts/oci-reload-places.sh fails closed the same way: a clean tree only, every
 #     value checked first, and its first remote steps are reads, so a failed check or a

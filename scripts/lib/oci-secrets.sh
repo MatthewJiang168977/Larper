@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # The values scripts/oci-up.sh writes into Kubernetes Secrets, each read into a variable
-# and checked before anything remote changes.
+# and checked before anything remote changes (and ADMIN_USER_IDS, a chart value, checked
+# the same way).
 #
 # Two rules, because each one alone has a hole:
 # - Every value is a plain assignment, `v=$(...)`. Under `set -e` + `inherit_errexit`
@@ -24,6 +25,9 @@ PING_URL_RE='^https://[^[:space:]]+$'
 CLERK_SECRET_KEY_RE='^sk_(test|live)_[A-Za-z0-9]+$'
 CLERK_USER_ID_RE='^user_[A-Za-z0-9]+$'
 SENTRY_DSN_RE='^https://[0-9a-f]{32}@o[0-9]+\.ingest(\.[a-z]{2})?\.sentry\.io/[0-9]+$' # a Sentry project's DSN
+
+# Larper user ids (digits) or Clerk ids (user_...), comma-separated, no spaces.
+ADMIN_IDS_RE='^([0-9]+|user_[A-Za-z0-9]+)(,([0-9]+|user_[A-Za-z0-9]+))*$'
 
 secret_shape() { # what (and where it comes from), regex, value
   if [[ -z $3 ]]; then
@@ -54,6 +58,14 @@ privacy_sets_all() {
       END { exit !found }' "$f" && return 0
   done
   return 1
+}
+
+# admin_args IDS: sets the array admins to the helm arguments for api.adminUserIds; empty
+# IDS: no arguments, so the chart keeps its default (no admins). The commas are escaped,
+# or helm would read each id after the first as another key.
+admin_args() {
+  admins=()
+  if [[ -n $1 ]]; then admins=(--set-string "api.adminUserIds=${1//,/\\,}"); fi
 }
 
 env_value() { # file, key: the value of its first KEY=value line, CR and quotes stripped; empty if none

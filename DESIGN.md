@@ -97,6 +97,7 @@ window; disabled is dashed, flat and `not-allowed`; focus is a 2px ink outline w
   blend is pinned (see Map phases), and `useReducedMotion` gates the JS animation. New motion must
   do the same.
 - No smooth-scroll libraries, particles, glass or blur effects.
+- Parked ideas for bigger motion (quest reveal line, stamp-to-journal, launch clip): [docs/plans/motion-design.md](docs/plans/motion-design.md).
 
 ## Copy
 

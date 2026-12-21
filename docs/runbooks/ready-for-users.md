@@ -4,6 +4,9 @@ Written 2026-11-30. **Nothing here has been run or changed.** Each proposal need
 approval ([CLAUDE.md](../../CLAUDE.md)); approving one approves nothing else. The commands
 have not been tried.
 
+The first deploy of the quality engine (migrations 0023-0026, `reliability-worker`) has its own
+runbook: [deploy-quality-engine.md](deploy-quality-engine.md).
+
 ## The Redis and Redpanda restarts
 
 **Finding: the whole VM restarts. Redis and Redpanda are not failing on their own.**

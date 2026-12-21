@@ -1,0 +1,12 @@
+[
+  {"overture_id": "synthetic-1", "name": "Example Thrift", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["shopping", "second_hand_store"], "website": "https://example.com", "postcode": "10003"},
+  {"overture_id": "synthetic-2", "name": "Example Auto Salvage", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["shopping", "second_hand_store", "junkyard"], "postcode": "10003"},
+  {"overture_id": "synthetic-3", "name": "Example Poke Bowl", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["food_and_drink", "restaurant"], "postcode": "10003"},
+  {"overture_id": "synthetic-4", "name": "Example Realty Llc", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["food_and_drink", "restaurant", "italian_restaurant"], "postcode": "10003"},
+  {"overture_id": "synthetic-5", "name": "923 Example Avenue", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["cultural_and_historic", "historic_site"], "postcode": "10003"},
+  {"overture_id": "synthetic-6", "name": "Six Garfield Place", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["cultural_and_historic", "historic_site"], "postcode": "10003"},
+  {"overture_id": "synthetic-7", "name": "Example Corner", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["food_and_drink", "casual_eatery"], "alternates": ["coffee_shop"], "postcode": "10003"},
+  {"overture_id": "synthetic-8", "name": "Example Plain Office", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["services_and_business", "office"], "postcode": "10003"},
+  {"overture_id": "synthetic-9", "name": "Example Doubtful Cafe", "lng": -73.99, "lat": 40.73, "confidence": 0.6, "hierarchy": ["food_and_drink", "cafe"], "postcode": "10003"},
+  {"overture_id": "synthetic-10", "name": "Example Cafe - CLOSED", "lng": -73.99, "lat": 40.73, "confidence": 0.9, "hierarchy": ["food_and_drink", "cafe"], "postcode": "10003"}
+]

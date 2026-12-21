@@ -239,7 +239,7 @@ flowchart LR
      On the cluster both are Helm values: `api.questGate.minConfidence` and `api.questGate.closedOnArrival`.
    - Candidates are scored in TypeScript, and the top 200 are cached for 10 min.
    - The curator's "closed" and "bad fit" (`place_facts`, migration 0023) are applied after the cache.
-     Curators are named in `ADMIN_USER_IDS` (Helm `api.adminUserIds`) and use `/admin/places`.
+     Curators are named in `ADMIN_USER_IDS` (Helm `api.adminUserIds`; on Oracle, `ADMIN_USER_IDS` in `~/.oci/larper-public.env`) and use `/admin/places`.
    - What people report (wasn't open, skipped as closed, check-ins) feeds `reliability-worker`, which keeps
      `place_reliability` (migration 0024): doubtful places drop down, suspended ones are not offered until
      hand-verified ([design](docs/plans/quality-engine.md)).
