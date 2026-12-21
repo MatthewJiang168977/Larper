@@ -77,7 +77,8 @@ RAM**: the stack takes ~7.5 GB in Docker's VM.
 ```bash
 git clone https://github.com/MatthewJiang168977/Larper.git && cd Larper
 pnpm install                                     # ~2 min the first time
-git config core.hooksPath .githooks                # pre-commit: gitleaks blocks staged secrets (needs Docker)
+git config core.hooksPath .githooks                # pre-commit: gitleaks blocks staged secrets (needs Docker);
+                                                   # commit-msg: drops Claude co-author lines
 cp apps/web/.env.example apps/web/.env.local     # then paste your Clerk keys
 ./scripts/up.sh
 ```
