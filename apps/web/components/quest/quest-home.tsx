@@ -516,7 +516,7 @@ export function QuestScreen({ api, location, renderAccountControl, previewContro
         {loc?.source === "demo" ? (
           <DemoNotice loc={loc} demo={!!me?.demo} onRetry={retryLocation} retrying={locating} />
         ) : (
-          loc?.note && <p className="field-label self-start rounded bg-paper/90 px-2 py-1">{loc.note}</p>
+          loc?.note && <p className="larper-quest-location-note field-label self-start rounded bg-paper/90 px-2 py-1">{loc.note}</p>
         )}
 
         {fixing && (

@@ -722,7 +722,7 @@ describe("QuestHome: checking in", () => {
   });
 
   it("uses a ?at= override as is, without asking the GPS", async () => {
-    location = { lat: 40.7, lng: -74, source: "override", note: "Location set by ?at=" };
+    location = { lat: 40.7, lng: -74, source: "override", note: "Location set by this link" };
     routes["/quests/today"] = ok(withQuest);
     routes["/quests/q1/complete"] = ok({ id: "q1", status: "completed" });
     render(<QuestHome />);

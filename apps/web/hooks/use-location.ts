@@ -62,7 +62,7 @@ function accuracyChanged(prev: number | undefined, next: number) {
 function parseAt(at: string | null): Located | null {
   const [lat, lng] = (at ?? "").split(",").map(Number);
   if (!at || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return { lat, lng, source: "override", note: "Location set by ?at=" };
+  return { lat, lng, source: "override", note: "Location set by this link" };
 }
 
 // Facts about the browser that don't change while the page is open. Read through

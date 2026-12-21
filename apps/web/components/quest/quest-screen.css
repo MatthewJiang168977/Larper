@@ -65,6 +65,12 @@
 .larper-quest-clerk-trigger .larper-quest-clerk-trigger-avatar { display: none; }
 .larper-quest-clerk-trigger::before { content: "account" / ""; }
 
+/* The account menu opens over the location note. Its edges would show around the menu, so
+   it's hidden while the menu is open. Errors and other notices stay. */
+.larper-quest-menu:has(.larper-quest-navigation [aria-expanded="true"]) ~ * > :is(.larper-quest-location-note, .larper-demo-notice) {
+  visibility: hidden;
+}
+
 .larper-demo-notice-surface {
   background: var(--larper-os-window);
   color: var(--larper-os-ink);
