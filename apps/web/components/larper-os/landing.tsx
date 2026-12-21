@@ -1,3 +1,4 @@
+import { LandingQuestIdeas } from "./landing-quest-ideas";
 import { LegalLinks } from "./legal-links";
 import type { ReactNode } from "react";
 import { larperOsClassName } from "@/app/larper-os";
@@ -16,12 +17,7 @@ export function LarperLanding({ actions, preview = false }: { actions: ReactNode
               <p>one quest a day: the most niche spot near you that fits your taste.</p>
             </OSQuestPanel>
             <OSQuestPanel>
-              <h2 className="larper-landing-list-title">now offering</h2>
-              <ul className="larper-landing-list">
-                <li>hojicha soft serve in a mall basement.</li>
-                <li>a photobooth bar.</li>
-                <li>the dumpling counter with no sign.</li>
-              </ul>
+              <LandingQuestIdeas />
             </OSQuestPanel>
             <div className="larper-landing-actions">{actions}</div>
             <LegalLinks />
