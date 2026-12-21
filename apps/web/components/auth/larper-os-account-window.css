@@ -64,39 +64,110 @@
 /* Deleting an account: a red edge, never the pool fill. */
 .larper-os .larper-os-button[data-danger]:not(:disabled) { border: 2px solid var(--larper-os-red); }
 
-/* Clerk's card: no frame of its own, and its page list as a row of tabs above the page. */
-.larper-account :is(.cl-rootBox, .cl-cardBox, .cl-card, .cl-scrollBox) {
+/* Clerk's profile, laid out as part of the window. Its root and card are not boxes of their own
+   (no nested card, nothing wider than the dock): their parts sit straight in the window body,
+   which lets Clerk's footer go last, under "sign out", at the end of the window. */
+.larper-account .larper-os-body { grid-template-columns: minmax(0, 1fr); }
+.larper-account :is(.cl-rootBox, .cl-cardBox) { display: contents; }
+.larper-account .cl-scrollBox,
+.larper-account .cl-pageScrollBox,
+.larper-account .cl-profilePageContent {
   width: 100%;
-  max-width: 100%;
+  min-width: 0;
   height: auto;
   min-height: 0;
+  padding: 0;
   background: none;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
 
-.larper-account .cl-cardBox { flex-direction: column; }
-.larper-account .cl-navbar { flex: none; width: 100%; max-width: 100%; background: none; }
-/* Clerk's own "account / manage your account info" heading repeats the window title. */
-.larper-account .cl-navbar .cl-header,
-.larper-account .cl-navbar p:has(+ .cl-navbarButtons) { display: none; }
-.larper-account .cl-navbarButtons { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+/* The pages as tabs, on every width: Clerk's phone hamburger and its "account / manage your
+   account info." heading go (the window title already says where you are). */
+.larper-account .cl-navbarMobileMenuRow { display: none !important; }
+.larper-account .cl-navbar {
+  position: static !important;
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  transform: none !important;
+  visibility: visible !important;
+}
+.larper-account .cl-navbar > div { padding: 0; gap: 0; }
+.larper-account .cl-navbar div:has(> h1) { display: none; }
+.larper-account .cl-navbarButtons {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  padding-inline: 2px;
+  border-bottom: 1px solid var(--larper-os-ink);
+}
 
+/* A tab is a menu-bar word (Jersey, lowercase, no icon). The open one is butter, as the menu bar
+   marks where you are, and sits on the rule like a folder tab. */
 .larper-account .cl-navbarButton {
+  width: auto;
+  min-width: var(--larper-os-tap-min);
   min-height: var(--larper-os-tap-min);
-  border: 1px solid var(--larper-os-ink);
+  margin-bottom: -1px;
+  padding: 0 10px;
+  justify-content: center;
+  background: none;
+  color: var(--larper-os-ink);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--larper-os-radius-tag) var(--larper-os-radius-tag) 0 0;
+  box-shadow: none;
+  opacity: 1;
+  font: 400 24px/1 var(--larper-os-font-pixel), system-ui, sans-serif;
   text-transform: lowercase;
 }
+.larper-account .cl-navbarButton::before,
+.larper-account .cl-navbarButton::after { content: none; }
+.larper-account .cl-navbarButtonIcon { display: none; }
+.larper-account .cl-navbarButtonText { font: inherit; }
+.larper-account .cl-navbarButton.cl-active {
+  background: var(--larper-os-butter);
+  border-color: var(--larper-os-ink);
+}
+.larper-account .cl-navbarButton:focus-visible { outline: 2px solid var(--larper-os-ink); outline-offset: 2px; }
+@media (hover: hover) {
+  .larper-account .cl-navbarButton:hover { background: var(--larper-os-butter); }
+}
 
-.larper-account .cl-navbarButton[data-active="true"],
-.larper-account .cl-navbarButton[aria-current="page"] { background: var(--larper-os-ink); color: var(--larper-os-window); }
-.larper-account .cl-navbarMobileMenuButton { min-width: var(--larper-os-tap-min); min-height: var(--larper-os-tap-min); }
-.larper-account .cl-pageScrollBox { padding: 8px 0 0; }
-.larper-account .cl-profileSection { border-color: var(--larper-os-ink); }
-.larper-account :is(.cl-profileSectionTitleText, .cl-headerTitle, .cl-navbarButton) {
+/* "Secured by Clerk" (and a development instance's badge) once, at the end of the window. */
+.larper-account .cl-navbar .cl-footerItem { display: none; }
+.larper-account .cl-footer {
+  display: flex !important;
+  order: 1;
+  justify-content: center;
+  margin: 0;
+  padding: 4px 0 0;
+}
+
+/* One column in the dock: Clerk's label-beside-content rows don't fit 520px. */
+.larper-account .cl-page { gap: 12px; }
+.larper-account .cl-profilePage { gap: 12px; }
+.larper-account .cl-profileSection {
+  flex-direction: column-reverse;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--larper-os-ink);
+  border-color: var(--larper-os-ink);
+}
+.larper-account :is(.cl-profileSectionHeader, .cl-profileSectionContent) { width: 100%; min-width: 0; }
+.larper-account :is(.cl-profileSectionTitleText, .cl-headerTitle) {
   font-family: var(--larper-os-font-body), system-ui, sans-serif;
 }
+
+/* The window's footer note: its two halves apart, not run together. */
+.larper-account .larper-os-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 
 /* Deleting an account goes through "your data", never Clerk's own section. */
 .larper-account :is(.cl-profileSection__danger, .cl-profilePage__danger) { display: none; }

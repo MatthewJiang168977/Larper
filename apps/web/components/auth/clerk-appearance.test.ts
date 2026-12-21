@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  avatarInitials, avatarInitialsAppearance, CLERK_APPEARANCE, larperOsAuthAppearance, userProfileAppearance,
+  avatarInitials, avatarInitialsAppearance, CLERK_APPEARANCE, larperOsAuthAppearance, larperOsSignUpAppearance,
+  userProfileAppearance,
 } from "./clerk-appearance";
 
 const css = readFileSync(join(__dirname, "../../app/larper-os.css"), "utf8");
@@ -43,8 +44,15 @@ describe("CLERK_APPEARANCE", () => {
   it("uses the OS button treatment and leaves motion off", () => {
     const b = CLERK_APPEARANCE.elements.formButtonPrimary;
     expect(CLERK_APPEARANCE.variables.borderRadius).toBe("var(--larper-os-radius-tag)");
+    // The primary button (DESIGN.md): pool, black text, 2px border, the deeper offset shadow, Jersey.
     expect(b.border).toBe("1px solid var(--larper-os-ink)");
-    expect(b.boxShadow).toBe("var(--larper-os-shadow-raised)");
+    expect(b.borderWidth).toBe("2px");
+    expect(b.boxShadow).toBe("var(--larper-os-shadow-primary)");
+    expect(b.backgroundColor).toBe("var(--larper-os-pool)");
+    expect(b.color).toBe("var(--larper-os-ink)");
+    expect(b.fontFamily).toMatch(/^var\(--larper-os-font-pixel\)/);
+    expect(CLERK_APPEARANCE.elements.socialButtonsBlockButton.boxShadow).toBe("var(--larper-os-shadow-raised)");
+    expect(CLERK_APPEARANCE.elements.formFieldLabel.textTransform).toBe("lowercase");
     expect(b.backgroundImage).toBe("none");
     expect(CLERK_APPEARANCE.theme).toBe("simple");
     expect(b.transition).toBe("none");
@@ -74,6 +82,26 @@ describe("CLERK_APPEARANCE", () => {
     expect(CLERK_APPEARANCE.elements.modalContent).toBe("larper-os larper-os-clerk-modal");
     expect(userProfileAppearance(null).elements.rootBox).toBe("larper-os-clerk-profile");
     expect(json).not.toMatch(/"display":"none"|developmentModeWarning|unsafe_disableDevelopmentModeWarnings/);
+  });
+});
+
+describe("sign-up while sign-ups are restricted", () => {
+  const e = larperOsSignUpAppearance.elements;
+
+  it("draws Clerk's icon as a primary tile: pool, ink, 2px border, the deeper shadow", () => {
+    expect(e.header["& > div > svg:first-child"]).toMatchObject({
+      backgroundColor: "var(--larper-os-pool)",
+      color: "var(--larper-os-ink)",
+      border: "2px solid var(--larper-os-ink)",
+      boxShadow: "var(--larper-os-shadow-primary)",
+    });
+  });
+
+  it("drops the email-support row, and keeps the rest of the sign-up form's look", () => {
+    expect(e.card["& > div:has(> .cl-button:only-child)"]).toEqual({ display: "none" });
+    expect(e.card).toMatchObject(larperOsAuthAppearance.elements.card);
+    expect(e.formButtonPrimary).toBe(larperOsAuthAppearance.elements.formButtonPrimary);
+    expect(larperOsSignUpAppearance.variables).toBe(CLERK_APPEARANCE.variables);
   });
 });
 

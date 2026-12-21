@@ -1,6 +1,6 @@
 import { ClerkLoading, SignUp } from "@clerk/nextjs";
 import { Suspense } from "react";
-import { larperOsAuthAppearance } from "@/components/auth/clerk-appearance";
+import { larperOsSignUpAppearance } from "@/components/auth/clerk-appearance";
 import { LarperOsAuthShell } from "@/components/auth/larper-os-auth-shell";
 
 // Clerk's form reads the URL (path routing) at request time, which can't be part of
@@ -15,7 +15,7 @@ export default function SignUpPage() {
         <p className="larper-os-auth-loading" role="status">loading sign-up…</p>
       </ClerkLoading>
       <Suspense fallback={null}>
-        <SignUp appearance={larperOsAuthAppearance} />
+        <SignUp appearance={larperOsSignUpAppearance} />
       </Suspense>
     </LarperOsAuthShell>
   );
