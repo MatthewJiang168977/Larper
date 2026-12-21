@@ -161,6 +161,26 @@ func TestRetireFlagsClosedAndGonePlaces(t *testing.T) {
 			})
 		}
 	})
+	t.Run("an extract that untags everything fails and flags nothing", func(t *testing.T) {
+		for name, o := range map[string]Options{"covered box": {Release: "R", Box: &box}, "coverage unknown": {Release: "R"}} {
+			t.Run(name, func(t *testing.T) {
+				tx, add, get := begin(t)
+				all := map[string]string{}
+				none := map[string]bool{}
+				for i := range minGoneLimit + 1 {
+					add(fmt.Sprint("u", i), 10.05, nil)
+					all[fmt.Sprint("retire-test-u", i)], none[fmt.Sprint("retire-test-u", i)] = "open", true
+				}
+				_, err := retire(ctx, tx, all, none, o)
+				if err == nil || !strings.Contains(err.Error(), "no longer get a tag") {
+					t.Fatalf("got %v, want the untagged-limit error", err)
+				}
+				if s := get("u0"); s != "" {
+					t.Errorf("flagged %q despite failing", s)
+				}
+			})
+		}
+	})
 	t.Run("a truncated extract fails and flags nothing", func(t *testing.T) {
 		tx, add, get := begin(t)
 		for i := range minGoneLimit + 1 {

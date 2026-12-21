@@ -3,8 +3,6 @@ package places
 import (
 	"context"
 	"fmt"
-	"maps"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -20,10 +18,10 @@ import (
 //
 // The same goes for a loaded place the taxonomy no longer tags. The merge only writes places
 // that fire a tag, so without this one that lost its only tag would keep the old one and stay
-// in decks. A later load that tags it again unflags it.
+// in decks. A later load unflags it if it tags it again and writes it: open, and confident enough.
 //
-// Unvouched Foursquare listings that are already loaded are otherwise left alone: Overture still lists
-// them and doesn't say they closed.
+// Unvouched Foursquare listings that are already loaded are otherwise left alone: Overture still
+// lists them and doesn't say they closed.
 
 // A new release drops a few percent of places (2.7% of NYC's from September to December
 // 2026). Far more than that means the extract is cut short or the wrong one, and hiding a
@@ -31,6 +29,10 @@ import (
 const (
 	maxGoneShare = 0.10
 	minGoneLimit = 50 // in a small area a few places are a large share
+	// A taxonomy change untags a few percent at most. If the extract loses its categories (a
+	// renamed column) nearly everything goes. Looser than maxGoneShare: a rule about one
+	// kind of place can take far more of one small area than of a city.
+	maxUntaggedShare = 0.25
 )
 
 type retired struct {
@@ -66,15 +68,12 @@ func retire(ctx context.Context, tx pgx.Tx, status map[string]string, untagged m
 			closed = append(closed, id)
 		}
 	}
-	// Loaded places to look at besides those inside the box. A covered box holds every
-	// untagged place the file lists there; without one they have to be asked for by id.
-	ids := closed
 	box := Box{MinLng: 1, MaxLng: -1} // empty
 	if o.Box != nil {
 		box = *o.Box
-	} else {
-		ids = slices.AppendSeq(ids, maps.Keys(untagged))
 	}
+	// With a box, the places in it and any the file says closed. Without one the file's
+	// coverage isn't known, so every loaded place is looked up in it.
 	// The box is half-open, as in overture_extract.sql.
 	rows, err := tx.Query(ctx, `
 		SELECT overture_id, left(geohash6, 5), in_box FROM (
@@ -82,8 +81,8 @@ func retire(ctx context.Context, tx pgx.Tx, status map[string]string, untagged m
 		         ST_X(geom::geometry) >= $2 AND ST_X(geom::geometry) < $3
 		         AND ST_Y(geom::geometry) >= $4 AND ST_Y(geom::geometry) < $5 AS in_box
 		  FROM places WHERE location_suspect IS NULL) p
-		WHERE in_box OR overture_id = ANY($1)`,
-		ids, box.MinLng, box.MaxLng, box.MinLat, box.MaxLat)
+		WHERE $6 OR in_box OR overture_id = ANY($1)`,
+		closed, box.MinLng, box.MaxLng, box.MinLat, box.MaxLat, o.Box == nil)
 	if err != nil {
 		return out, err
 	}
@@ -91,10 +90,13 @@ func retire(ctx context.Context, tx pgx.Tx, status map[string]string, untagged m
 	areas := map[string]bool{}
 	var id, area string
 	var inBox bool
-	loaded := 0
+	loaded, listed := 0, 0 // inside the box; named by the file
 	if _, err := pgx.ForEachRow(rows, []any{&id, &area, &inBox}, func() error {
 		if inBox {
 			loaded++
+		}
+		if _, ok := status[id]; ok {
+			listed++
 		}
 		reason, gone := retireReason(id, status, untagged, inBox, o.Release)
 		if reason == "" {
@@ -117,6 +119,10 @@ func retire(ctx context.Context, tx pgx.Tx, status map[string]string, untagged m
 	if limit := max(minGoneLimit, int(maxGoneShare*float64(loaded))); out.gone > limit {
 		return out, fmt.Errorf("%d of the %d places loaded here aren't in the extract for %s (limit %d): it looks incomplete, so nothing was loaded",
 			out.gone, loaded, o.Release, limit)
+	}
+	if limit := max(minGoneLimit, int(maxUntaggedShare*float64(listed))); out.untagged > limit {
+		return out, fmt.Errorf("%d of the %d loaded places in this extract no longer get a tag (limit %d): its categories or the taxonomy look wrong, so nothing was loaded",
+			out.untagged, listed, limit)
 	}
 	for a := range areas {
 		out.areas = append(out.areas, a)
