@@ -24,6 +24,7 @@ function Journal() {
   const api = useApi();
   const [entries, setEntries] = useState<JournalEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [everCheckedIn, setEverCheckedIn] = useState<boolean | undefined>(undefined);
   const [tries, setTries] = useState(0);
   const opened = useRef(false);
 
@@ -51,6 +52,7 @@ function Journal() {
       (m) => {
         if (!current) return;
         if (typeof m?.demo === "boolean") setDemo(m.demo);
+        if (typeof m?.everCheckedIn === "boolean") setEverCheckedIn(m.everCheckedIn);
       },
       () => {},
     ).then(() => {
@@ -61,5 +63,5 @@ function Journal() {
     return () => { current = false; };
   }, [api]);
 
-  return <JournalView entries={entries} error={error} retry={() => setTries((n) => n + 1)} />;
+  return <JournalView entries={entries} everCheckedIn={everCheckedIn} error={error} retry={() => setTries((n) => n + 1)} />;
 }

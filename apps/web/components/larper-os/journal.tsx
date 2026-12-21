@@ -19,21 +19,22 @@ const stamp: Record<JournalEntry["status"], string> = {
 const journalDate = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", timeZone: "America/New_York",
 });
-// GET /quests returns the newest 50 (QuestsService.log). A full page may leave out an older check-in.
-const HISTORY_LIMIT = 50;
 const errorTitle = "couldn't open the journal";
 
-export function JournalView({ entries, error, retry, previewControls, mapHref = "/" }: {
+export function JournalView({ entries, everCheckedIn, error, retry, previewControls, mapHref = "/" }: {
   entries: JournalEntry[] | null;
+  // From /me; undefined while it is pending, or if it failed or the API is older.
+  everCheckedIn?: boolean;
   error: string | null;
   retry: () => void;
   previewControls?: ReactNode;
   mapHref?: string;
 }) {
   const count = entries?.length;
-  // The journal lists every quest offered, so it can have entries and still no check-ins.
-  const noCheckIns = !!entries && entries.length < HISTORY_LIMIT &&
-    !entries.some((entry) => entry.status === "completed");
+  // GET /quests returns only the newest 50, so a list with no check-in in it may hide an older
+  // one: only /me knows. An empty list is proof: completed quests are never filtered out of it.
+  const noCheckIns = !!entries && !entries.some((entry) => entry.status === "completed") &&
+    (entries.length === 0 || everCheckedIn === false);
   const footer = error ? errorTitle : count === undefined ? "opening the journal…" : `${count} ${count === 1 ? "file" : "files"}`;
 
   return (

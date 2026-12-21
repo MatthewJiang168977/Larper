@@ -145,36 +145,76 @@ describe("Journal", () => {
     expect(screen.getByText("Pretend").parentElement!.textContent).toContain("simulated check-in");
   });
 
+  const skipped = (n: number) => Array.from({ length: n }, (_, i) => entry({ id: String(i), name: `q${i}`, status: "skipped" }));
+  const noCheckInsHeading = () => screen.queryByRole("heading", { name: "no check-ins yet" });
+
   it.each([
     { history: "no quests at all", entries: [] },
     {
       history: "quests but no check-in",
       entries: (["offered", "accepted", "skipped", "expired"] as const).map((status) => entry({ id: status, name: status, status })),
     },
+    { history: "a full page of 50 and no check-in", entries: skipped(50) },
   ])("with $history: says there are no check-ins and links to today's quest", async ({ entries }) => {
     answer = () => Promise.resolve(entries);
+    answerMe = () => Promise.resolve({ demo: false, everCheckedIn: false });
     render(<JournalPage />);
     await settle();
-    expect(screen.getByRole("heading", { name: "no check-ins yet" })).toBeTruthy();
+    expect(noCheckInsHeading()).toBeTruthy();
     expect(screen.getByRole("link", { name: "today's quest" }).getAttribute("href")).toBe("/");
     expect(screen.queryAllByRole("listitem")).toHaveLength(entries.length); // the history stays
   });
 
-  it("drops the empty state after one check-in", async () => {
-    answer = () => Promise.resolve([entry({ id: "1", status: "offered" }), entry({ id: "2" })]);
-    render(<JournalPage />);
-    await settle();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.queryByRole("heading", { name: "no check-ins yet" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "today's quest" })).toBeNull();
-  });
-
-  it("doesn't claim there are no check-ins when the API's 50-quest limit may hide one", async () => {
-    answer = () => Promise.resolve(Array.from({ length: 50 }, (_, i) => entry({ id: String(i), status: "skipped" })));
+  it("says nothing about check-ins when the only one is older than the 50 listed", async () => {
+    answer = () => Promise.resolve(skipped(50));
+    answerMe = () => Promise.resolve({ demo: false, everCheckedIn: true });
     render(<JournalPage />);
     await settle();
     expect(screen.getAllByRole("listitem")).toHaveLength(50);
-    expect(screen.queryByText("no check-ins yet")).toBeNull();
+    expect(noCheckInsHeading()).toBeNull();
+    expect(screen.queryByRole("link", { name: "today's quest" })).toBeNull();
+  });
+
+  it("drops the empty state after one check-in, even if /me said there were none", async () => {
+    answer = () => Promise.resolve([entry({ id: "1", status: "offered" }), entry({ id: "2" })]);
+    answerMe = () => Promise.resolve({ demo: false, everCheckedIn: false });
+    render(<JournalPage />);
+    await settle();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(noCheckInsHeading()).toBeNull();
+    expect(screen.queryByRole("link", { name: "today's quest" })).toBeNull();
+  });
+
+  it.each([
+    { why: "/me failed", me: () => Promise.reject(new ApiError("nope", 503)) },
+    { why: "an older API leaves the field out", me: () => Promise.resolve({ demo: false }) },
+  ])("makes no claim about check-ins with a history when $why", async ({ me }) => {
+    answer = () => Promise.resolve(skipped(3));
+    answerMe = me;
+    render(<JournalPage />);
+    await settle();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(noCheckInsHeading()).toBeNull();
+  });
+
+  it("still says there are no check-ins for an empty list when /me failed", async () => {
+    answer = () => Promise.resolve([]);
+    answerMe = () => Promise.reject(new ApiError("nope", 503));
+    render(<JournalPage />);
+    await settle();
+    expect(noCheckInsHeading()).toBeTruthy();
+  });
+
+  it("waits for /me before saying there are no check-ins over a history", async () => {
+    const me = deferred<{ demo: boolean; everCheckedIn: boolean }>();
+    answer = () => Promise.resolve(skipped(2));
+    answerMe = () => me.promise;
+    render(<JournalPage />);
+    await settle();
+    expect(noCheckInsHeading()).toBeNull();
+    me.resolve({ demo: false, everCheckedIn: false });
+    await settle();
+    expect(noCheckInsHeading()).toBeTruthy();
   });
 
   it("doesn't claim there are no check-ins while loading or after a failure", async () => {
