@@ -32,7 +32,7 @@ const quest = (status: QuestView["status"]): QuestView => ({
 });
 const deck: DeckItem[] = [{ score: 0.5, reasons, place: place("p2", "A Very Long Lead Name That Truncates") }];
 
-const sheet = (status: QuestView["status"], over: { onAction?: () => void; onCoveredChange?: () => void; selectedId?: string } = {}) =>
+const sheet = (status: QuestView["status"], over: { onAction?: () => void; onCoveredChange?: () => void; selectedId?: string; busy?: boolean } = {}) =>
   render(
     <QuestSheet
       quest={quest(status)}
@@ -40,7 +40,7 @@ const sheet = (status: QuestView["status"], over: { onAction?: () => void; onCov
       selectedId={over.selectedId ?? "p1"}
       onSelect={vi.fn()}
       onAction={over.onAction ?? vi.fn()}
-      busy={false}
+      busy={over.busy ?? false}
       topLimit={120}
       onCoveredChange={over.onCoveredChange ?? vi.fn()}
     />,
@@ -288,6 +288,17 @@ describe("QuestSheet on a phone: Skip at peek", () => {
     sheet("offered", { onAction });
     fireEvent.click(phoneSecondary("skip"));
     expect(onAction).toHaveBeenCalledWith("skip");
+  });
+
+  it.each([
+    ["offered", "accept quest"],
+    ["offered", "skip"],
+    ["accepted", "not today"],
+  ] as const)("on an %s quest, ignores another tap on '%s' while one is being sent", (status, name) => {
+    const onAction = vi.fn();
+    sheet(status, { onAction, busy: true });
+    fireEvent.click(within(peekPart()).getByRole("button", { name }));
+    expect(onAction).not.toHaveBeenCalled();
   });
 });
 

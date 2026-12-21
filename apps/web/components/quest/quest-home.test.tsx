@@ -96,6 +96,7 @@ vi.mock("./quest-sheet", () => ({
       quest: Today["quest"];
       deck: Today["deck"];
       onAction: (a: string) => void;
+      busy: boolean;
       topLimit: number;
       onCoveredChange: (c: { bottom: number; right: number }) => void;
       note?: { tone: string; label: string; text: string; action?: { label: string; onClick: () => void; pending?: boolean } } | null;
@@ -107,7 +108,7 @@ vi.mock("./quest-sheet", () => ({
       wasOpen?: { answer: string | null; onAnswer: (a: "yes" | "no" | "didnt_check") => Promise<void> } | null;
       worthIt?: { answer: string | null; onAnswer: (a: "yes" | "meh" | "no") => Promise<void>; onSkip: () => void } | null;
     }
-  >(function QuestSheet({ quest, deck, onAction, topLimit, onCoveredChange, note, onDismissNote, demo, stampSlam, onStampSlammed, onSnapChange, wasOpen, worthIt }, ref) {
+  >(function QuestSheet({ quest, deck, onAction, busy, topLimit, onCoveredChange, note, onDismissNote, demo, stampSlam, onStampSlammed, onSnapChange, wasOpen, worthIt }, ref) {
     useEffect(() => onCoveredChange({ bottom: SHEET_PEEK, right: 0 }), [onCoveredChange]);
     return (
       <section ref={ref} data-top-limit={topLimit}>
@@ -128,6 +129,7 @@ vi.mock("./quest-sheet", () => ({
         <p>quest: {quest?.place.name ?? "none"}</p>
         <p>deck: {deck.length}</p>
         <p>status: {quest?.status ?? "none"}</p>
+        <p>busy: {String(busy)}</p>
         <p>demo: {String(!!demo)}</p>
         <p>slam: {String(!!stampSlam)}</p>
         <p>was open: {wasOpen ? `asked (${wasOpen.answer ?? "unanswered"})` : "not asked"}</p>
@@ -1051,6 +1053,71 @@ describe("QuestHome: Not today", () => {
     await settle();
     expect(calls).toContain("/quests/q1/skip");
     expect(reasonsPrompt()).toBeNull();
+  });
+
+  // The refresh after "not today" usually brings the next quest while the question is still up.
+  const nextQuest = async () => {
+    routes["/quests/today"] = ok(withQuest);
+    routes["/quests/q1/not-today"] = () => {
+      routes["/quests/today"] = ok({ ...withQuest, quest: { ...withQuest.quest!, id: "q2", place: place("Bar Dos") } });
+      return Promise.resolve({});
+    };
+    render(<QuestHome />);
+    await settle();
+    fireEvent.click(screen.getByText("Set aside"));
+    await settle();
+    expect(screen.getByText("quest: Bar Dos")).toBeTruthy();
+    expect(reasonsPrompt()).toBeTruthy();
+  };
+
+  it("sends the reason for the quest set aside, not for the one that replaced it", async () => {
+    await nextQuest();
+    routes["/quests/q1/reason"] = ok({});
+    fireEvent.click(screen.getByRole("button", { name: "closed" }));
+    await settle();
+    expect(bodies).toEqual([{ path: "/quests/q1/reason", body: { reason: "closed" } }]);
+  });
+
+  it("stops asking about the last quest once you act on the next one", async () => {
+    await nextQuest();
+    routes["/quests/q2/accept"] = ok({});
+    fireEvent.click(screen.getByText("Accept"));
+    await settle();
+    expect(calls).toContain("/quests/q2/accept");
+    expect(reasonsPrompt()).toBeNull();
+  });
+
+  it("takes one reason: the chips are off while it's being sent, and the sheet is free after", async () => {
+    await setAside();
+    let saved!: (v: unknown) => void;
+    routes["/quests/q1/reason"] = () => new Promise((resolve) => (saved = resolve));
+    fireEvent.click(screen.getByRole("button", { name: "too far" }));
+    fireEvent.click(screen.getByRole("button", { name: "closed" }));
+    expect(bodies).toEqual([{ path: "/quests/q1/reason", body: { reason: "too_far" } }]);
+    await act(async () => saved({}));
+    expect(screen.getByText("busy: false")).toBeTruthy();
+  });
+});
+
+describe("QuestHome: accept and skip", () => {
+  it.each([
+    ["Accept", "accept", { ...withQuest, quest: { ...withQuest.quest!, status: "accepted" as const } }, "status: accepted"],
+    ["Skip", "skip", { ...withQuest, quest: { ...withQuest.quest!, id: "q2", place: place("Bar Dos") } }, "quest: Bar Dos"],
+  ])("%s holds the sheet's buttons while it's sent, then shows what's next", async (button, action, next, shown) => {
+    routes["/quests/today"] = ok(withQuest);
+    let answer!: (v: unknown) => void;
+    routes[`/quests/q1/${action}`] = () => new Promise((resolve) => (answer = resolve));
+    render(<QuestHome />);
+    await settle();
+    expect(screen.getByText("busy: false")).toBeTruthy();
+
+    fireEvent.click(screen.getByText(button));
+    expect(screen.getByText("busy: true")).toBeTruthy();
+
+    routes["/quests/today"] = ok(next);
+    await act(async () => answer({}));
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(screen.getByText("busy: false")).toBeTruthy();
   });
 });
 

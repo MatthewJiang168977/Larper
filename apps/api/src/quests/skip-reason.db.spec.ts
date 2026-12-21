@@ -8,7 +8,7 @@ import { QuestAction, QuestEventSchema, SkipReason } from '../gen/larper/events/
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from './areas.service';
 import { QuestsService } from './quests.service';
-import { REOFFER_AFTER_DAYS, SKIP_REASONS, type ReofferKey } from './transitions';
+import { REOFFER_AFTER_DAYS, SKIP_REASONS, type QuestStatus, type ReofferKey } from './transitions';
 
 // "Not today" and its optional reason against a real database: the column, the
 // events in the outbox, and which ones move taste. Skipped unless TEST_DATABASE_URL is
@@ -55,14 +55,14 @@ describeDb('Not today and skip reasons (real database)', () => {
     await owner.end();
   });
 
-  const newQuest = async (status: 'offered' | 'accepted') => {
+  const newQuest = async (status: QuestStatus, reason: string | null = null) => {
     await owner.query('DELETE FROM quests WHERE user_id = $1', [userId]);
     await owner.query('DELETE FROM outbox WHERE key = $1', [userId]);
     const q = await owner.query<{ id: string }>(
-      `INSERT INTO quests (user_id, place_id, status, score, reasons, origin)
-       VALUES ($1, $2, $3, 1, '{}', ST_SetSRID(ST_MakePoint(-73.9971, 40.7312), 4326)::geography)
+      `INSERT INTO quests (user_id, place_id, status, skip_reason, score, reasons, origin)
+       VALUES ($1, $2, $3, $4, 1, '{}', ST_SetSRID(ST_MakePoint(-73.9971, 40.7312), 4326)::geography)
        RETURNING id::text`,
-      [userId, placeId, status],
+      [userId, placeId, status, reason],
     );
     questId = q.rows[0].id;
   };
@@ -146,6 +146,123 @@ describeDb('Not today and skip reasons (real database)', () => {
     await newQuest('accepted');
     await quests.act(userId, questId, 'not-today');
     await expect(quests.giveReason('0', questId, 'closed')).rejects.toThrow(NotFoundException);
+  });
+
+  // A stale tab, or a tap that arrives after the quest ended.
+  it.each([
+    { action: 'accept', status: 'expired', reason: null, message: 'cannot accept a quest that is expired' },
+    { action: 'skip', status: 'completed', reason: null, message: 'cannot skip a quest that is completed' },
+    { action: 'skip', status: 'skipped', reason: 'too_far', message: 'cannot skip a quest that is skipped' },
+    { action: 'skip', status: 'expired', reason: null, message: 'cannot skip a quest that is expired' },
+    { action: 'not-today', status: 'completed', reason: null, message: 'cannot set aside a quest that is completed' },
+    { action: 'not-today', status: 'skipped', reason: 'too_far', message: 'cannot set aside a quest that is skipped' },
+    { action: 'not-today', status: 'expired', reason: null, message: 'cannot set aside a quest that is expired' },
+  ] as const)('refuses $action once the quest is $status, and changes nothing', async ({ action, status, reason, message }) => {
+    await newQuest(status, reason);
+    await expect(quests.act(userId, questId, action)).rejects.toThrow(new ConflictException(message));
+    expect(await row()).toEqual({ status, reason });
+    expect(await events()).toHaveLength(0);
+  });
+
+  it.each(['offered', 'accepted', 'completed', 'expired'] as const)('a reason on a quest that is %s says it takes none', async (status) => {
+    await newQuest(status);
+    await expect(quests.giveReason(userId, questId, 'closed')).rejects.toThrow(
+      new ConflictException('only a quest set aside with Not today takes a reason'),
+    );
+    expect(await row()).toEqual({ status, reason: null });
+    expect(await events()).toHaveLength(0);
+  });
+
+  describe('two requests at once', () => {
+    // Holds the quest's row until both requests are waiting on it, so they always overlap.
+    const together = async (a: () => Promise<unknown>, b: () => Promise<unknown>) => {
+      const gate = await owner.connect();
+      let both: Promise<PromiseSettledResult<unknown>[]> | undefined;
+      try {
+        await gate.query('BEGIN');
+        await gate.query('SELECT 1 FROM quests WHERE id = $1 FOR NO KEY UPDATE', [questId]);
+        both = Promise.allSettled([a(), b()]);
+        for (let i = 0; ; i++) {
+          const { rows } = await owner.query<{ n: number }>(
+            `SELECT count(DISTINCT l.pid)::int AS n FROM pg_locks l JOIN pg_stat_activity s USING (pid)
+             WHERE NOT l.granted AND s.datname = current_database()`,
+          );
+          if (rows[0].n === 2) break;
+          if (i === 100) throw new Error('expected both requests to wait for the quest');
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await gate.query('COMMIT');
+        return await both;
+      } finally {
+        await gate.query('ROLLBACK');
+        gate.release();
+        await both;
+      }
+    };
+
+    it.each([
+      { first: 'accept', second: 'accept', from: 'offered' },
+      { first: 'skip', second: 'skip', from: 'offered' },
+      { first: 'skip', second: 'not-today', from: 'accepted' },
+    ] as const)('$first and $second: one wins, the other is a conflict, one event', async ({ first, second, from }) => {
+      await newQuest(from);
+      const results = await together(
+        () => quests.act(userId, questId, first),
+        () => quests.act(userId, questId, second),
+      );
+      expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((r) => r.status === 'rejected')).toMatchObject({ reason: expect.any(ConflictException) });
+      expect(await events()).toHaveLength(1);
+    });
+
+    it('two different reasons: one is kept, and only its event is written', async () => {
+      await newQuest('skipped', 'unstated');
+      const reasons = ['too_far', 'not_my_thing'] as const;
+      const results = await together(
+        () => quests.giveReason(userId, questId, reasons[0]),
+        () => quests.giveReason(userId, questId, reasons[1]),
+      );
+      expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+      const kept = reasons[results.findIndex((r) => r.status === 'fulfilled')];
+      expect(await row()).toEqual({ status: 'skipped', reason: kept });
+      expect((await events()).map((e) => e.skipReason)).toEqual([
+        kept === 'too_far' ? SkipReason.TOO_FAR : SkipReason.NOT_MY_THING,
+      ]);
+    });
+  });
+
+  // The quest and its event change together or not at all.
+  describe('when the event cannot be written', () => {
+    afterEach(() => jest.restoreAllMocks());
+    const failOutbox = async () => {
+      const client = await pool.connect();
+      const query = client.query.bind(client) as (...args: unknown[]) => unknown;
+      jest.spyOn(client, 'query').mockImplementation(((...args: unknown[]) =>
+        String(args[0]).startsWith('INSERT INTO outbox') ? Promise.reject(new Error('outbox down')) : query(...args)) as never);
+      jest.spyOn(pool, 'connect').mockImplementationOnce((() => Promise.resolve(client)) as never);
+    };
+
+    it.each([
+      { action: 'accept', from: 'offered' },
+      { action: 'skip', from: 'offered' },
+      { action: 'not-today', from: 'accepted' },
+    ] as const)('$action leaves the quest $from', async ({ action, from }) => {
+      await newQuest(from);
+      await owner.query('DELETE FROM saved_places WHERE user_id = $1', [userId]);
+      await failOutbox();
+      await expect(quests.act(userId, questId, action)).rejects.toThrow('outbox down');
+      expect(await row()).toEqual({ status: from, reason: null });
+      expect((await owner.query('SELECT 1 FROM saved_places WHERE user_id = $1', [userId])).rowCount).toBe(0);
+    });
+
+    it('a reason is not recorded, so it can be given again', async () => {
+      await newQuest('skipped', 'unstated');
+      await failOutbox();
+      await expect(quests.giveReason(userId, questId, 'closed')).rejects.toThrow('outbox down');
+      expect(await row()).toEqual({ status: 'skipped', reason: 'unstated' });
+      jest.restoreAllMocks(); // the outbox is back
+      await expect(quests.giveReason(userId, questId, 'closed')).resolves.toMatchObject({ reason: 'closed' });
+    });
   });
 });
 
@@ -242,6 +359,19 @@ describeDb('re-offering a place after a skip, by reason (real database)', () => 
     expect((await excluded()).has(place)).toBe(true);
     await backdate(31);
     expect((await excluded()).has(place)).toBe(false);
+  });
+
+  it('the window starts at the skip, not at the accept before it', async () => {
+    const place = await newPlace();
+    const q = await owner.query<{ id: string }>(
+      `INSERT INTO quests (user_id, place_id, status, score, reasons, origin, created_at, accepted_at, updated_at)
+       VALUES ($1, $2, 'accepted', 1, '{}', ST_SetSRID(ST_MakePoint(-73.9971, 40.7312), 4326)::geography,
+               now() - interval '25 hours', now() - interval '25 hours', now() - interval '25 hours')
+       RETURNING id::text`,
+      [userId, place],
+    );
+    await quests.act(userId, q.rows[0].id, 'not-today');
+    expect((await excluded()).has(place)).toBe(true); // a 1-day window: out, though accepted 25 hours ago
   });
 
   it(`"Not today" then "Closed": 3 days from the skip (the reason doesn't restart the clock)`, async () => {
