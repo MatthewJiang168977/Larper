@@ -93,3 +93,6 @@ privacy:
   clerkWebhook:
     secretName: clerk-production-runtime
     optional: true
+
+inspections:
+  enabled: true

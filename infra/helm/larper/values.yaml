@@ -204,6 +204,12 @@ postgres:
 # Errors and 10% of traces to Sentry, scrubbed in the code (apps/api/src/instrument.ts,
 # workers/internal/platform/sentry.go). Off by default; scripts/oci-up.sh turns it on
 # when ~/.oci/larper-sentry.env exists and creates the Secret from it.
+# Weekly: mark the places NYC's health department has inspected (templates/inspections.yaml,
+# workers/internal/inspections). NYC data, so on only where the places are NYC's.
+inspections:
+  enabled: false
+  schedule: "0 5 * * 1" # Monday 05:00, New York
+
 sentry:
   enabled: false
   secretName: sentry
