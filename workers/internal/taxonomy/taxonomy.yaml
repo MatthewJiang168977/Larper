@@ -10,6 +10,8 @@
 # A tag may limit where its keywords count, by any level of the primary hierarchy:
 # `keywords_under` (only there) and `keywords_not_under` (never there). Both leave
 # `categories` alone, and a tag with neither counts its keywords under every root below.
+# A tag may also have `sights`: categories too broad to trust, which fire it only for a
+# place whose name says it is something to go and see, or that is listed by Overture id.
 # `weight` (default 1.0) scales the slot; the vector is L2-normalized afterwards.
 # Places that fire no tag are not quest material and are not loaded.
 version: 1
@@ -130,7 +132,48 @@ tags:
   - { id: 98,  tag: museum,            categories: [museum, history_museum, art_museum, contemporary_art_museum, science_museum, childrens_museum] }
   - { id: 99,  tag: creatures,         categories: [planetarium, aquarium, zoo, wildlife_sanctuary] }
   - { id: 100, tag: public-art,        categories: [street_art, sculpture_statue], keywords: [mural] }
-  - { id: 101, tag: historic,          categories: [historic_site, monument, fort, lighthouse, historic_mission], weight: 0.7 }
+  # Overture's historic_site is mostly buildings people live in (register and landmark
+  # listings), so it needs a name that says sight and nothing that says building. Private
+  # mansions and homesteads stay out: there is only the outside to see. Historic districts
+  # and streets too. Not historic_mission: it is mostly UN diplomatic missions.
+  - id: 101
+    tag: historic
+    categories: [monument, fort, lighthouse]
+    weight: 0.7
+    sights:
+      categories: [historic_site]
+      names: [memorial, monument, statue, fort, lighthouse, light house, castle, arch, museum, historic site, cemetery, burial ground, burying ground, clock]
+      not_names: [apartment, apartments, apt, apts, condominium, condominiums, condo, condos, co op, cooperative, tower, towers, residence, residences, houses, owners, associates, corporation, corp, management, lofts, realty, real estate, suites, tenant, tenants, housing, llc, inc, llp, rental, rentals, luxury, living, avenue, ave, street]
+      # Where one of the words above is part of another name.
+      ignore: [fort lee, fort greene, on fort, sand castle, south street seaport]
+      # Sights with plain names. Add one here when a good place goes missing.
+      places:
+        - 91b41dc1-59cb-4822-af8b-bb45d3b96f42 # Empire State Building, 20 W 34th St
+        - 58cebdfc-eba5-4c46-a86d-57bc05aca28b # Empire State Building, 5th Ave
+        - 135f75cf-c95d-44dd-9213-5cef98b30ed3 # Empire State Building
+        - c704e6e1-c664-4364-a040-f5ce99aa241c # Empire State Building, New York
+        - 7bf00538-2b24-465e-ba8f-ff92090a58b7 # Chrysler Building
+        - cd1afe10-bb29-435e-8bce-3f94a274a8f5 # The Woolworth Building
+        - c2a00359-6555-474d-848c-8dbc3da71929 # Flatiron Building
+        - aaa8ac72-a20c-4000-88ff-044a671a0d30 # Rockefeller Center
+        - 34105b47-35a2-43b7-a245-5d0049624b10 # Whispering Gallery in Grand Central Terminal
+        - e035e6a8-6133-428b-b044-90584540afde # Unisphere
+        - b14fad50-112a-464b-8b4c-d6eb90790dff # The Dakota
+        - d1381302-0c29-4f6c-8bd7-3281588f1143 # The Ansonia Building
+        - b13d6fc8-59e8-4aa7-9324-ab88f10f7bd2 # The Birthplace of Hip Hop, 1520 Sedgwick Ave
+        - 0e6bc6e3-242e-40b9-87e5-797c1bcc301e # Audubon Ballroom
+        - 6c0ed160-ea0d-4b4b-a7fe-6ac6230c9959 # Gracie Mansion Conservancy, which runs tours
+        - 01c01eb0-f802-453c-bacb-e5498a9ef9a3 # Weehawken Dueling Grounds
+        - fe5fb419-90bd-48bd-93e1-c27ec13ab651 # Graffiti Hall of Fame
+        - 57733dc1-7a2b-48c9-83b5-0f5d94237588 # Former Parachute Jump Ride, Coney Island
+        - 1ba7f15e-6610-4c23-8ea1-69f39985f811 # Renwick Ruins, Roosevelt Island
+        - 3c3f3c71-2b48-4f92-bfc1-81295025d607 # Louis Armstrong Burial Site
+        - 05ff465d-c69d-48b0-8bd2-fc1d2617f61e # Vessel, Hudson Yards
+        - 4e9022eb-fdd5-415e-87a9-c1c13a47d131 # Bethesda Terrace
+        - 322896de-33ef-4c20-b7eb-3bc6825db82b # Alice in Wonderland, the Central Park bronze
+        - 8c4b132b-88ee-498d-85cb-e36b26bebb13 # The Blockhouse, Central Park
+        - 43f029c4-1221-4a95-9e7c-dc1776ce6bc7 # Hall of Fame for Great Americans
+        - 9c3bdef3-7335-4580-b502-528cd070cae4 # Alexander Hamilton's Gravesite
   - { id: 102, tag: cemetery,          categories: [cemetery, memorial_park] }
   - { id: 103, tag: social-club,       categories: [social_club] }
 
