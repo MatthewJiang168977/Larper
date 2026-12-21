@@ -132,7 +132,11 @@
 .larper-quest-facts { order: -1; background: var(--larper-os-paper); padding: 10px; border: 1px solid var(--larper-os-ink); border-radius: 6px; }
 .larper-quest-why { display: grid; gap: 6px; font-size: 16px; }
 .larper-quest-links { gap: 8px; }
-.larper-quest-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 4px 10px; border: 1px solid var(--larper-os-ink); border-radius: 6px; background: var(--larper-os-window); box-shadow: var(--larper-os-shadow-raised); text-decoration: none; text-transform: lowercase; font: 400 23px/1 var(--larper-os-font-pixel), system-ui, sans-serif; }
+.larper-quest-links :is(a, .larper-quest-copy) { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 4px 10px; border: 1px solid var(--larper-os-ink); border-radius: 6px; background: var(--larper-os-window); box-shadow: var(--larper-os-shadow-raised); text-decoration: none; text-transform: lowercase; font: 400 23px/1 var(--larper-os-font-pixel), system-ui, sans-serif; }
+/* As wide as "link copied", so the row doesn't move when the label changes. */
+.larper-quest-links .larper-quest-copy { min-width: 124px; cursor: pointer; }
+.larper-quest-copy-manual { flex-basis: 100%; font-size: 16px; }
+.larper-quest-copy-manual input { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 4px 8px; border: 1px solid var(--larper-os-ink); border-radius: 6px; background: var(--larper-os-window); }
 .larper-quest-leads { display: grid; gap: 6px; padding-bottom: 4px; }
 .larper-quest-lead { display: flex; gap: 10px; align-items: center; min-height: 58px; width: 100%; padding: 6px 4px; text-align: left; color: var(--larper-os-ink); border-bottom: 1px solid var(--larper-os-ink); cursor: pointer; }
 .larper-quest-lead:last-child { border-bottom: 0; }
@@ -170,7 +174,7 @@
 }
 
 @media (hover: hover) {
-  .larper-quest-handle:hover, .larper-quest-links a:hover, .larper-quest-navigation .larper-quest-menu-link:hover, .larper-quest-lead:hover, .larper-quest-screen .pin-lead:hover { background: var(--larper-os-butter); }
+  .larper-quest-handle:hover, .larper-quest-links :is(a, .larper-quest-copy):hover, .larper-quest-navigation .larper-quest-menu-link:hover, .larper-quest-lead:hover, .larper-quest-screen .pin-lead:hover { background: var(--larper-os-butter); }
 }
 @media (min-width: 1024px) {
   .larper-quest-dock { left: auto; width: var(--larper-os-dock-width); max-width: var(--larper-os-dock-width); margin: 0; }

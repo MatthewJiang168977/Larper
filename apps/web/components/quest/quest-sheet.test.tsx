@@ -771,3 +771,16 @@ describe("QuestSheet at 200% text or zoom", () => {
     expect(within(row).getByText(/about 2 min walk, estimated/).className).toContain("min-w-[8rem]");
   });
 });
+
+describe("QuestSheet: copy link", () => {
+  it("is offered for the quest, in the details", () => {
+    sheet("offered");
+    expect(within(rest()).getByRole("button", { name: "copy link", hidden: true })).toBeTruthy();
+    expect(within(peekPart()).queryByRole("button", { name: "copy link" })).toBeNull();
+  });
+
+  it("isn't offered for a lead", () => {
+    sheet("offered", { selectedId: "p2" });
+    expect(screen.queryByRole("button", { name: "copy link", hidden: true })).toBeNull();
+  });
+});

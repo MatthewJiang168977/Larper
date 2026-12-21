@@ -5,9 +5,10 @@
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 
 /**
- * Drops the query and the fragment from every URL before it's sent. Our pages use
- * neither for content, but Clerk's sign-in flow can put tokens and redirect targets
- * there (`__clerk_*`, `redirect_url`), and none of that belongs in analytics.
+ * Drops the query and the fragment from every URL before it's sent. A shared
+ * quest's place is in the fragment (lib/quest-link.ts), and Clerk's sign-in flow can put
+ * tokens and redirect targets in either (`__clerk_*`, `redirect_url`): none of that
+ * belongs in analytics.
  */
 export function stripUrl(event: BeforeSendEvent): BeforeSendEvent {
   const url = new URL(event.url);

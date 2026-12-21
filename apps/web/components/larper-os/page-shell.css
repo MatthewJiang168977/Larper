@@ -15,6 +15,7 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+.larper-shared-quest-place { font: 400 32px/1.1 var(--larper-os-font-pixel), system-ui, sans-serif; overflow-wrap: anywhere; }
 .larper-os-privacy { display: grid; gap: 12px; }
 .larper-os-privacy :is(h2, h3) { font: 400 24px/1.15 var(--larper-os-font-pixel), system-ui, sans-serif; }
 .larper-os-privacy-groups { border-block: 1px solid var(--larper-os-ink); }
