@@ -61,7 +61,7 @@ export function JournalView({ entries, error, retry, previewControls, mapHref = 
           {noCheckIns && (
             <OSQuestPanel>
               <h2 className="larper-journal-name">no check-ins yet</h2>
-              <p>Go to today&apos;s quest and check in when you get there.</p>
+              <p>go to today&apos;s quest and check in when you get there.</p>
               <div className="larper-journal-action">
                 <Link href={mapHref} className={osPrimaryButtonClass}>today&apos;s quest</Link>
               </div>
