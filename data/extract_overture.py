@@ -31,8 +31,8 @@ def extract(bbox, out, release=RELEASE):
     con = duckdb.connect()
     con.sql("INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial; SET s3_region='us-west-2';")
     con.execute(render(bbox, release, out))
-    n = con.execute(f"SELECT count(*) FROM '{out}'").fetchone()[0]
-    print(f"wrote {n} places to {out}")
+    n, n_open = con.execute(f"SELECT count(*), count(*) FILTER (status = 'open') FROM '{out}'").fetchone()
+    print(f"wrote {n} places to {out}, {n_open} of them open")
 
 
 if __name__ == "__main__":

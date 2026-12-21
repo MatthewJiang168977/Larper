@@ -63,7 +63,8 @@ func TestAudit(t *testing.T) {
 		t.Errorf("totals: %+v", rep)
 	}
 	// It counts what the loader would load.
-	loaded, read, err := tagFile(path, tax, 0.7, loc)
+	ex, err := tagFile(path, tax, 0.7, loc)
+	loaded, read := ex.rows, ex.read
 	if err != nil || len(loaded) != rep.Loaded || read != rep.Rows {
 		t.Errorf("tagFile kept %d of %d (%v), the audit says %d of %d", len(loaded), read, err, rep.Loaded, rep.Rows)
 	}

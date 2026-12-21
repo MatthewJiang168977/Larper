@@ -43,6 +43,7 @@ func main() {
 
 	ctx := context.Background()
 	start := time.Now()
+	var covers *places.Box // what the file covers completely, when this run extracted it
 	if *bbox != "" {
 		box, err := parseBox(*bbox)
 		if err != nil {
@@ -61,7 +62,7 @@ func main() {
 		}
 		slog.Info("extracted", "bbox", *bbox, "release", *release, "bytes", size,
 			"duckdb_memory", mem, "duckdb_threads", threads, "elapsed", time.Since(start).Round(time.Millisecond))
-		*in = path
+		*in, covers = path, &box
 	}
 	loadStart := time.Now()
 	tax, err := taxonomy.Default()
@@ -74,12 +75,12 @@ func main() {
 	}
 	defer pool.Close()
 
-	res, err := places.Load(ctx, pool, tax, places.Options{Path: *in, Release: *release, MinConf: *minConf,
+	res, err := places.Load(ctx, pool, tax, places.Options{Path: *in, Release: *release, MinConf: *minConf, Box: covers,
 		Location: places.LocationCheck{PostcodePrefixes: places.ParsePrefixes(*prefixes)}})
 	if err != nil {
 		fail(err)
 	}
-	slog.Info("done", "read", res.Read, "kept", res.Kept, "areas", len(res.Areas),
+	slog.Info("done", "read", res.Read, "kept", res.Kept, "closed", res.Closed, "gone", res.Gone, "areas", len(res.Areas),
 		"taxonomy", tax.Version, "load", time.Since(loadStart).Round(time.Millisecond),
 		"elapsed", time.Since(start).Round(time.Millisecond))
 }
