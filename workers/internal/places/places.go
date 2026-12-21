@@ -157,14 +157,19 @@ func tagRow(p overtureRow, tax *taxonomy.Taxonomy, minConf float64) (taxonomy.Re
 }
 
 // suspect is why a place never reaches a deck, or "": the reported list, then the
-// address rule (location.go), then the closure rules (closed.go). An allowed place in
-// reported_places.txt passes both rules.
+// address rule (location.go), then the faraway names (faraway.go), then the closure rules
+// (closed.go). An allowed place in reported_places.txt passes all three rules.
 func suspect(loc LocationCheck, p overtureRow) string {
 	if s := loc.Suspect(p.OvertureID, str(p.Postcode), str(p.Street)); s != "" {
 		return s
 	}
 	if _, ok := allowed[p.OvertureID]; ok {
 		return ""
+	}
+	if p.Lat != nil && p.Lng != nil {
+		if s := farawaySuspect(str(p.Name), p.Hierarchy, *p.Lat, *p.Lng); s != "" {
+			return s
+		}
 	}
 	return closedSuspect(str(p.Name), str(p.Website), str(p.BasicCategory))
 }

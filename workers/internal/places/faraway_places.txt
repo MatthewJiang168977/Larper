@@ -1,0 +1,58 @@
+# Well-known places and regions that are only ever in one spot, with where they really are
+# (faraway.go). An outdoor place or landmark with one of these names, pinned further from
+# there than the radius, has a wrong pin: Overture put "Gates of the Arctic National Park"
+# in Bryant Park.
+#
+#   in  <lat> <lng> <km> <phrase>, <phrase>...   the name contains a phrase
+#   end <lat> <lng> <km> <phrase>, <phrase>...   the name ends with a phrase: "Eagle Beach, Aruba"
+#
+# Phrases are lowercase words with no punctuation. The radius covers the whole place plus a
+# margin. Before adding one, check it against real local names: "zion" and "jamaica" are
+# neighborhoods, streets and churches in NYC, so neither is here.
+
+# Parks and natural sights
+in 67.8 -153.3 400 gates of the arctic
+in 43.08 -79.07 30 niagara falls, niagra falls, cataratas del niagara
+in 44.0 -74.3 120 adirondack state park, adirondack park, adirondack mountains
+in 42.1 -74.3 70 catskill mountains, catskill park, catskill state park, kaaterskill falls
+in 41.23 -74.1 25 harriman state park, bear mountain state park
+in 42.37 -76.88 20 watkins glen
+in 42.6 -78.0 30 letchworth state park
+in 41.73 -74.24 20 minnewaska state park
+in 41.28 -73.8 15 fdr state park, franklin d roosevelt state park
+in 40.93 -73.47 12 caumsett
+in 40.64 -73.26 12 captree state park
+in 40.595 -73.51 10 jones beach
+in 40.46 -74.0 12 sandy hook beach
+in 40.916 -74.182 10 great falls paterson
+in 40.73 -73.57 8 eisenhower park long island, eisenhower park east meadow
+in 36.1 -112.1 200 grand canyon
+in 44.6 -110.5 120 yellowstone national park
+in 37.85 -119.55 100 yosemite
+in 37.3 -113.0 60 zion national park
+in 25.3 -80.9 120 everglades national park
+in 44.35 -68.2 60 acadia national park
+in 43.88 -103.46 30 mount rushmore, mt rushmore
+
+# Beach towns, sights and resorts
+in 39.36 -74.42 15 atlantic city boardwalk, atlantic city broadwalk, atlantic city beach
+in 25.79 -80.13 30 south beach miami, miami beach
+in 40.58 -75.53 20 dorney park
+in 40.29 -76.65 20 hershey park, hersheypark
+in 44.13 9.7 40 cinque terre
+in 11.3 -74.0 60 parque tayrona, tayrona national park
+
+# Regions, only at the end of a name
+end 20.8 -156.6 600 hawaii
+end 64.0 -152.0 2200 alaska
+end 28.3 -82.5 650 florida, fl
+end 40.9 -77.8 270 pennsylvania, pensylvania
+end 41.6 -71.5 70 rhode island
+end 37.8 -78.8 420 virginia
+end 38.9 -77.03 30 washington dc
+end 23.6 -102.5 2000 mexico
+end 12.5 -69.97 40 aruba
+end 12.1 -61.68 40 grenada
+end 18.2 -66.4 200 puerto rico
+end 42.5 12.5 900 italy
+end 4.6 -74.1 1300 colombia

@@ -1,5 +1,5 @@
-# Hand-reviewed places the address rule (location.go) or the closure rules (closed.go)
-# get wrong, either way.
+# Hand-reviewed places the address rule (location.go), the faraway names (faraway.go) or
+# the closure rules (closed.go) get wrong, either way.
 #
 #   <overture id> <note>         mislocated or gone, but no rule catches it: flagged
 #                                (places.location_suspect), never in a deck
@@ -45,3 +45,31 @@ allow e1c9b25b-28eb-42e5-8139-37dfc6bd206c Alamo (the Astor Place cube)
 allow cc13f3a1-9565-4e33-9de4-7a7e3d0d9100 Al Hirschfeld Theatre
 allow ee4f1887-463f-4c8a-b423-95e92999b092 Minskoff Theatre
 allow 7a1ca5f6-cd8e-410c-804e-e9237742ced3 The Hayes Theater (the old "Helen Hayes Theatre" record stays flagged)
+
+# Really somewhere else, and pinned in NYC with no address that says so. faraway.go's names
+# don't catch these: too obscure for a rule, too easy to confuse with something local, or in
+# a category it leaves alone. From reading the names of NYC's outdoor places, landmarks and
+# museums in production on 2026-12-20.
+73b064ce-394c-49ca-89e9-79ed2d47c3b0 Sunset Beach, Shelter Island: in Shelter Island
+ba8a7975-6577-4d9e-a420-3cf49bf55119 Boston Common Frog Pond: in Boston
+23d8b1cb-7da3-4555-af1d-179e15d57dc8 Graham Hills Park Pleasantville Ny: in Pleasantville, Westchester
+45ed9d15-0e5e-428a-b850-e3ab379e402d Sundown Valley, Peekamoose, NY: in the Catskills
+67f008c0-0c13-4bb1-87f3-48782441baf6 Santuario De San Miguel Memorial Park - Sta. Cruz , Zambales: in the Philippines
+c9c8b883-862c-4bc9-8041-f63955a31266 Foothills of Bigain Hill in Bigain 2nd San Jose Batangas: in the Philippines
+25c22d26-e394-4389-84f5-41dd75e72ee4 Corral Grande Parque Acutico Jamay Jalisco: in Jalisco, Mexico
+e626be65-e43e-4395-b6b2-d835f33df1be Hurleyville Rail Trail: in Sullivan County, NY
+d803e267-48ed-43bf-b629-509634e92f37 Long Branch Beach, NJ: in the Jersey Shore
+6935adb2-137e-4162-9eeb-27652b8d1bc0 Southampton Ny: in the Hamptons
+19cb99a2-5a15-4a22-bebb-4ca8c6a60fb0 Rooster Comb Mountain: in the Adirondacks
+42623912-62c2-42b2-b270-cc7087a2969c Wildwood Park Long Island Ny: in Wading River, Long Island
+8edfa0c5-054d-4119-ab11-bb5a95bb99ce Winnemucca Lake: in the western US
+4cbd54e9-4727-4f89-aeac-2f6c6cb17eb2 Camelback Water Park: in the Poconos
+28769e98-b093-4cbf-869f-1fa722614239 Playa Punta Inglesa: in a Spanish-speaking coast, not the Bronx
+0a3322a1-9db2-432d-92a6-58fdee4a05f8 Bob Marley Mausoleum, Nine Mile, Saint Ann, Jamaica: in Jamaica
+80db6fe0-e4d7-4672-911c-09dd24c0a1e1 Downtown Miami: in Florida
+cbd1ceb9-42b7-4a67-8cfe-63e774bc8da1 Crayola Factory Easton Pennsylvania: in Easton, Pennsylvania
+d33be567-b09a-4caf-905f-04056caecb89 Mohegan Sun Arena, Connecticut: in Uncasville, Connecticut
+74725215-ffa9-4130-8e64-1b49f85e63ae washington dc world war II memorial: in Washington DC
+ccb0999b-ff19-412e-be91-a60047a3539d Delaware (rivier): in the Delaware River
+77550328-38be-4fc8-a3dd-d1a53ff3251f Edinburgh Castle: in Scotland
+004372e0-6b30-4996-8414-0ae06f7acac5 SC state fair: in South Carolina
