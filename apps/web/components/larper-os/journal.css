@@ -51,7 +51,7 @@
 }
 .larper-journal-stamp[data-state="skipped"] { text-decoration: line-through; }
 
-.larper-journal-retry { margin-block-start: 8px; }
+.larper-journal-action { margin-block-start: 8px; }
 .larper-journal-back { justify-self: start; }
 .larper-journal-preview select { min-height: var(--larper-os-tap-min); padding-inline: 8px; }
 .larper-journal-preview select:focus-visible {
