@@ -31,7 +31,7 @@ import (
 func main() {
 	in := flag.String("in", "", "parquet file from extract_overture.py")
 	bbox := flag.String("bbox", "", `instead of -in: extract this box first, "xmin,ymin,xmax,ymax" (lng,lat,lng,lat), e.g. -74.26,40.49,-73.70,40.92`)
-	release := flag.String("release", "2026-09-23.1", "Overture release the file came from")
+	release := flag.String("release", "2026-12-16.0", "Overture release the file came from")
 	minConf := flag.Float64("min-confidence", 0.5, "drop places Overture is less sure exist")
 	prefixes := flag.String("postcode-prefixes", os.Getenv("PLACE_POSTCODE_PREFIXES"),
 		`US ZIP prefixes inside the region ("nyc", or a comma list): places whose postcode contradicts it are flagged; empty checks only the reported list`)

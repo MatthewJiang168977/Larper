@@ -51,7 +51,7 @@ type Finding struct {
 type AuditReport struct {
 	// Rows in the file; Usable have a name, a point and enough confidence; Loaded also fire a tag.
 	Rows, Usable, Loaded int
-	// Suspect: loaded, but flagged by location.go or closed.go, so never offered.
+	// Suspect: loaded, but flagged by location.go, faraway.go or closed.go, so never offered.
 	Suspect int
 	// KeywordOnlyPlaces are loaded only because of their name; by Overture root.
 	KeywordOnlyPlaces int

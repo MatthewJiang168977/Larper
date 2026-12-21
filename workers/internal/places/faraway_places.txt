@@ -4,7 +4,9 @@
 # in Bryant Park.
 #
 #   in  <lat> <lng> <km> <phrase>, <phrase>...   the name contains a phrase
-#   end <lat> <lng> <km> <phrase>, <phrase>...   the name ends with a phrase: "Eagle Beach, Aruba"
+#   end <lat> <lng> <km> <phrase>, <phrase>...   the name ends with a phrase: "Fort Walton Beach Florida"
+#   comma <lat> <lng> <km> <phrase>...           the same, but only after punctuation: "Crema, Italy".
+#                                                For names local places borrow: "Plaza Puerto Rico".
 #
 # Phrases are lowercase words with no punctuation. The radius covers the whole place plus a
 # margin. Before adding one, check it against real local names: "zion" and "jamaica" are
@@ -26,7 +28,7 @@ in 40.595 -73.51 10 jones beach
 in 40.46 -74.0 12 sandy hook beach
 in 40.916 -74.182 10 great falls paterson
 in 40.73 -73.57 8 eisenhower park long island, eisenhower park east meadow
-in 36.1 -112.1 200 grand canyon
+in 36.1 -112.1 220 grand canyon
 in 44.6 -110.5 120 yellowstone national park
 in 37.85 -119.55 100 yosemite
 in 37.3 -113.0 60 zion national park
@@ -44,15 +46,16 @@ in 11.3 -74.0 60 parque tayrona, tayrona national park
 
 # Regions, only at the end of a name
 end 20.8 -156.6 600 hawaii
-end 64.0 -152.0 2200 alaska
-end 28.3 -82.5 650 florida, fl
-end 40.9 -77.8 270 pennsylvania, pensylvania
+end 64.0 -152.0 2400 alaska
+end 28.3 -82.5 650 florida
+comma 28.3 -82.5 650 fl
+end 40.9 -77.8 290 pennsylvania, pensylvania
 end 41.6 -71.5 70 rhode island
-end 37.8 -78.8 420 virginia
-end 38.9 -77.03 30 washington dc
-end 23.6 -102.5 2000 mexico
+end 37.8 -78.8 470 virginia
+end 38.9 -77.03 30 washington dc, washington d c
+comma 23.6 -102.5 2000 mexico
 end 12.5 -69.97 40 aruba
-end 12.1 -61.68 40 grenada
-end 18.2 -66.4 200 puerto rico
-end 42.5 12.5 900 italy
-end 4.6 -74.1 1300 colombia
+end 12.1 -61.68 70 grenada
+comma 18.2 -66.4 200 puerto rico
+comma 42.5 12.5 900 italy
+comma 4.6 -74.1 1300 colombia

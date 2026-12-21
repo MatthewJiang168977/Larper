@@ -31,7 +31,8 @@ var outdoorCategories = map[string]bool{
 
 type farawayPlace struct {
 	lat, lng, km float64
-	atEnd        bool
+	atEnd        bool // the name must end with the phrase
+	afterComma   bool // and punctuation must come before it
 	phrases      []string
 }
 
@@ -56,10 +57,10 @@ func parseFaraway(s string) ([]farawayPlace, error) {
 			continue
 		}
 		f := strings.SplitN(line, " ", 5)
-		if len(f) != 5 || (f[0] != "in" && f[0] != "end") {
-			return nil, fmt.Errorf("faraway_places.txt:%d: want \"in|end lat lng km phrases\", got %q", i+1, line)
+		if len(f) != 5 || (f[0] != "in" && f[0] != "end" && f[0] != "comma") {
+			return nil, fmt.Errorf("faraway_places.txt:%d: want \"in|end|comma lat lng km phrases\", got %q", i+1, line)
 		}
-		p := farawayPlace{atEnd: f[0] == "end"}
+		p := farawayPlace{atEnd: f[0] != "in", afterComma: f[0] == "comma"}
 		for j, into := range []*float64{&p.lat, &p.lng, &p.km} {
 			v, err := strconv.ParseFloat(f[j+1], 64)
 			if err != nil {
@@ -79,9 +80,12 @@ func parseFaraway(s string) ([]farawayPlace, error) {
 	return out, nil
 }
 
-// words lowercases a name and turns everything but letters and digits into single spaces.
+var unaccent = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ñ", "n")
+
+// words lowercases a name, drops Spanish accents ("Cataratas del Niágara") and turns
+// everything but letters and digits into single spaces.
 func words(s string) string {
-	return strings.Join(strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+	return strings.Join(strings.FieldsFunc(unaccent.Replace(strings.ToLower(s)), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}), " ")
 }
@@ -95,7 +99,7 @@ func farawaySuspect(name string, hierarchy []string, lat, lng float64) string {
 	for _, p := range farawayPlaces {
 		for _, phrase := range p.phrases {
 			if p.atEnd {
-				if !endsWithRegion(name, n, phrase, hierarchy[len(hierarchy)-1]) {
+				if !endsWithRegion(name, n, phrase, hierarchy[len(hierarchy)-1], p.afterComma) {
 					continue
 				}
 			} else if !strings.Contains(" "+n+" ", " "+phrase+" ") {
@@ -110,9 +114,10 @@ func farawaySuspect(name string, hierarchy []string, lat, lng float64) string {
 }
 
 // endsWithRegion: does the name end by saying which region it's in? Punctuation before the
-// region settles it ("Crema, Italy"). Without it, a two-letter code could be anything, a
-// building can be called "The Pennsylvania", and "Little Italy" is a neighborhood.
-func endsWithRegion(name, n, region, leaf string) bool {
+// region settles it ("Crema, Italy"). Without it, a building can be called "The
+// Pennsylvania", and local places borrow some regions outright ("Plaza Puerto Rico"), so
+// those are listed as comma.
+func endsWithRegion(name, n, region, leaf string, afterComma bool) bool {
 	before, ok := strings.CutSuffix(n, " "+region)
 	if !ok {
 		return false
@@ -123,7 +128,7 @@ func endsWithRegion(name, n, region, leaf string) bool {
 			return true
 		}
 	}
-	return len(region) > 2 && leaf != "historic_site" && before != "the" && !strings.HasSuffix(before, "little")
+	return !afterComma && leaf != "historic_site" && before != "the"
 }
 
 func distanceKm(lat1, lng1, lat2, lng2 float64) float64 {

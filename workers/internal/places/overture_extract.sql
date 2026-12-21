@@ -31,4 +31,12 @@ COPY (
     AND bbox.ymin >= ${ymin} AND bbox.ymin < ${ymax}
     AND coalesce(operating_status, 'open') = 'open'
     AND names."primary" IS NOT NULL
+    -- Foursquare listings nothing else vouches for: no operating status, no other provider.
+    -- Release 2026-12-16.0 relaxed Overture's Foursquare filter and added about 80,000 of
+    -- them to the NYC box, nearly all at confidence 0.77, just over our 0.7 floor. Checked
+    -- against NYC's restaurant inspections, 24% of a sample matched one by name within
+    -- 150 m, against 78% of the Meta listings already loaded.
+    AND NOT (operating_status IS NULL
+             AND len(list_filter(sources, s -> s.dataset = 'Foursquare')) > 0
+             AND len(list_filter(sources, s -> s.dataset NOT IN ('Foursquare', 'Overture', 'Overture-signals'))) = 0)
 ) TO '${out}' (FORMAT parquet, COMPRESSION zstd)
