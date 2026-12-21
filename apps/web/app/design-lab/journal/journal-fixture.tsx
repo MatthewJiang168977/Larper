@@ -4,7 +4,7 @@ import { useState } from "react";
 import { JournalView } from "@/components/larper-os/journal";
 import type { JournalEntry } from "@/lib/api";
 
-const states = ["full", "empty", "opening", "error"] as const;
+const states = ["full", "no check-ins", "empty", "opening", "error"] as const;
 type State = typeof states[number];
 
 const places = [
@@ -23,13 +23,21 @@ const sample: JournalEntry[] = places.map(({ liked, ...place }, index) => {
   };
 });
 
+const entriesFor: Record<State, JournalEntry[] | null> = {
+  full: sample,
+  "no check-ins": sample.filter((entry) => entry.status !== "completed"),
+  empty: [],
+  opening: null,
+  error: null,
+};
+
 export function JournalFixture() {
   const [state, setState] = useState<State>("full");
   return (
-    <JournalView entries={state === "full" ? sample : state === "empty" ? [] : null}
+    <JournalView entries={entriesFor[state]}
       error={state === "error" ? "try again to reopen your quest history." : null}
       retry={() => setState("full")}
-      mapHref="/design-lab"
+      mapHref="/design-lab/quest"
       previewControls={
         <label className="larper-journal-preview">
           fixture state

@@ -4,7 +4,7 @@ import { larperOsClassName } from "@/app/larper-os";
 import { humanize } from "@/components/quest/why-lines";
 import type { JournalEntry } from "@/lib/api";
 import { LegalLinks } from "./legal-links";
-import { OSButton, OSMenuBar, OSQuestPanel, OSWindow } from "./primitives";
+import { OSButton, OSMenuBar, osPrimaryButtonClass, OSQuestPanel, OSWindow } from "./primitives";
 import "./journal.css";
 
 const stamp: Record<JournalEntry["status"], string> = {
@@ -19,6 +19,8 @@ const stamp: Record<JournalEntry["status"], string> = {
 const journalDate = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", timeZone: "America/New_York",
 });
+// GET /quests returns the newest 50 (QuestsService.log). A full page may leave out an older check-in.
+const HISTORY_LIMIT = 50;
 const errorTitle = "couldn't open the journal";
 
 export function JournalView({ entries, error, retry, previewControls, mapHref = "/" }: {
@@ -29,6 +31,9 @@ export function JournalView({ entries, error, retry, previewControls, mapHref = 
   mapHref?: string;
 }) {
   const count = entries?.length;
+  // The journal lists every quest offered, so it can have entries and still no check-ins.
+  const noCheckIns = !!entries && entries.length < HISTORY_LIMIT &&
+    !entries.some((entry) => entry.status === "completed");
   const footer = error ? errorTitle : count === undefined ? "opening the journal…" : `${count} ${count === 1 ? "file" : "files"}`;
 
   return (
@@ -45,7 +50,7 @@ export function JournalView({ entries, error, retry, previewControls, mapHref = 
             <OSQuestPanel role="alert">
               <h2 className="larper-journal-name">{errorTitle}</h2>
               <p>{error}</p>
-              <div className="larper-journal-retry">
+              <div className="larper-journal-action">
                 <OSButton primary onClick={retry}>try again</OSButton>
               </div>
             </OSQuestPanel>
@@ -53,8 +58,14 @@ export function JournalView({ entries, error, retry, previewControls, mapHref = 
           {!entries && !error && (
             <OSQuestPanel role="status">opening the journal…</OSQuestPanel>
           )}
-          {count === 0 && (
-            <OSQuestPanel>blank pages. your first quest is on the map.</OSQuestPanel>
+          {noCheckIns && (
+            <OSQuestPanel>
+              <h2 className="larper-journal-name">no check-ins yet</h2>
+              <p>go to today&apos;s quest and check in when you get there.</p>
+              <div className="larper-journal-action">
+                <Link href={mapHref} className={osPrimaryButtonClass}>today&apos;s quest</Link>
+              </div>
+            </OSQuestPanel>
           )}
           {!!count && (
             <OSQuestPanel>

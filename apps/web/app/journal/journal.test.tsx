@@ -145,11 +145,54 @@ describe("Journal", () => {
     expect(screen.getByText("Pretend").parentElement!.textContent).toContain("simulated check-in");
   });
 
+  it.each([
+    { history: "no quests at all", entries: [] },
+    {
+      history: "quests but no check-in",
+      entries: (["offered", "accepted", "skipped", "expired"] as const).map((status) => entry({ id: status, name: status, status })),
+    },
+  ])("with $history: says there are no check-ins and links to today's quest", async ({ entries }) => {
+    answer = () => Promise.resolve(entries);
+    render(<JournalPage />);
+    await settle();
+    expect(screen.getByRole("heading", { name: "no check-ins yet" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "today's quest" }).getAttribute("href")).toBe("/");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(entries.length); // the history stays
+  });
+
+  it("drops the empty state after one check-in", async () => {
+    answer = () => Promise.resolve([entry({ id: "1", status: "offered" }), entry({ id: "2" })]);
+    render(<JournalPage />);
+    await settle();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: "no check-ins yet" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "today's quest" })).toBeNull();
+  });
+
+  it("doesn't claim there are no check-ins when the API's 50-quest limit may hide one", async () => {
+    answer = () => Promise.resolve(Array.from({ length: 50 }, (_, i) => entry({ id: String(i), status: "skipped" })));
+    render(<JournalPage />);
+    await settle();
+    expect(screen.getAllByRole("listitem")).toHaveLength(50);
+    expect(screen.queryByText("no check-ins yet")).toBeNull();
+  });
+
+  it("doesn't claim there are no check-ins while loading or after a failure", async () => {
+    const quests = deferred<JournalEntry[]>();
+    answer = () => quests.promise;
+    render(<JournalPage />);
+    await settle();
+    expect(screen.queryByText("no check-ins yet")).toBeNull();
+    quests.reject(new ApiError("x", 400));
+    await settle();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("no check-ins yet")).toBeNull();
+  });
+
   it("draws no rules around an empty journal, and offers the way back to the map", async () => {
     answer = () => Promise.resolve([]);
     render(<JournalPage />);
     await settle();
-    expect(screen.getByText("blank pages. your first quest is on the map.")).toBeTruthy();
     expect(document.querySelector("ol")).toBeNull();
     expect(screen.getByRole("link", { name: "back to the map" }).getAttribute("href")).toBe("/");
   });

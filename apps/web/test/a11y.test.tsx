@@ -75,6 +75,7 @@ describe("axe: no serious accessibility violations", () => {
       name: "Tasty Noodles", category: "noodle_shop", reasons: { liked: ["ramen"], rarest: null, indie: false },
     }];
     expect(report(await violations(<JournalView entries={entries} error={null} retry={() => {}} />))).toEqual([]);
+    expect(report(await violations(<JournalView entries={[]} error={null} retry={() => {}} />))).toEqual([]);
   });
 
   // The account window's "your data" page (Clerk's own profile pages can't render in jsdom).
