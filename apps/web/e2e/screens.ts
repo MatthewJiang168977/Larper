@@ -1,0 +1,56 @@
+import type { Page } from "@playwright/test";
+
+// How the tests find things: by role and accessible name, never by class, test id or place on
+// the screen. These names are the contract a redesign keeps. When a name changes on purpose,
+// it changes here, once.
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+export function questScreen(page: Page) {
+  const card = page.getByRole("region", { name: "Quest details" });
+  const details = card.getByRole("button", { name: /^quest details/i });
+  const map = page.getByRole("region", { name: "Map of nearby quests" });
+  return {
+    card,
+    place: (name: string) => card.getByRole("heading", { name, exact: true }),
+    accept: button(page, "accept quest"),
+    skip: button(page, "skip"),
+    checkIn: button(page, "i went"),
+    notToday: button(page, "not today"),
+    checkAgain: button(page, "check again"),
+    refusal: card.getByRole("alert"),
+    done: card.getByText("Done for today."),
+    whyNot: page.getByRole("region", { name: "Why not today?" }),
+    /** Says the map is somewhere the person isn't. */
+    standIn: page.getByRole("region", { name: "Map area" }),
+    leads: card.getByRole("navigation", { name: "Leads" }),
+    pin: (name: string) => map.getByRole("button", { name, exact: true }),
+    /** Opens the details, unless they already are (a wide screen starts with them open). */
+    async openDetails() {
+      if ((await details.getAttribute("aria-expanded")) === "false") await details.click();
+    },
+  };
+}
+
+export function onboardingScreen(page: Page) {
+  return {
+    card: (title: string) => page.getByRole("heading", { name: title, exact: true }),
+    like: page.getByRole("button", { name: /into it/i }),
+    pass: page.getByRole("button", { name: /not really/i }),
+    undo: page.getByRole("button", { name: /undo/i }),
+    finished: page.getByRole("heading", { name: "your quest log is open" }),
+    toQuest: page.getByRole("link", { name: /today.s quest/i }),
+  };
+}
+
+export function journalScreen(page: Page) {
+  const entries = page.getByRole("list", { name: "quest history" }).getByRole("listitem");
+  return {
+    heading: page.getByRole("heading", { name: "field journal" }),
+    entries,
+    entry: (name: string) => entries.filter({ hasText: name }),
+    empty: page.getByRole("heading", { name: "no check-ins yet" }),
+    toMap: page.getByRole("link", { name: /back to the map/i }),
+    retry: button(page, "try again"),
+  };
+}
