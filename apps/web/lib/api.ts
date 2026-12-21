@@ -14,6 +14,11 @@ export interface Me {
    * treat a missing value as all false. All false for the demo account.
    */
   privacy?: Privacy;
+  /**
+   * Whether the account has ever completed a check-in, however long ago. Older API pods
+   * omit it: a missing value means unknown, not false.
+   */
+  everCheckedIn?: boolean;
 }
 
 export interface Privacy {

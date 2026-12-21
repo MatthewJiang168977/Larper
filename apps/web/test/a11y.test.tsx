@@ -75,7 +75,9 @@ describe("axe: no serious accessibility violations", () => {
       name: "Tasty Noodles", category: "noodle_shop", reasons: { liked: ["ramen"], rarest: null, indie: false },
     }];
     expect(report(await violations(<JournalView entries={entries} error={null} retry={() => {}} />))).toEqual([]);
-    expect(report(await violations(<JournalView entries={[]} error={null} retry={() => {}} />))).toEqual([]);
+    expect(report(await violations(<JournalView entries={[]} everCheckedIn={false} error={null} retry={() => {}} />))).toEqual([]);
+    const idle = entries.map((entry) => ({ ...entry, status: "skipped" as const }));
+    expect(report(await violations(<JournalView entries={idle} everCheckedIn={false} error={null} retry={() => {}} />))).toEqual([]);
   });
 
   // The account window's "your data" page (Clerk's own profile pages can't render in jsdom).
