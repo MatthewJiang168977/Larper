@@ -6,8 +6,9 @@ import Link from "next/link";
 import type { DeckItem, PlaceView, QuestView, Reasons, WasOpenAnswer, WorthItAnswer } from "@/lib/api";
 import { formatDistance } from "@/lib/format";
 import { estimateWalk, walkLabel, type LatLng } from "@/lib/walk";
-import { telUrl, webUrl } from "@/lib/web-url";
+import { directionsUrl, telUrl, webUrl } from "@/lib/web-url";
 import { readHours } from "@/lib/hours";
+import { CopyQuestLink } from "./copy-quest-link";
 import { DOCK_MIN_WIDTH_PX, DOCK_RESERVED_PX } from "./dock";
 import { fullHeight, offsetFor, resolveSnap, type Snap, snapForKey } from "./sheet-snap";
 import { PlaceHoursNote } from "./place-hours-note";
@@ -547,7 +548,7 @@ function Rest({
             {place.tags.slice(0, 6).map(humanize).join(" · ")}
           </p>
         )}
-        <Links place={place} />
+        <Links place={place} shareable={isQuest} />
 
         {!isQuest && (
           // Lead 1 is the best remaining one: a skip offers it next.
@@ -629,7 +630,7 @@ export function hoursSearchUrl(place: Pick<PlaceView, "name" | "lat" | "lng">) {
   return `https://www.google.com/maps/search/${encodeURIComponent(place.name)}/@${place.lat},${place.lng},18z`;
 }
 
-function Links({ place }: { place: PlaceView }) {
+function Links({ place, shareable }: { place: PlaceView; shareable: boolean }) {
   // Only web addresses go into an href (these strings come from the API).
   const website = webUrl(place.website);
   const instagram = webUrl(place.instagram);
@@ -641,7 +642,7 @@ function Links({ place }: { place: PlaceView }) {
       <div className="larper-quest-links mt-4 flex flex-wrap gap-x-6 gap-y-6 text-sm">
         <a
           className="hit-target underline decoration-oxblood underline-offset-4"
-          href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=walking`}
+          href={directionsUrl(place)}
           target="_blank"
           rel="noreferrer"
         >
@@ -665,6 +666,7 @@ function Links({ place }: { place: PlaceView }) {
         <a className="hit-target underline underline-offset-4" href={hoursSearchUrl(place)} target="_blank" rel="noreferrer">
           Check hours
         </a>
+        {shareable && <CopyQuestLink key={place.id} place={place} />}
       </div>
       <PlaceHoursNote
         hours={place.hours}

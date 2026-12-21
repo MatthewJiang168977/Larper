@@ -5,6 +5,11 @@ export function webUrl(url: unknown): string | null {
   return /^https?:\/\/[^\s]+$/i.test(trimmed) ? trimmed : null;
 }
 
+/** Walking directions to a point, in Google Maps. */
+export function directionsUrl({ lat, lng }: { lat: number; lng: number }): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+}
+
 /** A tel: link for a phone number, or null when it has no digits. */
 export function telUrl(phone: unknown): string | null {
   if (typeof phone !== "string") return null;
