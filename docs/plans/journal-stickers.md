@@ -1,35 +1,45 @@
 # Journal stickers: keep something from each visit
 
-**Goal:** after a check-in, you keep Larper's item for that kind of place, or draw your own.
-**Status:** parked until after the pilot. Nothing here is scheduled. · **Door:** two-way until items are stored
+**Goal:** after a check-in you get a sticker for that kind of place, put it on your journal page, and can
+write a line about it.
+**Status:** part of the pilot. Its database and API can start now; its screens are PR 2 of
+[real-screens.md](real-screens.md). · **Door:** one-way once people's stickers are stored
+**Drawings:** [the approved scrapbook look](../design/scrapbook/README.md) (#192)
 
-The look isn't chosen. Two prototypes are candidate team looks for after the pilot, and this plan
-works with either, or with a plain paper page:
+## Decided with the owner (2026-12-21)
 
-- **Scrapbook** (#192, closed; [branch](https://github.com/MatthewJiang168977/Larper/tree/design/scrapbook/docs/design/scrapbook)):
-  you stick items on a collage page.
-- **Retro pixel** (#195; [branch](https://github.com/MatthewJiang168977/Larper/tree/design/retro-pixel/docs/design/retro)):
-  items stand on a shelf.
+- **Pilot:** scrapbook's color stickers. **After the pilot:** draw your own, in black pen.
+- **Stickers kept from a visit are allowed.** This replaces the A1 plan's "Mascot only, no stickers".
+- **Clean shares these stickers. Retro uses its pixel items.**
+- **One page per month.**
+- **People can change it later:** edit or clear a caption, and remove or swap a sticker. The visit
+  itself never changes.
+- **In the demo,** captions and placements stay in the browser.
+- **Captions** are up to 140 characters. Labels show one shortened line. The opened entry and screen
+  readers get all of it.
 
 ## The flow
 
 1. **Check in.** The visit counts as soon as the server says so. Everything after this is optional.
-2. **Pick.** Take Larper's item, or draw your own: a small square and one pen, with undo and clear.
-   Or skip.
-3. **Caption.** One optional line, up to 140 characters.
-4. **Place it.** On a page, drag it or press "stick it for me". On the shelf there's nothing to place.
-5. **Look back.** Tap an item to open its entry. A visit without one is still in the list.
+2. **Stick it.** Drag the sticker onto this month's page, press "stick it for me", or skip.
+3. **Caption.** One optional line, or skip.
+4. **Look back.** Tap a sticker to open its entry. A visit without one is still in the list.
+5. **Change it.** The entry has "edit caption", "swap sticker" and "remove sticker". Removing asks
+   nothing and offers "undo". A visit with no sticker offers "add a sticker".
 
-## Keep from the prototypes
+## What the pilot has
 
-- **The drag** (page looks): the item lifts, tilts with speed, then slaps down. A short press opens
-  it instead. Reduced motion: it moves, with no tilt or slap.
+- **The drag:** the sticker lifts, tilts with speed, then slaps down. A short press opens it instead.
+  Reduced motion: it moves, with no tilt or slap.
 - **"stick it for me":** places it in a clear spot, so nobody has to drag.
-- **Arrow keys:** move a focused item.
-- **The list view:** every visit in plain rows, in every look.
-- **Baked images, not live SVG filters.** With filters, the scrapbook's worst frame while the journal
-  opened was 2,102 ms; baked, it was 126 ms (single runs, headless Chrome, one desktop PC). Textures
-  ship as images, and a drawing is turned into a bitmap once, then moved with `transform`.
+- **Arrow keys:** move a focused sticker. Its new spot is announced in words, such as "top left".
+- **The list view:** every visit in plain rows, with its sticker and caption.
+- **Baked images, not live SVG filters.** With filters, #192's worst frame while the journal opened was
+  2,102 ms; baked, it was 126 ms (single runs, headless Chrome, one desktop PC). The page loads only
+  the stickers on it, and moves them with `transform`.
+- **Labels:** one line, cut with "…" by CSS, so the full caption stays in the page. The sticker's name for
+  screen readers is the place, then the full caption.
+- **Months:** the page shows check-ins from one New York month, with buttons to earlier ones.
 
 ## The data
 
@@ -38,103 +48,116 @@ What you kept, not how it looks. One row per visit, at most, in a new table keye
 
 | Field | Holds |
 |---|---|
-| item type **or** strokes | exactly one. The type is a key from the list below. Strokes are lists of points, as whole numbers inside the drawing square: no image, color, thickness, timing or pressure |
-| caption | optional plain text, one line, 1 to 140 characters |
-| position | optional x and y of the item's center, as fractions of the page |
+| item type | a key from the list below, or empty after "remove" |
+| caption | plain text, one line, 1 to 140 characters, or empty |
+| position | x and y of the sticker's center, as fractions of the page, or empty |
 
-Each look draws the same row its own way:
+- **The type is stored even when its art is missing.** A taco place stores `taco` and shows the star. When
+  we draw a taco, old visits show it with no data change.
+- **The server picks the first type** from the place's tags and saves it, so a later category change
+  doesn't swap your sticker. Swapping saves the type you chose. The server accepts only listed types, and
+  they're never renamed or reused.
+- **Remove and clear are updates, not deletes.** The API has no delete permission on people's data, and
+  this keeps it that way. Removing a sticker keeps its caption, in the entry and the list.
+- **No position yet:** the page puts it in a clear spot.
+- **No rotation, size, color or look is stored.** The tilt is worked out from the quest's ID, so a sticker
+  always tilts the same way.
+- **Retro's shelf** ignores position and orders by check-in date, newest first.
+- **Drawings, later,** add one field, strokes: lists of points, with no image. A visit then has a type or
+  strokes, never both.
 
-| Look | Item or strokes | Position |
-|---|---|---|
-| Paper page | on crumpled paper | used |
-| Scrapbook page | as a white-edged sticker | used |
-| Shelf | as pixel art | ignored: ordered by check-in date, newest first |
+**The API** saves a sticker with one request that can be repeated safely, and refuses unless the quest is
+yours and checked in. The check-in never waits for it: if saving fails, the visit still counts and the
+sticker can be added later. It's rate-limited. The API and a database check both enforce the caption
+limit, as curation notes already do. The journal needs a way to ask for one month's check-ins, because
+today's list returns only the newest 50 quests, skipped ones included.
 
-- **No position yet** (skipped, or kept while the look was a shelf): a page look puts it in a clear spot.
-- **No rotation, size, color or look is stored.** A look that tilts items works the angle out from the
-  quest's ID, so an item always tilts the same way.
-- **The server sets the item type** from the place when you keep it, so a later category change doesn't
-  swap your item. Type keys are never renamed or reused.
-- The API checks ownership and that the quest is checked in, and caps strokes, points and request
-  size. The API and a database check both enforce the caption limit, as curation notes already do.
+## The demo
+
+The demo account is shared, so nothing a visitor keeps is sent: not the sticker, its spot or the caption.
+The browser holds it for that tab and clears it on sign-out. The API refuses these saves for the demo
+account, so a mistake in the web app can't leak one visitor's words to the next. A line under the caption
+box says "demo: this stays in your browser".
 
 ## Captions are your words
 
-Export, deletion and the privacy page ship in the same PR as the table
+Export, deletion and the privacy page ship with the table or before any screen uses it
 ([0005](../decisions/0005-data-deletion.md)):
 
-- **`GET /me/export`** lists each visit's item type or strokes, caption and position. This needs code:
-  the export names its fields one by one.
-- **`DELETE /me/history` and `DELETE /me`** remove them through the cascade from `quests`. So does the
-  demo's nightly reset. Writes take the `lock_user_quest` locks, so none lands after a delete.
-- **The privacy page** names captions and drawings under "Download my data" and "Delete my history".
-  Its backup wording already covers deleted data. "What Larper keeps" in the account window
-  (`data-copy.ts`) names them too.
-- **Nowhere else.** Captions show as plain text, only to you. They stay out of logs, events, PostHog
-  and Sentry, and are never used in picks.
+- **`GET /me/export`** lists each visit's sticker type, caption and position. This needs code: the
+  export names its fields one by one.
+- **`DELETE /me/history` and `DELETE /me`** remove them through the cascade from `quests`. Writes take
+  the `lock_user_quest` locks, so none lands after a delete.
+- **The privacy page** names stickers and captions under "Download my data", "Delete my history" and
+  "Backups". So does "what Larper keeps" in the account window (`data-copy.ts`).
+- **Backups:** a caption you clear can stay in backups for about 3 weeks, as deleted data does today.
+- **Nowhere else.** Captions show as plain text, only to you. They stay out of logs, events, PostHog and
+  Sentry, and are never used in picks.
 - Tests in `data-deletion.db.spec.ts` prove the export and both deletes, captions included.
 
-## Item types
+## Sticker types
 
 One per kind of place, never one per place. These 29 cover all 150 tags in
 [`taxonomy.yaml`](../../workers/internal/taxonomy/taxonomy.yaml). A place can have several tags, so
-**the first row that matches wins**: a ramen izakaya gives noodles, not a drink. A dash means not drawn yet.
+**the first row that matches wins**: a ramen izakaya gives noodles, not a drink. A dash means not drawn.
 
-| Type | Tags | #192 | #195 |
+| Type | Tags | Pilot sticker | Retro item (#195) |
 |---|---|---|---|
 | `photo` | photobooth, film-camera | photo strip | camera |
 | `ice-cream` | soft-serve, ice-cream, shaved-ice | soft serve | soft serve |
 | `dumpling` | dumplings | dumpling | dumpling |
-| `noodles` | ramen, noodles, hand-pulled-noodles, hot-pot | – | ramen |
+| `noodles` | ramen, noodles, hand-pulled-noodles, hot-pot | star | ramen |
 | `fish` | seafood, sushi, omakase-counter | fish | fish |
 | `deli` | deli, bagel | deli cat | deli cat |
-| `pizza` | pizza-slice | – | – |
-| `taco` | tacos | – | – |
-| `pastry` | bakery, donut, mochi, ube, black-sesame, dessert, chocolate, candy | – | – |
-| `tea` | matcha, hojicha, bubble-tea, thai-tea, tea-house | – | – |
+| `pizza` | pizza-slice | **new:** pizza | – |
+| `taco` | tacos | star | – |
+| `pastry` | bakery, donut, mochi, ube, black-sesame, dessert, chocolate, candy | **new:** pastry | – |
+| `tea` | matcha, hojicha, bubble-tea, thai-tea, tea-house | **new:** tea | – |
 | `music` | vinyl, jazz, live-music, listening-bar, piano-bar, instruments | tape | tape, record |
-| `disco` | karaoke, dancing, dance-class | – | disco ball |
-| `ticket` | comedy, theater, cinema, circus | – | ticket |
-| `game` | arcade, video-games, board-games, escape-room, hobby-shop | – | arcade cabinet, handheld |
-| `sport` | bowling, billiards, mini-golf, skating, climbing, target-sports, combat-sports, skate-surf, bike | – | – |
-| `book` | used-books, bookstore, comics, zines, library, stationery | – | – |
-| `art` | gallery, museum, public-art, art-supply, tattoo | – | – |
+| `disco` | karaoke, dancing, dance-class | star | disco ball |
+| `ticket` | comedy, theater, cinema, circus | star | ticket |
+| `game` | arcade, video-games, board-games, escape-room, hobby-shop | star | arcade cabinet, handheld |
+| `sport` | bowling, billiards, mini-golf, skating, climbing, target-sports, combat-sports, skate-surf, bike | star | – |
+| `book` | used-books, bookstore, comics, zines, library, stationery | star | – |
+| `art` | gallery, museum, public-art, art-supply, tattoo | star | – |
 | `animal` | creatures, cat-cafe, dog-park | pigeon | – |
 | `water` | waterfront, on-the-water | "by the water" stamp | – |
-| `plant` | plants, botanical, park, trail | – | potted flower |
-| `mystic` | mystic, crystals, spooky | – | – |
-| `bath` | bathhouse, meditation, fragrance | – | – |
-| `find` | thrift, antiques, flea-market, boutique, sneakers, home-goods, souvenirs, costume | – | – |
-| `landmark` | historic, cemetery, temple, cultural-center, social-club | – | – |
+| `plant` | plants, botanical, park, trail | star | potted flower |
+| `mystic` | mystic, crystals, spooky | star | – |
+| `bath` | bathhouse, meditation, fragrance | star | – |
+| `find` | thrift, antiques, flea-market, boutique, sneakers, home-goods, souvenirs, costume | star | – |
+| `landmark` | historic, cemetery, temple, cultural-center, social-club | star | – |
 | `grocery` | specialty-grocery, cheese, market, juice-bar | juice carton | orange |
-| `drink` | speakeasy, cocktail-bar, dive-bar, wine-bar, natural-wine, beer, whiskey, sake, tiki, pub, izakaya, hookah, cigar, hotel-bar, queer-bar, sports-bar, lounge | – | soda bottle |
-| `coffee` | specialty-coffee, cafe, hk-cafe, internet-cafe | – | – |
-| `plate` | korean, japanese, chinese-regional, chinese, southeast-asian, south-asian, middle-eastern, caucasus-central-asian, african, caribbean, latin-american, eastern-european, european, italian, diner, bbq-southern, vegan, food-hall, street-food, brunch, halal, kosher, korean-bbq, theme-restaurant, fresh-pasta | – | – |
+| `drink` | speakeasy, cocktail-bar, dive-bar, wine-bar, natural-wine, beer, whiskey, sake, tiki, pub, izakaya, hookah, cigar, hotel-bar, queer-bar, sports-bar, lounge | star | soda bottle |
+| `coffee` | specialty-coffee, cafe, hk-cafe, internet-cafe | **new:** coffee | – |
+| `plate` | korean, japanese, chinese-regional, chinese, southeast-asian, south-asian, middle-eastern, caucasus-central-asian, african, caribbean, latin-american, eastern-european, european, italian, diner, bbq-southern, vegan, food-hall, street-food, brunch, halal, kosher, korean-bbq, theme-restaurant, fresh-pasta | star | – |
 | `star` | anything else: mall, rooftop, underground, late-night | star | star |
 
-**Covered:** #192 has 10 of 29 and #195 has 14. Eight are in both, and 13 are in neither. Some matches
-are loose: the orange, the juice carton, the soda bottle and the pigeon were drawn for fun, not for
-a category. The paper page has no items of its own yet.
+**For the pilot:** 13 types have their own sticker (9 from #192 and 4 new). The other 16 show the star,
+including `star` itself. Some #192 matches are loose: the juice carton and the pigeon were drawn for fun,
+not for groceries and animals.
+
+**The new art:** tea, coffee, pastry and pizza, in #192's style: thick ink outline, flat color, small
+deadpan face, white cut edge. They're baked at the same size as the others. The owner approves the
+drawings before they ship.
+
+**Swapping** offers the 14 pilot stickers, the star included. #192's extras, such as the rat and the
+cherries, stay as decoration on the landing page.
 
 ## Not in it
 
-Choosing or building a look, or letting users switch looks. An item for a single place, generated art,
-pen colors or sizes, and sharing items or captions.
-
-## Decide before building
-
-1. **The A1 plan says "Mascot only, no stickers".** Confirm that kept items, Larper's and yours, are
-   the exception.
-2. **The demo account is shared.** A visitor's caption or drawing would show to the next one until the
-   nightly reset. Recommended: in the demo, keep both in the browser and never send them.
-3. **One page or one per month?** Recommended: per month, so a page doesn't fill up. The shelf can
-   split the same way.
-4. **Can you change a caption later?** Recommended: yes, edit or clear it, so removing one line doesn't
-   mean deleting your history.
+Drawing your own sticker, until after the pilot. A sticker for a single place, generated art, resizing or
+rotating stickers, sharing stickers or captions, and any use of them in picks.
 
 ## Finish condition
 
-On a real iPhone and a real Android phone: check in, keep Larper's item with a caption, and it's there
-after a reload. Do it again with a drawing. In a page look, both are where you left them. The same works
-by keyboard, except the drawing. The journal opens with no frame over 200 ms on the phone. Every tag maps
-to one type, and the export and delete tests pass.
+- On a real iPhone and a real Android phone: check in, drag the sticker, write a caption, reload, and it's
+  where you left it. Then edit the caption, swap the sticker, remove it and undo.
+- The same works with a keyboard and a screen reader, and with reduced motion.
+- With 31 stickers on a page, the journal opens with no frame over 200 ms on the phone, and dragging stays
+  smooth.
+- Two demo visitors in a row see nothing of each other's.
+- Every tag maps to one type. The export, delete and ownership tests pass.
+
+What has to be true before the pilot starts is one list, in
+[real-screens.md](real-screens.md#before-the-pilot-starts).
