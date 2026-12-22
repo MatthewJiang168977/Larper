@@ -33,6 +33,39 @@ export function questScreen(page: Page) {
   };
 }
 
+const legalLinks = (page: Page) => {
+  const nav = page.getByRole("navigation", { name: "about larper" });
+  const link = (name: string) => nav.getByRole("link", { name, exact: true });
+  return { privacy: link("privacy"), terms: link("terms"), credits: link("credits") };
+};
+
+export function landingScreen(page: Page) {
+  return {
+    heading: page.getByRole("heading", { level: 1, name: "larper", exact: true }),
+    pitch: page.getByText("one quest a day: the most niche spot near you that fits your taste."),
+    ideasHeading: page.getByRole("heading", { name: "quest ideas" }),
+    ideas: page.getByRole("main").getByRole("list").getByRole("listitem"),
+    demo: button(page, "try the demo"),
+    signIn: button(page, "sign in"),
+    legal: legalLinks(page),
+  };
+}
+
+/** /sign-in and /sign-up around Clerk's form. The form is Clerk's: the stand-in draws none. */
+export function authScreen(page: Page) {
+  const demo = page.getByRole("region", { name: "demo" });
+  return {
+    heading: (name: "sign in" | "new account") => page.getByRole("heading", { level: 1, name, exact: true }),
+    loading: (form: "sign-in" | "sign-up") => page.getByRole("status").filter({ hasText: `loading ${form}…` }),
+    home: page.getByRole("link", { name: "larper", exact: true }),
+    /** The menu's link, on sign-up only. */
+    signIn: page.getByRole("link", { name: "sign in", exact: true }),
+    demoPanel: demo,
+    demo: demo.getByRole("button", { name: "try the demo", exact: true }),
+    legal: legalLinks(page),
+  };
+}
+
 export function onboardingScreen(page: Page) {
   return {
     card: (title: string) => page.getByRole("heading", { name: title, exact: true }),

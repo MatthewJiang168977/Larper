@@ -15,6 +15,22 @@
   const resources = { client, session, user, organization: null };
   const noop = () => {};
 
+  // What useSignIn() reads: only the one-time ticket the demo uses (e2e/demo.ts). finalize
+  // leaves with a full page load; the session cookie is already set by then.
+  const signIn = {
+    status: "needs_identifier",
+    async ticket({ ticket }) {
+      if (ticket !== "e2e-demo-ticket") return { error: new Error("not the ticket the API gave") };
+      signIn.status = "complete";
+      return { error: null };
+    },
+    async finalize({ navigate }) {
+      await navigate({ session, decorateUrl: (path) => new URL(path, window.location.origin).href });
+      return { error: null };
+    },
+  };
+  const signInSignal = { signIn, errors: {}, fetchStatus: "idle" };
+
   window.Clerk = {
     ...resources,
     loaded: false,
@@ -22,6 +38,13 @@
     version: "e2e",
     isSignedIn: !!session,
     __internal_lastEmittedResources: resources,
+    __internal_state: {
+      signInSignal: () => signInSignal,
+      __internal_effect(effect) {
+        effect();
+        return noop;
+      },
+    },
     async load() {
       this.loaded = true;
       this.status = "ready";
@@ -50,6 +73,8 @@
     unmountUserButton: (node) => node.replaceChildren(),
     mountSignIn: noop,
     unmountSignIn: noop,
+    mountSignUp: noop,
+    unmountSignUp: noop,
   };
   window.__internal_ClerkUICtor = class {};
 })();

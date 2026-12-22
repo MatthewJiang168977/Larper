@@ -5,7 +5,7 @@ import { API_ORIGIN, APP_ORIGIN, CLERK_BACKEND_ORIGIN, CLERK_FRONTEND_HOST } fro
 const TILES = "https://tiles.openfreemap.org";
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
-async function signIn(context: BrowserContext): Promise<string> {
+export async function signIn(context: BrowserContext): Promise<string> {
   const res = await fetch(`${CLERK_BACKEND_ORIGIN}/session?origin=${encodeURIComponent(APP_ORIGIN)}`);
   const { token, iat } = (await res.json()) as { token: string; iat: number };
   await context.addCookies([

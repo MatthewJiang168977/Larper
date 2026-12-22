@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { API_ORIGIN, APP_ORIGIN, CLERK_BACKEND_ORIGIN, CLERK_FRONTEND_HOST } from "./e2e/mocks/origins";
 
-// End-to-end tests of the signed-in screens on a production build, with Larper's API, Clerk
+// End-to-end tests of the app's screens on a production build, with Larper's API, Clerk
 // and the map tiles mocked (e2e/mocks): no real account, key or network. `pnpm test:e2e`.
 //
 // The keys below only have the right shape. They're set here, over anything in .env.local,
@@ -15,7 +15,9 @@ const appEnv = {
   NEXT_PUBLIC_CLERK_SIGN_UP_URL: "/sign-up",
   NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1",
   NEXT_PUBLIC_SENTRY_DSN: "",
-  NEXT_PUBLIC_SIGNUP_MODE: "",
+  // As production runs: sign-ups by invitation, so the demo button is on the landing and
+  // sign-in pages. app/page.test.tsx covers the sign-up button shown otherwise.
+  NEXT_PUBLIC_SIGNUP_MODE: "restricted",
   NEXT_PUBLIC_WEEKLY_EMAIL_ENABLED: "",
 };
 
