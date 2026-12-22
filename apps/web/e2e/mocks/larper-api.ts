@@ -1,6 +1,7 @@
-import type { Request, Route } from "@playwright/test";
+import type { Route } from "@playwright/test";
 import type { DeckItem, JournalEntry, Me, PlaceView, QuestStatus, QuestView, Today, VibeCard } from "@/lib/api";
 import { straightLineM } from "@/lib/walk";
+import { corsHeaders } from "./cors";
 
 export interface Position {
   latitude: number;
@@ -72,30 +73,41 @@ export class LarperApi {
     this.failing.delete(call);
   }
 
+  /**
+   * Answers a request the browser's test harness intercepted. Playwright answers the preflight
+   * before this, and approves any method: only a test on a real server (e2e/api-server.ts)
+   * checks what CORS allows.
+   */
   async handle(route: Route, token: string | undefined) {
     const request = route.request();
-    const headers = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization,content-type",
-      "Access-Control-Allow-Methods": "GET,POST,DELETE",
-    };
-    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const { authorization, origin } = request.headers();
+    const { status, json } = this.respond(
+      request.method(), new URL(request.url()).pathname, request.postDataJSON(), authorization, token,
+    );
+    return route.fulfill({ status, json, headers: corsHeaders(origin) });
+  }
+
+  /** The API's answer to one request, for the account whose session token is `token`. */
+  respond(method: string, path: string, body: unknown, authorization: string | undefined, token: string | undefined) {
     try {
-      if (!token || request.headers().authorization !== `Bearer ${token}`) throw new Refusal(401, { message: "Unauthorized" });
-      return await route.fulfill({ json: this.answer(request), headers });
+      if (!token || authorization !== `Bearer ${token}`) throw new Refusal(401, { message: "Unauthorized" });
+      return { status: 200, json: this.answer(method, path, body) as object };
     } catch (e) {
       if (!(e instanceof Refusal)) throw e;
-      return route.fulfill({ status: e.status, json: e.body, headers });
+      return { status: e.status, json: e.body };
     }
   }
 
-  private answer(request: Request): unknown {
-    const call = `${request.method()} ${new URL(request.url()).pathname}`;
-    const body: unknown = request.postDataJSON();
-    if (request.method() !== "GET") this.writes.push({ call, body });
+  private answer(method: string, path: string, body: unknown): unknown {
+    const call = `${method} ${path}`;
+    if (method !== "GET") this.writes.push({ call, body });
     if (this.failing.has(call)) throw new Refusal(500, { message: "Internal server error" });
 
     if (call === "GET /me") return this.me;
+    if (call === "DELETE /me/history") return { deleted: this.deleteHistory() };
+    if (call === "DELETE /me") {
+      return { deleted: { ...this.deleteHistory(), tasteProfile: true, account: true }, clerkUser: "deleted" };
+    }
     if (call === "GET /onboarding/cards") return VIBES;
     if (call === "POST /onboarding") return (this.me = { ...this.me, onboarded: true });
     if (call === "GET /quests") return this.journal;
@@ -105,6 +117,12 @@ export class LarperApi {
     if (action in MOVES) return this.move(questId, action, body as { lat: number; lng: number; accuracy?: number } | null);
     this.unanswered.push(call);
     throw new Refusal(501, { message: `not mocked: ${call}` });
+  }
+
+  private deleteHistory() {
+    const quests = this.journal.length;
+    this.journal = [];
+    return { quests, checkInAttempts: 0, hoursAnswers: 0, savedPlaces: 0, events: 0 };
   }
 
   private today(): Today {

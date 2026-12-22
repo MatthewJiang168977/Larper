@@ -7,6 +7,15 @@ build is in `restricted` sign-up mode, as production is.
 Tests find things by role and accessible name (`screens.ts`), so a new look runs the same tests.
 A name changes there only when the product's wording changes.
 
+## CORS
+
+The web app calls the API from another origin, so a browser asks permission first (a
+preflight). **With `route` interception on, Playwright answers preflights itself and approves
+any method**, so most tests here can't catch a method the API doesn't allow.
+`delete-data.spec.ts` can: it uses no `route`, and serves the API mock on a real port
+(`api-server.ts`). A test of a new `PUT` or `DELETE` call belongs on that server too. The
+mock's CORS headers come from the API's own settings (`apps/api/src/cors.ts`).
+
 ## What mocked auth can't prove
 
 The stand-in Clerk (`mocks/clerk-browser.js`) **draws no form**. `/sign-in` and `/sign-up` are
@@ -38,6 +47,8 @@ them on a Vercel preview with a real Clerk instance:
   redemption, one-time use, the session cookie and its refresh, and the API's rate limit aren't
   exercised.
 - A signed-in visitor opening `/sign-in` or `/sign-up`.
+- The account window: only Larper's own pages inside it are drawn. After deleting an account,
+  real sign-out and Clerk's removal of the user.
 - Clerk's script failing to load.
 
 ## Also not covered
