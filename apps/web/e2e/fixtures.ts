@@ -3,6 +3,8 @@ import { LarperApi, type Position } from "./mocks/larper-api";
 import { API_ORIGIN, APP_ORIGIN, CLERK_BACKEND_ORIGIN, CLERK_FRONTEND_HOST } from "./mocks/origins";
 
 const TILES = "https://tiles.openfreemap.org";
+// For what stands in for other companies' servers: Clerk's script and the map tiles. Larper's
+// API has its own headers (mocks/cors.ts).
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
 export async function signIn(context: BrowserContext): Promise<string> {

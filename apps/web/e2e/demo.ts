@@ -1,13 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import { signIn } from "./fixtures";
+import { corsHeaders } from "./mocks/cors";
 import type { LarperApi } from "./mocks/larper-api";
 import { API_ORIGIN } from "./mocks/origins";
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization,content-type",
-  "Access-Control-Allow-Methods": "GET,POST,DELETE",
-};
 
 /**
  * The demo, for a signed-out page: the API gives a one-time ticket and the stand-in Clerk
@@ -31,19 +26,20 @@ export async function demoApi(page: Page, api: LarperApi) {
   await page.context().route(`${API_ORIGIN}/**`, async (route: Route) => {
     const request = route.request();
     if (new URL(request.url()).pathname !== "/demo/sign-in") return api.handle(route, token);
-    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    // Playwright has already answered the preflight (see larper-api.ts).
+    const cors = corsHeaders(request.headers().origin);
     demo.asked += 1;
     await held;
     if (demo.refuse) {
       return route.fulfill({
         status: demo.refuse.status,
         json: { message: "no" },
-        headers: { ...CORS, "Access-Control-Expose-Headers": "Retry-After", ...demo.refuse.headers },
+        headers: { ...cors, ...demo.refuse.headers },
       });
     }
     api.me = { ...api.me, demo: true };
     token = await signIn(page.context());
-    return route.fulfill({ json: { ticket: "e2e-demo-ticket" }, headers: CORS });
+    return route.fulfill({ json: { ticket: "e2e-demo-ticket" }, headers: cors });
   });
   return demo;
 }

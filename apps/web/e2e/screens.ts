@@ -66,6 +66,23 @@ export function authScreen(page: Page) {
   };
 }
 
+/** /account/your-data: Larper's page inside Clerk's account window. */
+export function yourDataScreen(page: Page) {
+  const dialog = (name: string) => page.getByRole("dialog", { name, exact: true });
+  const confirm = (title: string, action: string) => ({
+    word: dialog(title).getByRole("textbox", { name: /type .delete. to go ahead/ }),
+    go: dialog(title).getByRole("button", { name: action, exact: true }),
+    dialog: dialog(title),
+  });
+  return {
+    deleteHistory: button(page, "delete my history"),
+    deleteAccount: button(page, "delete my account"),
+    history: confirm("delete your history?", "delete my history"),
+    account: confirm("delete your account?", "delete my account"),
+    status: page.getByRole("status"),
+  };
+}
+
 export function onboardingScreen(page: Page) {
   return {
     card: (title: string) => page.getByRole("heading", { name: title, exact: true }),
