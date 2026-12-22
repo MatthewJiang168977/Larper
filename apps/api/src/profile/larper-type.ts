@@ -123,10 +123,22 @@ export function larperType(vec: readonly number[], tagOf: TagOf, shown: string |
   return { code: letters.map((l) => l.letter).join(''), letters };
 }
 
-/** The types named so far. The owner is writing the other 12; until then they have no name. */
+/** Every type's name and line, in the owner's words: don't reword them. */
 export const TYPE_NAMES: Readonly<Record<string, { name: string; line: string }>> = {
-  BNLW: { name: 'basement regular', line: 'knows the bartender, not the address' },
-  TDRC: { name: 'professional browser', line: 'one more shop, every time' },
+  BDLC: { name: 'coffee connoisseur', line: 'one coffee. four hours.' },
+  BDLW: { name: 'ibuprofen hangover', line: 'brunch is a recovery plan.' },
   BDRC: { name: 'snack scout', line: 'lunch in four locations' },
+  BDRW: { name: 'tapioca overdose', line: '"one more boba," four bobas ago.' },
+  BNLC: { name: 'eye bags', line: 'the chairs are up. still talking.' },
+  BNLW: { name: 'basement regular', line: 'knows the bartender, not the address' },
+  BNRC: { name: 'second dinner', line: 'the first one was research.' },
+  BNRW: { name: 'werewolf ripping his shirt off', line: 'was normal until about 11pm.' },
+  TDLC: { name: 'library ghost', line: "has a chair. everyone knows it's theirs." },
+  TDLW: { name: 'main character', line: 'went to the matinee alone. best company there.' },
+  TDRC: { name: 'professional browser', line: 'one more shop, every time' },
+  TDRW: { name: 'thrift goat', line: "paid five dollars for it. can't say what it is." },
+  TNLC: { name: 'malibu nights', line: 'slow songs, low lights, no plans to leave.' },
   TNLW: { name: 'front row menace', line: 'claps first, usually alone' },
+  TNRC: { name: 'closing time browser', line: '"five more minutes," said to every bookstore.' },
+  TNRW: { name: 'spontaneous spark', line: 'left for one thing. came home with a story.' },
 };

@@ -35,6 +35,7 @@ export interface DataExport {
   /**
    * What you saved on your profile, and the Larper type last shown to you. Absent if nothing
    * is stored. The rest of the profile is calculated from the taste and check-ins here.
+   * updatedAt is the last save; for someone who never saved, when the type was first stored.
    */
   profile?: ProfilePrefs & { shownType: string | null; updatedAt: string };
   /** Facts recorded from the curation page (admins only; absent otherwise). */

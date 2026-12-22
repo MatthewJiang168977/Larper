@@ -82,7 +82,16 @@ describe('larperType', () => {
     expect(typeOf('used-books', 'bookstore', 'stationery', 'antiques', 'thrift')).toBe('TDRC');
     expect(typeOf('bakery', 'donut', 'bagel', 'chocolate', 'cheese')).toBe('BDRC');
     expect(typeOf('live-music', 'comedy', 'jazz', 'theater')).toBe('TNLW');
-    expect(Object.keys(TYPE_NAMES).sort()).toEqual(['BDRC', 'BNLW', 'TDRC', 'TNLW']);
+  });
+
+  it('has a name and a line for all 16 types, and no two share a name', () => {
+    expect(ALL_TYPES).toHaveLength(16);
+    expect(Object.keys(TYPE_NAMES).sort()).toEqual([...ALL_TYPES].sort());
+    for (const [code, { name, line }] of Object.entries(TYPE_NAMES)) {
+      expect(`${code} ${name.trim()}`).toMatch(/^.{4} ./);
+      expect(`${code} ${line.trim()}`).toMatch(/^.{4} ./);
+    }
+    expect(new Set(Object.values(TYPE_NAMES).map((t) => t.name)).size).toBe(16);
   });
 
   it('is the same for the same vector, and whatever its length', () => {
