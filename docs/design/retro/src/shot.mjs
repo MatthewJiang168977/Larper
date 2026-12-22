@@ -1,0 +1,13 @@
+// node shot.mjs <html> <out> <w> <h> [jsToEval] [mobile]
+import {spawn} from 'child_process';import fs from 'fs';import os from 'os';import path from 'path';
+const [,,file,out,w,h,js,mob]=process.argv;const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ch-'));
+const p=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--hide-scrollbars','--no-first-run','about:blank']);
+const url=await new Promise(r=>{let s='';p.stderr.on('data',d=>{s+=d;const m=s.match(/ws:\/\/\S+/);if(m)r(m[0])})});
+const ws=new WebSocket(url);await new Promise(r=>ws.onopen=r);let id=0;const pend={};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)pend[m.id](m);else if(m.method==='Runtime.exceptionThrown')console.log('EXC',m.params.exceptionDetails.exception?.description);else if(m.method==='Runtime.consoleAPICalled')console.log('LOG',m.params.args.map(a=>a.value).join(' '))};
+let sid;const s=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;ws.send(JSON.stringify({id:i,method,params,sessionId:sid}))});
+const t=await s('Target.createTarget',{url:'about:blank'});sid=(await s('Target.attachToTarget',{targetId:t.result.targetId,flatten:true})).result.sessionId;
+await s('Runtime.enable');await s('Page.enable');await s('Emulation.setDeviceMetricsOverride',{width:+w,height:+h,deviceScaleFactor:mob?2:1,mobile:!!mob});
+await s('Page.navigate',{url:'file:///'+file.replaceAll(' ','%20')});await new Promise(r=>setTimeout(r,1500));
+if(js){const r=await s('Runtime.evaluate',{expression:`(async()=>{${js}})()`,awaitPromise:true,returnByValue:true});if(r.result.exceptionDetails)console.log('ERR',r.result.exceptionDetails.exception?.description);else if(r.result.result.value!==undefined)console.log(typeof r.result.result.value==='string'?r.result.result.value:JSON.stringify(r.result.result.value))}
+if(process.env.DRAG){const [a,b,c,d]=process.env.DRAG.split(',').map(Number),m=(type,x,y)=>s('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:1,clickCount:1});await m('mousePressed',a,b);for(let i=1;i<=12;i++)await m('mouseMoved',a+(c-a)*i/12,b+(d-b)*i/12);if(!process.env.HOLD)await m('mouseReleased',c,d);await new Promise(r=>setTimeout(r,600));if(process.env.THEN){const q=await s('Runtime.evaluate',{expression:`(async()=>{${process.env.THEN}})()`,awaitPromise:true,returnByValue:true});console.log(q.result.exceptionDetails?.exception?.description||q.result.result.value)}}
+await new Promise(r=>setTimeout(r,500));const r=await s('Page.captureScreenshot',{format:'png'});fs.writeFileSync(out,Buffer.from(r.result.data,'base64'));ws.close();p.kill();process.exit(0);
