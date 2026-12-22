@@ -50,6 +50,10 @@ restaurant, so it is probably one by that name), and three art shows the name ru
 added. The one false match of the name rule is "Williamstown Theatre Festival NYC Offices".
 An unanswered offer at an event is taken back; an accepted quest is not.
 
+Later additions, 13 listings of four places the name rule can't catch: Armory Show (2), Big
+Apple Circus (4), Holiday Lights at the Bronx Zoo (1) and SoHo Trees (6). The list is now 63
+events and 12 seasonal places, 75 listings.
+
 **Why it can't be a reload.** In Overture 2026-12-16.0 the BC/EFA listing is `unvouched`. A load
 skips it, and `retire.go` leaves already-loaded unvouched places alone. So the rule belongs in the
 API trust gate (`eligibility.ts`), which covers rows already loaded. No reload, no migration;

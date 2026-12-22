@@ -549,6 +549,16 @@ describe('events (rule f)', () => {
     expect(applyStaticGate([bcefa, brooklyn], 0.7).map((p) => p.name)).toEqual(['Brooklyn Flea']);
   });
 
+  it.each([
+    ['Armory Show', 'fbafada1-a94d-4a0d-b7f9-59c9e07523e7'],
+    ['Big Apple Circus', 'c89b9a8c-22db-478f-acfe-a61f73cf2a91'],
+    ['Holiday Lights At the Bronx Zoo', '02bf86e8-c45d-4ed4-bdcd-233f45a7ef3f'],
+    ['SoHo Trees: Christmas Trees and Market', '0e787c43-6e07-4d62-a943-b86ffbb864f8'],
+  ])('drops %s, which only the list can catch', (name, overtureId) => {
+    expect(named(name)).toBe(false);
+    expect(isEventPlace({ name, categories: ['arts_and_entertainment'], overtureId })).toBe(true);
+  });
+
   it('keeps the list by Overture id, whatever the listing is now called', () => {
     expect(isEventPlace({ ...bcefa, name: 'Broadway Flea' })).toBe(true);
   });
