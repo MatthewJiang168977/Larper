@@ -57,6 +57,13 @@ func TestHistoricSitesWorthVisiting(t *testing.T) {
 		{name: "Audubon Terrace Historic District"},
 		{name: "Fort Greene Historic District"},
 		{name: "Patchin Place"},
+		{name: "Fort Totten Historic District"},
+		{name: "Washington Square Arch Historic District"},
+		{name: "Fort Hamilton Parkway"},
+		{name: "Castle Hill Road"},
+		{name: "Fort Washington Place"},
+		{name: "Memorial Drive"},
+		{name: "Castle Computers, Taxes, Insurance & Travel"},
 	}
 	tx := mustDefault(t)
 	site := []string{"cultural_and_historic", "historic_site"}

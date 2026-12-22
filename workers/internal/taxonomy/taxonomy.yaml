@@ -143,7 +143,11 @@ tags:
     sights:
       categories: [historic_site]
       names: [memorial, monument, statue, fort, lighthouse, light house, castle, arch, museum, historic site, cemetery, burial ground, burying ground, clock]
-      not_names: [apartment, apartments, apt, apts, condominium, condominiums, condo, condos, co op, cooperative, tower, towers, residence, residences, houses, owners, associates, corporation, corp, management, lofts, realty, real estate, suites, tenant, tenants, housing, llc, inc, llp, rental, rentals, luxury, living, avenue, ave, street]
+      not_names: [apartment, apartments, apt, apts, condominium, condominiums, condo, condos, co op, cooperative, tower, towers, residence, residences, houses, owners, associates, corporation, corp, management, lofts, realty, real estate, suites, tenant, tenants, housing, llc, inc, llp, rental, rentals, luxury, living,
+                  # Districts and streets. Not "st", which is also "saint".
+                  district, avenue, ave, street, road, rd, place, drive, parkway, boulevard, blvd, lane, court, terrace,
+                  # Offices the words above miss.
+                  insurance, taxes]
       # Where one of the words above is part of another name: a town, a street, or a building
       # named after a castle or a fort.
       ignore: [fort lee, fort greene, on fort, sand castle, south street seaport, castle gardens, fort tryon gardens, fort independence]
