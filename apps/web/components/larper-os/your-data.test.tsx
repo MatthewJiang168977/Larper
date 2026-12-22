@@ -202,6 +202,7 @@ describe("delete my history", () => {
     expect(document.activeElement).toBe(dialog);
     expect(dialog.textContent).toContain("your journal: every quest you've been offered.");
     expect(dialog.textContent).toContain("your saved places.");
+    expect(dialog.textContent).toContain("your stickers and captions.");
     expect(dialog.textContent).toContain("your taste profile: what you told larper you like, and what it has learned from your quests. quests carry on from there.");
     expect(dialog.textContent).toContain("about 3 weeks under the usual backup schedule");
     expect(dialog.textContent).toContain("60-day cleanup rule");
@@ -457,6 +458,7 @@ describe("confirmation dialogs", () => {
     const desc = document.getElementById(dialog.getAttribute("aria-describedby")!)!;
     expect(desc.textContent).toContain("this deletes:");
     expect(desc.textContent).toContain("saved places.");
+    expect(desc.textContent).toContain("stickers and captions");
     if (kind === "history") expect(desc.textContent).toContain("this keeps:");
     expect(document.activeElement).toBe(dialog);
   });

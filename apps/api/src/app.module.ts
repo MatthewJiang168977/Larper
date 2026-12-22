@@ -26,6 +26,8 @@ import { SavedPlacesController } from './quests/saved-places.controller';
 import { JOB_QUEUE, PgJobQueue } from './jobs/job-queue';
 import { AreasService } from './quests/areas.service';
 import { QuestsService } from './quests/quests.service';
+import { StickersController } from './stickers/stickers.controller';
+import { StickersService } from './stickers/stickers.service';
 import { ThrottleModule } from './throttle/throttle.module';
 import { WeeklyEmailPreferenceController, WeeklyEmailUnsubscribeController } from './weekly-email/weekly-email.controller';
 import { WEEKLY_EMAIL, WeeklyEmailService, weeklyEmailFromEnv } from './weekly-email/weekly-email.service';
@@ -33,13 +35,15 @@ import { WEEKLY_EMAIL, WeeklyEmailService, weeklyEmailFromEnv } from './weekly-e
 @Module({
   // Sentry: route names on traces, and unexpected errors (not 4xx) reported.
   imports: [SentryModule.forRoot(), DbModule, CacheModule, AuthModule, ThrottleModule, DemoModule],
-  controllers: [HealthController, ProfileController, MyProfileController, QuestsController, SavedPlacesController, MeDataController,
+  // StickersController before QuestsController: its fixed paths come before any /quests/:id.
+  controllers: [HealthController, ProfileController, MyProfileController, StickersController, QuestsController, SavedPlacesController, MeDataController,
     ClerkWebhookController, WeeklyEmailPreferenceController, WeeklyEmailUnsubscribeController, CurationController],
   providers: [
     { provide: APP_FILTER, useClass: SentryGlobalFilter },
     TagsService,
     MyProfileService,
     QuestsService,
+    StickersService,
     AreasService,
     CurationService,
     AdminGuard,

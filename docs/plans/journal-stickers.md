@@ -2,7 +2,7 @@
 
 **Goal:** after a check-in you get a sticker for that kind of place, put it on your journal page, and can
 write a line about it.
-**Status:** part of the pilot. Its database and API can start now; its screens are PR 2 of
+**Status:** part of the pilot. Its database and API are built (migration 0028); its screens are PR 2 of
 [real-screens.md](real-screens.md). · **Door:** one-way once people's stickers are stored
 **Drawings:** [the approved scrapbook look](../design/scrapbook/README.md) (#192)
 
@@ -59,7 +59,8 @@ What you kept, not how it looks. One row per visit, at most, in a new table keye
   doesn't swap your sticker. Swapping saves the type you chose. The server accepts only listed types, and
   they're never renamed or reused.
 - **Remove and clear are updates, not deletes.** The API has no delete permission on people's data, and
-  this keeps it that way. Removing a sticker keeps its caption, in the entry and the list.
+  this keeps it that way. Removing a sticker keeps its caption, in the entry and the list, and its spot, so
+  undo only sends the type back. The export lists the spot of a removed sticker too.
 - **No position yet:** the page puts it in a clear spot.
 - **No rotation, size, color or look is stored.** The tilt is worked out from the quest's ID, so a sticker
   always tilts the same way.
@@ -67,11 +68,30 @@ What you kept, not how it looks. One row per visit, at most, in a new table keye
 - **Drawings, later,** add one field, strokes: lists of points, with no image. A visit then has a type or
   strokes, never both.
 
-**The API** saves a sticker with one request that can be repeated safely, and refuses unless the quest is
-yours and checked in. The check-in never waits for it: if saving fails, the visit still counts and the
-sticker can be added later. It's rate-limited. The API and a database check both enforce the caption
-limit, as curation notes already do. The journal needs a way to ask for one month's check-ins, because
-today's list returns only the newest 50 quests, skipped ones included.
+**Saving:** `PUT /quests/:id/sticker` with `{ type?, caption?, position?: { x, y } }`. It answers with
+everything stored, can be repeated safely, and is limited to 30 a minute and 300 an hour. It refuses unless
+the quest is yours (404) and checked in (409). The check-in never waits for it: if saving fails, the visit
+still counts and the sticker can be added later.
+
+- **A missing field stays as it is, and `null` clears it.** So editing a caption can't undo a move made in
+  another tab.
+- **After "skip", the web app must send `type: null`** with the caption. On a visit's first save, a missing
+  type is what makes the server give the place's sticker. `type: null` stores no sticker, and later saves
+  don't add one unless they name a type.
+- **The API takes an extra on any save.** It can't tell "add a sticker" from "undo a remove", so showing
+  extras only under "swap sticker" is the web app's rule.
+- **Caption length counts Unicode characters**, as Postgres does: most emoji are 1, and an emoji joined from several
+  counts each part. JavaScript's `.length` counts most emoji as 2, so the web app must count as `textLength`
+  in `apps/api/src/text/one-line.ts` does. That file also holds the rest of the rule: no line breaks or
+  control characters, and not blank-looking. The database enforces the same rule, and a test compares the
+  two for every character.
+- **The types and tags** are in `apps/api/src/stickers/sticker-types.ts`. Like `one-line.ts` it imports nothing, so web
+  tests can load both files.
+
+**One month:** `GET /quests/check-ins?month=2026-12` returns every check-in in that New York month, newest
+first, or the current month without `month`. Each has its place, its sticker (`null` if nothing was saved)
+and `placeType`, the sticker that place gives. `earlier` is the previous month that has a check-in, for the
+button. An empty or future month is an empty list, and a badly formed one is a 400.
 
 ## The demo
 

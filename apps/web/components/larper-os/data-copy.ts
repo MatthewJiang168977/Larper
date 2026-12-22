@@ -6,7 +6,7 @@ export const LOCATION_KEPT =
 
 export const DATA_KEPT: readonly { name: string; what: string }[] = [
   { name: "vibes", what: "your answers from setup, and the taste profile larper learns from them." },
-  { name: "journal", what: "every quest you've been handed, and whether you accepted, skipped or checked in." },
+  { name: "journal", what: "every quest you've been handed, and whether you accepted, skipped or checked in. any sticker and caption you keep from a visit, and where you put it." },
   { name: "saves", what: "places you marked want to go, and your \u201cwas it open?\u201d answers." },
   { name: "location", what: LOCATION_KEPT },
 ];
