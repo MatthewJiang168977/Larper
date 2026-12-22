@@ -5,5 +5,5 @@ export const APP_ORIGIN = "http://localhost:3101";
 export const API_ORIGIN = "http://api.e2e.invalid";
 export const CLERK_FRONTEND_HOST = "clerk.e2e.invalid";
 // Clerk's backend API, for the server's token check. A real server: Next calls it from Node.
-// The port is also in clerk-backend.mjs.
-export const CLERK_BACKEND_ORIGIN = "http://127.0.0.1:3102";
+// The port is also in clerk-backend.mjs. The benchmark sets its own, so both can run at once.
+export const CLERK_BACKEND_ORIGIN = `http://127.0.0.1:${process.env.CLERK_BACKEND_PORT ?? 3102}`;
