@@ -13,7 +13,6 @@ type Server = Awaited<ReturnType<typeof apiServer>>;
 
 const test = base.extend<{ api: LarperApi; offMachine: void }, { server: Server }>({
   server: [
-    // eslint-disable-next-line no-empty-pattern
     async ({}, run) => {
       const server = await apiServer();
       await run(server);
