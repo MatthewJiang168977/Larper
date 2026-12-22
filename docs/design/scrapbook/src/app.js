@@ -110,6 +110,9 @@ let built=false;
 function door(){if(built)return;built=true;
  [['bswirl',55,46,76,0,1],['carton',52,52,42,-6,4],['stamp',85,22,23,8,3],['serve',20,30,24,-12,5],['rat',82,70,35,5,6],['fish',24,84,38,-10,6],['dstar',14,60,26,12,3],['rstar',61,91,14,-14,7],['cherries',46,10,19,-8,3],['frog',94,47,18,9,5]].forEach(([id,x,y,w,r,z])=>put($('.pile'),{id,x,y,r,z},{w:w+'%',label:id+' sticker. drag it'}));
  [['strip',13,33,14,-6],['dumpling',37,26,23,5],['cat',85,71,21,5],['tape',26,75,27,-8],['serve',61,40,17,8],['fish',59,83,28,-5],['pigeon',85,26,24,3]].forEach(([id,x,y,w,r])=>put($('.spread'),{id,x,y,r},{w:w+'%',label:id+' sticker. drag it'}))}
-const names={blob:'blob',smug:'trust me',happy:'made it',sleepy:'closed',bwa:'bwa',no:'not today',frog:'frog mode',serve:'soft serve',strip:'photobooth',dumpling:'dumpling',tape:'no tape player',fish:'fish.',cat:'receipt',carton:'100% odd',stamp:'by the water',pigeon:'on break',rat:'rat, level 9',cherries:'one is fine',dstar:'denim',rstar:'star',swirl:'swirl',bswirl:'swirl, but blue'};
-$('.sheetgrid').innerHTML=Object.entries(names).map(([k,n])=>`<figure>${use(k)}<figcaption>${n}</figcaption></figure>`).join('');
+// sticker tab: place stickers, then extras with the little guys first
+const names=[
+ {strip:'photobooth',serve:'soft serve',dumpling:'dumpling',fish:'fish.',cat:'receipt',pizza:'pizza',pastry:'pastry',boba:'boba',tea:'tea',tape:'no tape player',pigeon:'on break',stamp:'by the water',carton:'100% odd',coffee:'coffee',rstar:'star'},
+ {blob:'blob',smug:'trust me',happy:'made it',sleepy:'closed',bwa:'bwa',no:'not today',frog:'frog mode',rat:'rat, level 9',cherries:'one is fine',dstar:'denim',swirl:'swirl',bswirl:'swirl, but blue'}];
+$$('.sheetgrid').forEach((g,i)=>{g.innerHTML=Object.entries(names[i]).map(([k,n])=>`<figure>${use(k)}<figcaption>${n}</figcaption></figure>`).join('')});
 reset();if(location.hash)tab(location.hash.slice(1));

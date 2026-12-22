@@ -94,6 +94,7 @@ Its [extras](journal-stickers.md#extras) have no line, because no place ever get
 | `pizza` | eat it standing up |
 | `taco` | its never just taco tuesday |
 | `pastry` | get one for now and one for later |
+| `boba` | full sugar. don't flinch. |
 | `tea` | order the thing you can't pronounce |
 | `music` | find a song you've never heard |
 | `disco` | go before you feel ready |
@@ -118,7 +119,7 @@ Its [extras](journal-stickers.md#extras) have no line, because no place ever get
 - **The wording is the owner's.** Copy the lines exactly, spelling and punctuation included.
 - **It's a dare, not a requirement.** The line never affects check-in, picks or "why this place", and never
   claims a fact about the place.
-- **One reviewed file** holds all 29 lines, with no database table. A test fails if a place type has no line, or
+- **One reviewed file** holds all 30 lines, with no database table. A test fails if a place type has no line, or
   if an extra has one.
 - **Screen readers** get the place name as the main heading, then the line. So the name comes first in the
   page's code, and CSS puts the line above it.
@@ -397,7 +398,7 @@ or data change beyond kept stickers. Turning the flag on.
 **Built and merged, with CI green**
 - [ ] The speed work.
 - [ ] PRs 1 to 4, and the kept stickers database and API.
-- [ ] The new stickers: tea, coffee, pastry and pizza.
+- [ ] The new stickers: tea, boba, coffee, pastry and pizza.
 - [ ] The 12 extras, offered under "swap sticker".
 
 **Proven**

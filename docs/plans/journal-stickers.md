@@ -98,7 +98,7 @@ Export, deletion and the privacy page ship with the table or before any screen u
 
 ## Sticker types
 
-**Place types.** One per kind of place, never one per place. These 29 cover all 150 tags in
+**Place types.** One per kind of place, never one per place. These 30 cover all 150 tags in
 [`taxonomy.yaml`](../../workers/internal/taxonomy/taxonomy.yaml). A place can have several tags, so
 **the first row that matches wins**: a ramen izakaya gives noodles, not a drink. A dash means not drawn.
 
@@ -110,10 +110,11 @@ Export, deletion and the privacy page ship with the table or before any screen u
 | `noodles` | ramen, noodles, hand-pulled-noodles, hot-pot | star | ramen |
 | `fish` | seafood, sushi, omakase-counter | fish | fish |
 | `deli` | deli, bagel | deli cat | deli cat |
-| `pizza` | pizza-slice | **new:** pizza | – |
+| `pizza` | pizza-slice | pizza | – |
 | `taco` | tacos | star | – |
-| `pastry` | bakery, donut, mochi, ube, black-sesame, dessert, chocolate, candy | **new:** pastry | – |
-| `tea` | matcha, hojicha, bubble-tea, thai-tea, tea-house | **new:** tea | – |
+| `pastry` | bakery, donut, mochi, ube, black-sesame, dessert, chocolate, candy | pastry | – |
+| `boba` | bubble-tea, thai-tea | boba | – |
+| `tea` | matcha, hojicha, tea-house | tea | – |
 | `music` | vinyl, jazz, live-music, listening-bar, piano-bar, instruments | tape | tape, record |
 | `disco` | karaoke, dancing, dance-class | star | disco ball |
 | `ticket` | comedy, theater, cinema, circus | star | ticket |
@@ -130,22 +131,22 @@ Export, deletion and the privacy page ship with the table or before any screen u
 | `landmark` | historic, cemetery, temple, cultural-center, social-club | star | – |
 | `grocery` | specialty-grocery, cheese, market, juice-bar | juice carton | orange |
 | `drink` | speakeasy, cocktail-bar, dive-bar, wine-bar, natural-wine, beer, whiskey, sake, tiki, pub, izakaya, hookah, cigar, hotel-bar, queer-bar, sports-bar, lounge | star | soda bottle |
-| `coffee` | specialty-coffee, cafe, hk-cafe, internet-cafe | **new:** coffee | – |
+| `coffee` | specialty-coffee, cafe, hk-cafe, internet-cafe | coffee | – |
 | `plate` | korean, japanese, chinese-regional, chinese, southeast-asian, south-asian, middle-eastern, caucasus-central-asian, african, caribbean, latin-american, eastern-european, european, italian, diner, bbq-southern, vegan, food-hall, street-food, brunch, halal, kosher, korean-bbq, theme-restaurant, fresh-pasta | star | – |
 | `star` | anything else: mall, rooftop, underground, late-night | star | star |
 
-**For the pilot:** 13 types have their own sticker (9 from #192 and 4 new). The other 16 show the star,
+**For the pilot:** 14 types have their own sticker (9 from #192 and 5 from #197). The other 16 show the star,
 including `star` itself. Some #192 matches are loose: the juice carton and the pigeon were drawn for fun,
 not for groceries and animals.
 
-**The new art:** tea, coffee, pastry and pizza, in #192's style: thick ink outline, flat color, small
-deadpan face, white cut edge. They're baked at the same size as the others. The owner approves the
-drawings before they ship.
+**The new art:** tea, boba, coffee, pastry and pizza, in #192's style: thick ink outline, flat color, small
+deadpan face, white cut edge. They're baked at the same size as the others. The owner picked these five
+drawings on 2026-12-21.
 
 ### Extras
 
 12 more stickers people can keep, from #192's drawings, used exactly as they are. They're stored like any
-other type, so the server and the database check accept 41 types: 29 place types and these 12.
+other type, so the server and the database check accept 42 types: 30 place types and these 12.
 
 | Group | Type | Sticker | Drawing in `art.mjs` |
 |---|---|---|---|
@@ -168,7 +169,7 @@ other type, so the server and the database check accept 41 types: 29 place types
 - **`star` and `denim-star` are different types.** `star` is the red one places fall back to.
 - **Retro** has no pixel versions, so there an extra shows the star, like any type without art.
 
-**Swapping** offers 26 stickers: the little guys at the top, then the other extras, then the 14 pilot place
+**Swapping** offers 27 stickers: the little guys at the top, then the other extras, then the 15 pilot place
 stickers, the star included. Their art loads when the list opens, not with the journal.
 
 ## Not in it
