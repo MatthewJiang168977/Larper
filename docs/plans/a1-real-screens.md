@@ -2,7 +2,7 @@
 
 **Goal:** Larper's signed-in screens, and the pages around them, look and feel like A1
 (`/lab/a1`), with the same data, rules and accessibility as today.
-**Tier:** T3 for the whole move, T2 for slice 0 · **Playbook:** feature · **Status:** slice 0 merged (#187), then paused for the speed work
+**Tier:** T3 for the whole move, T2 for slice 0 · **Playbook:** feature · **Status:** slice 0 and both fixes merged (#187, #189, #191); PR 1 waits for the speed work
 **Door:** two-way until the last PR, which deletes the old look
 
 ## Decided with the owner (2026-12-21)
@@ -13,6 +13,7 @@
 | What it drags in | Lands only where it covers no text or control. No room: "no room for it. i ate it." |
 | Pages outside the five screens | One extra PR restyles them behind the same flag, before the old look is removed |
 | Navigation | A1's dock at both widths. "you" opens the existing account page |
+| Quest details | A "quest facts" label: the layout from #192 in A1's fonts and colors. Only rows with real data; unknown rows are left out. Unverified hours never look confirmed. "Why this place" stays easy to read and accurate |
 
 From the request: one flag, off by default. Data and state logic stay; only presentation changes.
 The blob never covers text or controls, and respects reduced motion. Mascot only, no stickers, and
@@ -90,8 +91,48 @@ map pin and every rendered line of text, found from the DOM rather than from cla
 **The blob and your location.** On the map the blob's home is where you are. Your position dot and
 accuracy halo stay drawn under it, so the map is still right when it wanders off.
 
+**Quest facts (PR 1).** The details of a quest or a lead, laid out like a nutrition label: a 2px
+ink frame, a large "quest facts" heading, one thick rule, then a row per fact with the name on the
+left, the value in bold on the right and a hairline between. The layout is from #192 (`.facts` in
+`docs/design/scrapbook/src/style.css` on the `design/scrapbook` branch). The type is Inter and the
+colors are A1's tokens. It's a `<dl>`, and long values wrap (#192's don't).
+
+| Row | Value | Left out when |
+|---|---|---|
+| walk | "about 6 min · 514 m, estimated" | the position is the stand-in spot (the demo account keeps it: that spot is its position) |
+| kind | the category | it's empty |
+| hours | "open now · closes 9 pm" or "closed now · opens tomorrow 9 am" | hours are unverified, or known but today's state is `unknown` |
+| today | today's regular hours, or "closed today" | the hours row is left out, or there are none to show |
+| kitchen, bar | today's hours for each | the hours row is left out, or there are none to show |
+
+#192's other rows and its "serves 1, or bring someone" line were samples, so they don't come across.
+No row ever says "unknown", "n/a" or a dash. With no rows at all, there's no label.
+
+*Hours.* `readHours` stays the only way in, and only a known open or closed state gets a row.
+- **Unverified:** no hours row. Today's line, "hours unverified, check before you go", sits directly
+  under the label in plain text, with "check hours" beside it. Leaving the row out must not lose
+  the warning.
+- **State unknown:** also no hours rows. "hours may differ today, check before you go" and the
+  regular hours go under the label.
+- **Older than 180 days:** "may be out of date" is inside the hours row, next to the value.
+- **Source and age** stay under the label, with the links OpenStreetMap's license asks for.
+- **"confirmed open by 5 people"** stays a line under the label, never a row. With unverified hours
+  the warning comes first: people found it open once, which isn't the same as knowing its hours.
+- No tick, badge or green on any of it.
+
+*Why this place.* Its own block under the label with a visible heading, not label rows: they're
+sentences, and squeezed into a value column they'd be hard to read. Body-size ink text, left-aligned,
+one line per reason. The words come from `whyLines` unchanged, which already drops claims the data
+doesn't support. No reasons: no heading either. Tags and links follow it as today.
+
+*Known gap.* With location off, the quest card and the leads also show a distance measured from the
+stand-in spot. PR 1 leaves it out there too in A1's view, so the card can't contradict the label.
+
 ## Test seams
 
+- **Quest facts:** unit tests for every row, present and left out, and for each hours case above
+  (unverified, unknown, open, closed, over 180 days, confirmed by people but unverified). One
+  browser test each with location on and off, and with long values at 390px and 200% text.
 - **Slice 0's Playwright suite** (`apps/web/e2e`): the behavior contract, by role and name. Each PR
   runs it against both looks. Misses: how anything looks, and Clerk's real forms.
 - **Today's unit tests:** each screen's tests run against both views. Misses: layout.
@@ -117,10 +158,10 @@ the speed work has merged.
 | # | PR | Blocked by | Done when |
 |---|---|---|---|
 | 0 | **Safety net:** the Playwright suite in CI (#187, merged) | – | green on today's UI |
-| 0b | **Fix:** the first quest never loads after onboarding (below) | 0 | `test.fail()` removed, suite green |
-| 0c | **Fix:** no stand-in position in a check-in (below) | 0 | denied, timed out and no GPS tested |
+| 0b | **Fix:** the first quest never loads after onboarding (below; #189, merged) | 0 | `test.fail()` removed, suite green |
+| 0c | **Fix:** no stand-in position in a check-in (below; #191, merged) | 0 | denied, timed out and no GPS tested |
 | – | **Speed work** (its own plan): extracts `useQuestScreen` | 0b, 0c | merged |
-| 1 | **Quest and map:** flag, tokens, dock, windows, mascot; the quest card, leads, notices and state cards; A1's map palettes; the blob standing at your location | speed work | suite, axe and contrast green in both looks; JS and CSS size with the flag off compared with `main` |
+| 1 | **Quest and map:** flag, tokens, dock, windows, mascot; the quest card, the quest facts label, leads, notices and state cards; A1's map palettes; the blob standing at your location | speed work | the quest facts tests pass; suite, axe and contrast green in both looks; JS and CSS size with the flag off compared with `main` |
 | 2 | **The blob comes alive:** `clear-space.ts`, roaming, picking up, meltdowns, fetching | 1 | overlap check clean at both widths; still under reduced motion; no long tasks added while the map moves |
 | 3 | **Check-in:** checked in, too far, too rough and location off as a chat with the blob, in the quest card | 1 | the check-in tests in both looks; every message still announced |
 | 4 | **Journal** | 1 | journal tests in both looks |
