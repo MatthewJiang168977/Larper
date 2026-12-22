@@ -786,6 +786,7 @@ describe("QuestHome: checking in", () => {
 
   it("labels the demo account's check-in from afar as simulated", async () => {
     location = demoSpot("denied");
+    routes["/me"] = ok({ ...ME, demo: true });
     routes["/quests/today"] = ok(withQuest);
     routes["/quests/q1/complete"] = ok({ id: "q1", status: "completed", simulated: true, distanceM: 306412 });
     render(<QuestHome />);
@@ -797,6 +798,53 @@ describe("QuestHome: checking in", () => {
     expect(note.textContent).toContain("Simulated check-in · demo account");
     expect(note.textContent).toContain("You're 306 km from Cafe Uno, so the demo pretended you arrived.");
     expect(screen.queryByRole("alert")).toBeNull();
+    // The demo account's stand-in spot is sent: the API is what simulates the arrival.
+    expect(bodies).toEqual([{ path: "/quests/q1/complete", body: { lat: 40.7549, lng: -73.984 } }]);
+  });
+
+  it.each([
+    ["denied", "off for this site"],
+    ["waiting", "couldn't get it"], // the browser never answered
+    ["unavailable", "couldn't get it"],
+    ["no-gps", "this device doesn't have one"],
+  ] as const)("with no position (%s), sends nothing, says it needs one, and a retry can succeed", async (reason, says) => {
+    location = demoSpot(reason);
+    routes["/quests/today"] = ok(withQuest);
+    routes["/quests/q1/complete"] = ok({ id: "q1", status: "completed" });
+    render(<QuestHome />);
+    await settle();
+    fireEvent.click(screen.getByText("I went"));
+    await settle();
+    expect(calls).not.toContain("/quests/q1/complete");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Checking in needs your location");
+    expect(alert.textContent).toContain(says);
+    expect(screen.getByText("busy: false")).toBeTruthy();
+    expect(tracked.events.filter(([e]) => e === "checkin_attempted")).toEqual([
+      ["checkin_attempted", { result: "no_location", simulated: false }],
+    ]);
+
+    preciseFix.mockResolvedValue({ lat: 40.7301, lng: -73.9951, accuracyM: 8 });
+    fireEvent.click(screen.getByText("try again"));
+    await settle();
+    expect(bodies).toEqual([{ path: "/quests/q1/complete", body: { lat: 40.7301, lng: -73.9951, accuracy: 8 } }]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("uses a real position the map found while the precise reading was pending", async () => {
+    let answer!: (f: null) => void;
+    preciseFix.mockReturnValue(new Promise((r) => (answer = r)));
+    location = demoSpot("waiting");
+    routes["/quests/today"] = ok(withQuest);
+    routes["/quests/q1/complete"] = ok({ id: "q1", status: "completed" });
+    const { rerender } = render(<QuestHome />);
+    await settle();
+    fireEvent.click(screen.getByText("I went"));
+    location = HERE;
+    rerender(<QuestHome />);
+    answer(null);
+    await settle();
+    expect(bodies[0]?.body).toEqual({ lat: HERE.lat, lng: HERE.lng, accuracy: HERE.accuracyM });
   });
 });
 

@@ -1,8 +1,8 @@
 # Checks every pull request and every push to main: the API and the web app (typecheck,
-# lint, unit tests), the Go workers (gofmt, vet, unit tests), the database tests against a real
-# Postgres with PostGIS and pgvector, that our Postgres image builds and loads its
-# extensions, the Helm chart, and that no committed load-test
-# result carries a Clerk session ID or token; gitleaks scans every commit for secrets.
+# lint, unit tests, end-to-end tests), the Go workers (gofmt, vet, unit tests), the
+# database tests against a real Postgres with PostGIS and pgvector, that our Postgres image
+# builds and loads its extensions, the Helm chart, and that no committed load-test result
+# carries a Clerk session ID or token; gitleaks scans every commit for secrets.
 #
 # No secrets and no cloud: nothing here deploys, and pull requests from forks run it
 # with read-only permissions. It doesn't touch oci-probe.yml (that one only runs on
@@ -57,6 +57,29 @@ jobs:
       # Vitest + Testing Library in jsdom: the home screen's loading, error, empty and
       # surveying states, the location fallback and the API client.
       - run: pnpm --filter @larper/web test
+
+  web-e2e:
+    name: Web (end to end, mocked API and auth)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @larper/web exec playwright install --with-deps --only-shell chromium
+      # Onboarding, quest, check-in and journal at 390 and 1280 px, on a production build.
+      # Larper's API, Clerk and the map tiles are mocked (apps/web/e2e): no secrets needed.
+      - run: pnpm --filter @larper/web test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-e2e-report
+          path: apps/web/playwright-report
+          retention-days: 7
 
   workers:
     name: Go workers (gofmt, vet, unit tests)
