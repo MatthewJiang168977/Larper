@@ -33,5 +33,10 @@ export const REOFFER_AFTER_DAYS: Record<ReofferKey, number> = {
   unstated: 1,
 };
 
+// An offer that expired (nobody accepted it) also rests its place (quests.service
+// restingAfterExpiry). Unlike the windows above it gives way: a resting place is offered
+// when nothing else is left.
+export const EXPIRED_OFFER_REST_DAYS = 7;
+
 export const isSkipReason = (s: unknown): s is SkipReason =>
   typeof s === 'string' && (SKIP_REASONS as readonly string[]).includes(s);

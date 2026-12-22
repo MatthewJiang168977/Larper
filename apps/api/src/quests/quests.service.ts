@@ -33,7 +33,14 @@ import { estimateWalk } from './walk';
 import { applyReliability, loadReliability } from './reliability';
 import { DECK_SIZE, MAX_CANDIDATES, rankCandidates } from './ranker';
 import { AreaStats, Candidate, mmr, Reasons, Scored, weightsFromEnv } from './scoring';
-import { QuestAction, QuestStatus, REOFFER_AFTER_DAYS, SkipReason, TRANSITIONS } from './transitions';
+import {
+  EXPIRED_OFFER_REST_DAYS,
+  QuestAction,
+  QuestStatus,
+  REOFFER_AFTER_DAYS,
+  SkipReason,
+  TRANSITIONS,
+} from './transitions';
 
 const SAVED_PLACES_LIMIT = 100;
 const DECK_TTL_S = 600;
@@ -231,7 +238,16 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
         ? candidates.filter((p) => openOnArrival(schedules.get(p.id), now, estimateWalk({ lat, lng }, p).minutes))
         : candidates;
     });
-    const deck = mmr(reachable, DECK_SIZE);
+    // Places whose last offer expired sit out while anything else is left; when nothing
+    // else is, the one resting longest comes first, so this never empties a deck. Not for
+    // the demo account: visitors share it, and its quests are deleted every night.
+    const resting = demo
+      ? new Map<string, number>()
+      : await timing.time('filters', () => this.restingAfterExpiry(userId, now));
+    const fresh = reachable.filter((p) => !resting.has(p.id));
+    const deck = fresh.length
+      ? mmr(fresh, DECK_SIZE)
+      : [...reachable].sort((a, b) => resting.get(a.id)! - resting.get(b.id)!).slice(0, DECK_SIZE);
 
     // One quest a day: once checked in, today's page stays on that quest, with no leads,
     // until the day turns over. Not for the demo account: visitors share it, and the
@@ -240,7 +256,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       (await this.active(userId, lat, lng)) ?? (demo ? null : await this.doneToday(userId, lat, lng)),
     );
     if (!quest && deck.length && surveyed) {
-      quest = await timing.time('offer_write', () => this.offer(userId, deck[0], lat, lng));
+      quest = await timing.time('offer_write', () => this.offer(userId, deck[0], lat, lng, now));
       timing.offered = true;
     }
     const done = quest?.status === 'completed';
@@ -735,20 +751,45 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     return new Set(rows.map((r) => r.place_id));
   }
 
+  // Places resting because an offer there expired, each with when its rest began (ms).
+  // - Left untouched (no marker): from when it expired.
+  // - Expired because the person moved: it may come back the same New York day it was
+  //   offered; from the next day it rests, counted from when it was offered. Without this
+  //   a commuter, who expires every offer by moving, would see the same places daily.
+  // An accepted quest that lapsed, and an offer onboarding dropped ('reseeded'), rest nothing.
+  private async restingAfterExpiry(userId: string, now: Date): Promise<Map<string, number>> {
+    const { rows } = await this.pg.query<{ placeId: string; since: Date }>(
+      `SELECT place_id::text AS "placeId",
+              max(CASE WHEN reasons->>'expired' = 'moved' THEN created_at ELSE updated_at END) AS since
+       FROM quests
+       WHERE user_id = $1 AND status = 'expired' AND accepted_at IS NULL
+         AND updated_at > $2::timestamptz - make_interval(days => $3) -- the index's bound
+         AND (reasons->>'expired' IS NULL
+              OR (reasons->>'expired' = 'moved'
+                  AND created_at > $2::timestamptz - make_interval(days => $3)
+                  AND (created_at AT TIME ZONE $4)::date < ($2::timestamptz AT TIME ZONE $4)::date))
+       GROUP BY place_id`,
+      [userId, now, EXPIRED_OFFER_REST_DAYS, DAY_TIME_ZONE],
+    );
+    return new Map(rows.map((r) => [r.placeId, r.since.getTime()]));
+  }
+
   // An offer goes stale if it's old or the user is now far from where it was made.
   // An accepted quest is never revoked mid-day, and distance never ends it: the user
   // committed to it. It ends at ACCEPTED_EXPIRES_AT_HOUR the morning after the day it was
   // accepted (the local calendar day in DAY_TIME_ZONE; accepted_at, or updated_at for rows
-  // from before migration 0016). Expiry is neutral: no QuestEvent, no place report, and the
-  // place can be offered again (recentlyDone only looks at skipped and completed quests).
-  // `now` is used only for the accepted branch; the offered branch still uses the database clock.
+  // from before migration 0016). Expiry is neutral: no QuestEvent, no place report, no taste.
+  // It only rests the place for this person (restingAfterExpiry), which needs to know why an
+  // offer went: one not yet old was dropped because they moved, and is marked so.
   // The boundary is local wall-clock arithmetic, so a DST change moves it with the clock.
   private async expireStaleOffer(userId: string, lat: number, lng: number, now = new Date()) {
     await this.pg.query(
-      `UPDATE quests SET status = 'expired', updated_at = now(), origin = NULL
+      `UPDATE quests SET status = 'expired', updated_at = $7::timestamptz, origin = NULL,
+              reasons = CASE WHEN status = 'offered' AND created_at >= $7::timestamptz - $4::interval
+                             THEN reasons || '{"expired": "moved"}'::jsonb ELSE reasons END
        WHERE user_id = $1
          AND ((status = 'offered'
-               AND (created_at < now() - $4::interval
+               AND (created_at < $7::timestamptz - $4::interval
                     OR NOT ST_DWithin(origin, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, $5)))
               OR (status = 'accepted'
                   AND $7::timestamptz >=
@@ -778,7 +819,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     return rows.length ? toQuestView(rows[0], lat, lng) : null;
   }
 
-  private async offer(userId: string, pick: Scored, lat: number, lng: number): Promise<QuestView> {
+  private async offer(userId: string, pick: Scored, lat: number, lng: number, now: Date): Promise<QuestView> {
     // Whether we inserted or lost a race to another replica, the active row is the
     // answer. It can still be missing: a concurrent request from far away may expire
     // the winner's offer between our INSERT and SELECT. Then the slot is free again,
@@ -786,10 +827,10 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     // The rarity is kept from this moment: the area's changes when places are reloaded.
     for (let attempt = 0; attempt < 3; attempt++) {
       await this.pg.query(
-        `INSERT INTO quests (user_id, place_id, score, reasons, origin, rarity)
-         VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography, $7)
+        `INSERT INTO quests (user_id, place_id, score, reasons, origin, rarity, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography, $7, $8, $8)
          ON CONFLICT (user_id) WHERE status IN ('offered', 'accepted') DO NOTHING`,
-        [userId, pick.id, pick.score, JSON.stringify(pick.reasons), lng, lat, pick.parts.rarity],
+        [userId, pick.id, pick.score, JSON.stringify(pick.reasons), lng, lat, pick.parts.rarity, now],
       );
       const quest = await this.active(userId, lat, lng);
       if (quest) return quest;

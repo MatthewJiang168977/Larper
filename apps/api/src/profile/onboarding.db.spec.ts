@@ -71,6 +71,9 @@ describeDb('onboarding and an offer made before it (real database)', () => {
     const before = await offer();
     await profile.onboard(user, { liked: ['matcha'] });
     expect(await statusOf(before)).toBe('expired');
+    // ...and marked, so the place doesn't rest for an offer nobody ignored.
+    const { rows } = await owner.query('SELECT reasons FROM quests WHERE id = $1', [before]);
+    expect(rows[0].reasons).toMatchObject({ expired: 'reseeded' });
   });
 
   it('keeps an open offer when an onboarded account re-seeds its taste', async () => {
