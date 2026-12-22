@@ -786,12 +786,14 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // accepted (the local calendar day in DAY_TIME_ZONE; accepted_at, or updated_at for rows
   // from before migration 0016). Expiry is neutral: no QuestEvent, no place report, no taste.
   // It only rests the place for this person (restingAfterExpiry), which needs to know why an
-  // offer went: one not yet old was dropped because they moved, and is marked so.
+  // offer went: one not yet old was dropped because they moved, and is marked so, and an
+  // accepted quest is marked lapsed (it may have no accepted_at to tell it by).
   // The boundary is local wall-clock arithmetic, so a DST change moves it with the clock.
   private async expireStaleOffer(userId: string, lat: number, lng: number, now = new Date()) {
     await this.pg.query(
       `UPDATE quests SET status = 'expired', updated_at = $7::timestamptz, origin = NULL,
-              reasons = CASE WHEN status = 'offered' AND created_at >= $7::timestamptz - $4::interval
+              reasons = CASE WHEN status = 'accepted' THEN reasons || '{"expired": "lapsed"}'::jsonb
+                             WHEN created_at >= $7::timestamptz - $4::interval
                              THEN reasons || '{"expired": "moved"}'::jsonb ELSE reasons END
        WHERE user_id = $1
          AND ((status = 'offered'

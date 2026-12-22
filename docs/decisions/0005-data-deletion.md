@@ -19,7 +19,7 @@ kept the exact position of every offer forever.
 | Route | Does | Limit (per user) |
 |---|---|---|
 | `GET /me/export` | Everything held about the caller, as JSON, `Content-Disposition: attachment; filename="larper-export-YYYY-MM-DD.json"` (UTC date). | 3 a minute, 10 an hour |
-| `DELETE /me/history` | Deletes the journal, check-ins, "was it open?" answers and saved places. Keeps the account, the taste profile and what the user wrote on their profile (`profile_prefs`). | 3 a minute, 10 an hour |
+| `DELETE /me/history` | Deletes the journal, check-ins, kept stickers and captions, "was it open?" answers and saved places. Keeps the account, the taste profile and what the user wrote on their profile (`profile_prefs`). | 3 a minute, 10 an hour |
 | `DELETE /me` | Deletes all of the above, the taste profile and the account row. | 3 a minute, 10 an hour |
 
 All three routes use the same hash of the verified Clerk subject in both rate limit
@@ -42,7 +42,7 @@ functions. The API gets `users.id` from the verified session.
 
 | Function | Deletes |
 |---|---|
-| `delete_my_history(user)` | `place_hours_facts` observations by the user; `saved_places`; `quests` (and, by cascade, their `checkin_attempts`); `outbox` rows keyed by the user id (sent or not). |
+| `delete_my_history(user)` | `place_hours_facts` observations by the user; `saved_places`; `quests` (and, by cascade, their `checkin_attempts` and `kept_stickers`); `outbox` rows keyed by the user id (sent or not). |
 | `delete_my_account(user)` | `delete_my_history`, then `taste_profiles`, then the `users` row (and, by cascade, `profile_prefs`, migration 0027). |
 | `export_my_checkin_attempts(user)` | Deletes nothing: a read of the user's check-in attempts, so the API gets no SELECT on that table (it still "writes attempts, never reads them"). |
 
@@ -53,12 +53,16 @@ behind. `place_hours_facts` schedule facts (`user_id` NULL) are places' data, no
 A curator's facts (`place_facts`, migration 0023) are about places too: history deletion keeps
 them, account deletion keeps them with `user_id` set to NULL, and the export lists them.
 
+Kept stickers (`kept_stickers`, migration 0028) hold a caption in the user's own words. The export
+lists each one's type, caption and position with its journal entry. The delete counts don't include
+them.
+
 After either delete the API drops the user's cached decks (`deck:*:<id>:*` in Redis).
 
 ### Races
 
-Both deletes take `FOR UPDATE` on the user row before sweeping children. Quest actions
-and hours answers take `FOR KEY SHARE` on the user and then the owned quest through
+Both deletes take `FOR UPDATE` on the user row before sweeping children. Quest actions,
+hours answers and sticker saves take `FOR KEY SHARE` on the user and then the owned quest through
 `lock_user_quest`, holding both locks through their writes. If a writer wins, the sweep
 sees its committed children and events. If a delete wins, writes to its removed quests
 return 404. A new offer's foreign key also needs a user key-share lock. It can proceed

@@ -210,9 +210,48 @@ It has to answer:
 5. Can the other four times of day work with the same tiles?
 6. Are the fish rare enough that nobody spots the repeat on a wide stretch of water?
 
+**Results** (prototype at `/lab/map`, 2026-12-21. The owner approved the 2D look, the single,
+spaced-out fish, paper buildings without ink edges in 3D, and opening in 2D with 3D as a button;
+[screenshots](../screenshots/map-prototype-2026-12/)):
+
+| # | Answer |
+|---|---|
+| 1 | Yes, the owner approved it. Midtown and the Financial District were too busy, so a building mapped in many parts is now drawn as one plain white shape in 2D |
+| 2 | **On one iPhone in 2D, yes.** Chrome, Financial District, day: today's, flat and drawn all held 60 fps with 0.0% slow frames, and worst frames of 20, 19 and 20 ms. **Untested:** the Financial District in 3D, Safari, and any Android |
+| 3 | Yes, because of their halo. Without it, ballpoint is 2.4:1 on a hatch line and 3.4:1 on a tree, so the halo has to stay and the contrast test has to count it |
+| 4 | Still while panning. While zooming, a tile grows to twice its size and snaps back at each whole zoom level, so **mixed mode** fades hatching, trees and waves out over 150 ms when a zoom starts and back in when it ends (at once with reduced motion). Wobbly edges still shift about 1 px at whole zooms |
+| 5 | Dawn, golden hour and dusk use day's tiles. Night needs its own pale set |
+| 6 | Not as a repeating tile: the rows show on wide water, and shores cut fish in half. One fish per map tile of water, placed by MapLibre, fixes both. Small water it would overflow is skipped. Trees are still cut at park edges: fixing that means placing each tree ourselves |
+
+**3D** is always flat colors: solid buildings with near-white paper roofs and pale blue walls, at all five
+times of day. At night the roofs are pale denim, since white ones would glare. MapLibre shades a building by
+multiplying one color, which turned all-paper buildings gray, so walls are one layer and roofs a second one
+laid on top. Both are fully opaque: MapLibre draws a see-through layer twice, and inner walls show through it.
+
+Graphics chip time per frame, median ms, on a laptop (Intel Iris Xe, 390 x 844 at 3x, 10 rounds, noisy):
+
+| | Today | One paper layer | Walls and roofs (now) |
+|---|---|---|---|
+| Financial District, pan / pinch | 5.4 / 5.7 | 6.7 / 5.9 | 7.0 / 6.8 |
+| Midtown, pan / pinch | 5.3 / 5.4 | 5.8 / 5.7 | 6.2 / 6.6 |
+
+3D on a phone still needs a test.
+
+**Later, maybe: ink edges in 3D, for nearby buildings only.** Walls that line up still blend, and MapLibre
+can't outline 3D buildings. A small custom WebGL layer can draw roof outlines and corners. In a test, inking
+every building added 0.2 to 1.1 ms a frame, took 28 to 84 ms to build, and got too dense far away. Nearby
+buildings only would cut all three. [What it looked like](../screenshots/map-prototype-2026-12/3d-ink-probe.webp).
+
+Scrapbook opens in 2D (decision 9). For PR 1: today's map component starts in 3D and its
+unit tests expect that, so the starting view has to depend on the look. The 2D/3D choice resets on each visit.
+The button should show and hide layers, not reload the style as the prototype does.
+
+Two more things for PR 1: MapLibre 6.14 draws a web font itself (`font-faces`), so there are no map font files
+to convert. And wobbly street edges work as a thin patterned line down each side of the street.
+
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
-That drops part of #192, so it needs the owner's OK. **PR 1 doesn't start until the owner approves the
-prototype.**
+That drops part of #192, so it needs the owner's OK. **The owner approved the
+prototype, so PR 1 can start once the speed work is done.**
 
 The position dot and accuracy halo stay under the blob, so the map stays right. OpenStreetMap's credit
 stays visible. `map-contrast.test.ts` gains scrapbook's palettes and checks labels against the darkest and

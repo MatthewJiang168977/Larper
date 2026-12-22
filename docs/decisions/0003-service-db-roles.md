@@ -36,7 +36,8 @@ Added since: `larper_reliability` (migration 0024, `reliability-worker`) has SEL
 `place_reports`, SELECT, INSERT and UPDATE on `place_reliability`, INSERT on `processed_events`,
 and EXECUTE on `lock_user_quest`. `larper_api` reads the two tables. `larper_api` also has SELECT, INSERT
 and UPDATE on `profile_prefs` (migration 0027), and no DELETE: the row goes with its user, by cascade,
-in `delete_my_account()`. No other service role can see it. `apps/api/src/db/roles.db.spec.ts`
+in `delete_my_account()`. It has the same on `kept_stickers` (migration 0028), whose rows go with their
+quest. No other service role can see either table. `apps/api/src/db/roles.db.spec.ts`
 holds the full matrix.
 
 Two more login roles, outside the services: `larper_backup_check` (the hourly backup

@@ -50,6 +50,7 @@ const COPY: Record<Kind, { open: string; title: string; deletes: string[]; keeps
     deletes: [
       "your journal: every quest you've been offered.",
       "your check-ins, including the attempts that didn't count.",
+      "your stickers and captions.",
       "your answers to “was it open?”.",
       "your saved places.",
     ],
@@ -63,7 +64,7 @@ const COPY: Record<Kind, { open: string; title: string; deletes: string[]; keeps
     open: "delete my account",
     title: "delete your account?",
     deletes: [
-      "everything in “delete my history”: your journal, check-ins, “was it open?” answers and saved places.",
+      "everything in “delete my history”: your journal, check-ins, stickers and captions, “was it open?” answers and saved places.",
       "your taste profile.",
       "your larper account.",
       "your sign-in.",
