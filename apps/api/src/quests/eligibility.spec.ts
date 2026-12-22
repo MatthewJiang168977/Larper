@@ -1,6 +1,7 @@
 import type { Schedule } from '../hours/schedule';
 import {
   applyStaticGate,
+  isEventPlace,
   CATEGORY_EXCEPTION_IDS,
   BLOCKED_CATEGORIES,
   BLOCKED_CATEGORY_GROUPS,
@@ -20,6 +21,7 @@ import {
   arrivalGateFromEnv,
   openOnArrival,
 } from './eligibility';
+import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
 import { haversineM } from './geo';
 
 describe('MIN_CONFIDENCE and QUEST_MIN_CONFIDENCE', () => {
@@ -531,5 +533,49 @@ describe('closed on arrival', () => {
     expect(arrivalGateFromEnv('off')).toBe(false);
     expect(arrivalGateFromEnv(' ON ')).toBe(true);
     expect(() => arrivalGateFromEnv('true')).toThrow(/QUEST_GATE_CLOSED_ON_ARRIVAL/);
+  });
+});
+
+describe('events (rule f)', () => {
+  const FLEA = ['shopping', 'second_hand_store', 'flea_market'];
+  const bcefa = {
+    id: '1', name: 'BC/EFA Broadway Flea Market', lat: 40.759, lng: -73.987, confidence: 0.77,
+    categories: FLEA, overtureId: '90d28e53-368a-44cc-866f-bfcf73a95346',
+  };
+  const brooklyn = { ...bcefa, id: '2', name: 'Brooklyn Flea', overtureId: '4e49ce73-aa9e-42f2-9cba-c8550a8a4d9e' };
+  const named = (name: string, categories = ['arts_and_entertainment']) => isEventPlace({ name, categories, overtureId: 'unreviewed' });
+
+  it('drops the yearly flea market and keeps the weekly one', () => {
+    expect(applyStaticGate([bcefa, brooklyn], 0.7).map((p) => p.name)).toEqual(['Brooklyn Flea']);
+  });
+
+  it('keeps the list by Overture id, whatever the listing is now called', () => {
+    expect(isEventPlace({ ...bcefa, name: 'Broadway Flea' })).toBe(true);
+  });
+
+  it.each(['Affordable Art Fair', 'Golden Door International Film Festival', 'Bushwick Open Studios', 'Harlem Biennale'])(
+    'catches an unreviewed listing named %s',
+    (name) => expect(named(name)).toBe(true),
+  );
+
+  it.each(['Brooklyn Flea', 'Grand Bazaar NYC', 'Queens Night Market', 'Prospect Park Parade Ground', 'Gala Art Center', 'Party Fair', 'Fair Warning'])(
+    'leaves %s alone',
+    (name) => expect(named(name)).toBe(false),
+  );
+
+  it('does not read a food business\'s name as an event', () => {
+    expect(named('Vegan Street Fair Grand Bazaar', ['food_and_drink', 'restaurant'])).toBe(false);
+  });
+
+  it('lets through the name rule\'s one false match', () => {
+    const office = { name: 'Williamstown Theatre Festival NYC Offices', categories: ['arts_and_entertainment'] };
+    expect(isEventPlace({ ...office, overtureId: '4a9b5160-ae1f-465c-b56f-2826dd1eeac9' })).toBe(false);
+    expect(isEventPlace({ ...office, overtureId: 'unreviewed' })).toBe(true);
+  });
+
+  it('lists each place once, by a well-formed id', () => {
+    const ids = [...YEARLY_EVENTS, ...HOLIDAY_MARKETS, ...NOT_EVENTS].map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });
 });

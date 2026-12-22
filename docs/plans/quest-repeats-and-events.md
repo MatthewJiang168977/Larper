@@ -44,6 +44,12 @@ reviewed list is keyed by Overture id and goes in the PR in full. The rule block
 the leads without waiting for a cached deck to expire, lets the one false match through, and
 never takes back an accepted quest.
 
+**As built** (`quests/event-places.ts`): 57 events and 5 holiday markets, 62 places, 38 of them
+`open`. Against the counts below, "Thai Festival" moved to unsure (it is filed as a Thai
+restaurant, so it is probably one by that name), and three art shows the name rule found were
+added. The one false match of the name rule is "Williamstown Theatre Festival NYC Offices".
+An unanswered offer at an event is taken back; an accepted quest is not.
+
 **Why it can't be a reload.** In Overture 2026-12-16.0 the BC/EFA listing is `unvouched`. A load
 skips it, and `retire.go` leaves already-loaded unvouched places alone. So the rule belongs in the
 API trust gate (`eligibility.ts`), which covers rows already loaded. No reload, no migration;

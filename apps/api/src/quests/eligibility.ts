@@ -10,10 +10,13 @@
 //      leisure (a plumber filed as a hobby shop): the name contradicts the category.
 //   e) Not a place whose hand-verified hours say it will be closed when the walk there ends
 //      (behind a flag). Unverified and unknown hours are still offered.
+//   f) Not a one-off or yearly event: on the reviewed list (event-places.ts), or named like one.
 //
 // The gate never revokes a quest the user already has: it decides what gets offered next.
 
+import { createHash } from 'node:crypto';
 import { stateAt, type Schedule } from '../hours/schedule';
+import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
 import { haversineM } from './geo';
 
 // --- a) confidence ----------------------------------------------------------------
@@ -358,6 +361,37 @@ export function nameContradictsCategory(p: { name: string; categories: readonly 
   return true;
 }
 
+// --- f) events --------------------------------------------------------------------
+
+// Overture lists events as if they were places: "BC/EFA Broadway Flea Market", one day each
+// September, was offered day after day. Two parts. The reviewed list (event-places.ts) is for
+// what a name can't settle: most "flea markets" are weekly, so none is matched by name. These
+// phrases are narrow enough to catch listings nobody has reviewed yet; on the 2026-12-16.0
+// NYC data one of their matches was wrong (it is on NOT_EVENTS). Matched as whole words on
+// normalizeName(), and never under food and drink, where such names are a business's branding.
+export const EVENT_NAME_PHRASES: readonly string[] = [
+  'art fair', 'book fair', 'zine fair', 'street fair', 'state fair', 'art show', 'open studios',
+  'film festival', 'music festival', 'jazz festival', 'arts festival', 'theater festival', 'theatre festival',
+  'biennale', 'biennial',
+];
+
+const EVENT_IDS = new Set([...YEARLY_EVENTS, ...HOLIDAY_MARKETS].map((p) => p.id));
+const NOT_EVENT_IDS = new Set(NOT_EVENTS.map((p) => p.id));
+
+/** Changes whenever the list or the phrases do: part of the deck cache key (quests.service). */
+export const EVENT_RULES_HASH = createHash('sha256')
+  .update(JSON.stringify([[...EVENT_IDS], [...NOT_EVENT_IDS], EVENT_NAME_PHRASES]))
+  .digest('hex')
+  .slice(0, 8);
+
+export function isEventPlace(p: { name: string; categories: readonly string[]; overtureId: string }): boolean {
+  if (NOT_EVENT_IDS.has(p.overtureId)) return false;
+  if (EVENT_IDS.has(p.overtureId)) return true;
+  if (p.categories.some((c) => c.toLowerCase() === 'food_and_drink')) return false;
+  const n = ` ${normalizeName(p.name)} `;
+  return EVENT_NAME_PHRASES.some((phrase) => n.includes(` ${phrase} `));
+}
+
 // --- the static rules together ----------------------------------------------------
 
 export interface GateItem extends DedupeItem {
@@ -365,12 +399,13 @@ export interface GateItem extends DedupeItem {
   overtureId: string;
 }
 
-/** a), b), d), then c): what rank() runs on the candidates before scoring them. */
+/** a), b), d), f), then c): what rank() runs on the candidates before scoring them. */
 export function applyStaticGate<T extends GateItem>(items: readonly T[], minConfidence: number = MIN_CONFIDENCE): T[] {
   return dedupe(items.filter((p) =>
     meetsConfidence(p.confidence, minConfidence) &&
     (CATEGORY_EXCEPTIONS.has(p.overtureId) || !isBlockedCategory(p.categories)) &&
-    !nameContradictsCategory(p),
+    !nameContradictsCategory(p) &&
+    !isEventPlace(p),
   ));
 }
 
