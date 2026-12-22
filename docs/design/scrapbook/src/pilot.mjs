@@ -1,5 +1,5 @@
 // Pilot candidates, two of each. Same shape as `art`: [viewBox, markup].
-// Once the owner picks, the winners move into art.mjs and this file and sheet.mjs go.
+// Once the owner picks, the winners move into art.mjs and this file goes.
 import {C as c,g,eye,blush} from './art.mjs';
 const steam=d=>`<path d="${d}" stroke="${c.sky}" stroke-width="5"/>`;
 const shine=(d,w=5)=>`<path d="${d}" stroke="#fff" stroke-width="${w}" opacity=".75"/>`;

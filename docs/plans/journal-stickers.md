@@ -10,6 +10,7 @@ write a line about it.
 
 - **Pilot:** scrapbook's color stickers. **After the pilot:** draw your own, in black pen.
 - **Stickers kept from a visit are allowed.** This replaces the A1 plan's "Mascot only, no stickers".
+- **Extras:** 12 stickers that aren't tied to a kind of place, offered only when you swap. See [Extras](#extras).
 - **Clean shares these stickers. Retro uses its pixel items.**
 - **One page per month.**
 - **People can change it later:** edit or clear a caption, and remove or swap a sticker. The visit
@@ -48,13 +49,13 @@ What you kept, not how it looks. One row per visit, at most, in a new table keye
 
 | Field | Holds |
 |---|---|
-| item type | a key from the list below, or empty after "remove" |
+| item type | a [place type](#sticker-types) or an [extra](#extras), or empty after "remove" |
 | caption | plain text, one line, 1 to 140 characters, or empty |
 | position | x and y of the sticker's center, as fractions of the page, or empty |
 
 - **The type is stored even when its art is missing.** A taco place stores `taco` and shows the star. When
   we draw a taco, old visits show it with no data change.
-- **The server picks the first type** from the place's tags and saves it, so a later category change
+- **The server picks the first type** from the place's tags and saves it, never an extra, so a later category change
   doesn't swap your sticker. Swapping saves the type you chose. The server accepts only listed types, and
   they're never renamed or reused.
 - **Remove and clear are updates, not deletes.** The API has no delete permission on people's data, and
@@ -97,7 +98,7 @@ Export, deletion and the privacy page ship with the table or before any screen u
 
 ## Sticker types
 
-One per kind of place, never one per place. These 29 cover all 150 tags in
+**Place types.** One per kind of place, never one per place. These 29 cover all 150 tags in
 [`taxonomy.yaml`](../../workers/internal/taxonomy/taxonomy.yaml). A place can have several tags, so
 **the first row that matches wins**: a ramen izakaya gives noodles, not a drink. A dash means not drawn.
 
@@ -141,8 +142,34 @@ not for groceries and animals.
 deadpan face, white cut edge. They're baked at the same size as the others. The owner approves the
 drawings before they ship.
 
-**Swapping** offers the 14 pilot stickers, the star included. #192's extras, such as the rat and the
-cherries, stay as decoration on the landing page.
+### Extras
+
+12 more stickers people can keep, from #192's drawings, used exactly as they are. They're stored like any
+other type, so the server and the database check accept 41 types: 29 place types and these 12.
+
+| Group | Type | Sticker | Drawing in `art.mjs` |
+|---|---|---|---|
+| little guys | `blob` | blob | `blob` |
+| little guys | `trust-me` | trust me | `smug` |
+| little guys | `made-it` | made it | `happy` |
+| little guys | `closed` | closed | `sleepy` |
+| little guys | `bwa` | bwa | `bwa` |
+| little guys | `not-today` | not today | `no` |
+| little guys | `frog-mode` | frog mode | `frog` |
+| others | `rat` | rat | `rat` |
+| others | `cherries` | cherries | `cherries` |
+| others | `denim-star` | denim star | `dstar` |
+| others | `red-swirl` | red swirl | `swirl` |
+| others | `blue-swirl` | blue swirl | `bswirl` |
+
+- **Never given by a check-in.** The place's own sticker always comes first. Extras appear only under
+  "swap sticker", not under "add a sticker".
+- **They never match a tag,** and they have no [poster line](real-screens.md#poster-lines-pr-1).
+- **`star` and `denim-star` are different types.** `star` is the red one places fall back to.
+- **Retro** has no pixel versions, so there an extra shows the star, like any type without art.
+
+**Swapping** offers 26 stickers: the little guys at the top, then the other extras, then the 14 pilot place
+stickers, the star included. Their art loads when the list opens, not with the journal.
 
 ## Not in it
 
@@ -157,7 +184,8 @@ rotating stickers, sharing stickers or captions, and any use of them in picks.
 - With 31 stickers on a page, the journal opens with no frame over 200 ms on the phone, and dragging stays
   smooth.
 - Two demo visitors in a row see nothing of each other's.
-- Every tag maps to one type. The export, delete and ownership tests pass.
+- Every tag maps to one place type, and no tag maps to an extra. A check-in never gives an extra, and
+  swapping to one saves, reloads and exports like any other type. The export, delete and ownership tests pass.
 
 What has to be true before the pilot starts is one list, in
 [real-screens.md](real-screens.md#before-the-pilot-starts).
