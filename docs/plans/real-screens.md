@@ -207,6 +207,21 @@ It has to answer:
 5. Can the other four times of day work with the same tiles?
 6. Are the fish rare enough that nobody spots the repeat on a wide stretch of water?
 
+**Results** (prototype at `/lab/map`, 2026-12-21, waiting for the owner's approval;
+[screenshots](../screenshots/map-prototype-2026-12/)):
+
+| # | Answer |
+|---|---|
+| 1 | Close to #192 in the East Village, Flushing and Central Park. Busier in Midtown and the Financial District, where buildings are mapped in many small parts. The owner decides |
+| 2 | **Not tested on a phone.** On a laptop with a 4x slower CPU, a drawn frame costs 1.25 to 1.40 times today's, and a flat one 0.98 to 1.12 times |
+| 3 | Yes, because of their halo. Without it, ballpoint is 2.4:1 on a hatch line and 3.4:1 on a tree, so the halo has to stay and the contrast test has to count it |
+| 4 | Still while panning, and in 3D. **While zooming, no:** a tile grows to twice its size, then snaps back at each whole zoom level. 3D buildings have no ballpoint edges, because MapLibre can't draw them |
+| 5 | Dawn, golden hour and dusk use day's tiles. Night needs its own pale set |
+| 6 | Not as a repeating tile: the rows show on wide water, and shores cut fish in half. One fish per map tile of water, placed by MapLibre, fixes both. It still puts one on a lawn in Flushing |
+
+Two things for PR 1: MapLibre 6.14 draws a web font itself (`font-faces`), so there are no map font files
+to convert. And wobbly street edges work as a thin patterned line down each side of the street.
+
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
 That drops part of #192, so it needs the owner's OK. **PR 1 doesn't start until the owner approves the
 prototype.**
