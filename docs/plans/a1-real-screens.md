@@ -145,8 +145,8 @@ are independent once 1 is in and can run in parallel; shared pieces (`components
 2. **With location off, a check-in sends a stand-in position.** `quest-home.tsx:352` falls back to
    the map's position, which is then Washington Square. The person is told they're "551 m away"
    when the app doesn't know where they are, and a quest within 75 m of that spot would accept a
-   check-in from anywhere. A1's location-off screen needs this to be right. Recommend: don't send
-   it, and say location is needed. That changes behavior, so it needs the owner's yes before PR 3.
+   check-in from anywhere. A1's location-off screen needs this to be right. **Fixed in PR 0c** (approved 2026-12-21): nothing is
+   sent, and the card says it needs a location and offers "try again".
 
 ## Out of scope
 

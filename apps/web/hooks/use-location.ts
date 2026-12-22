@@ -83,7 +83,8 @@ export function useLocation(): LocationState {
   const [answered, setAnswered] = useState(0);
 
   useEffect(() => {
-    if (forced || !hasGeo) return;
+    // Read again: the first effect after hydration still has the server's `hasGeo`, true.
+    if (forced || !hasGeo || !readHasGeo()) return;
     const fallback = setTimeout(() => {
       setGps((prev) => prev ?? demo("waiting"));
       setAnswered(attempt);

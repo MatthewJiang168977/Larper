@@ -12,7 +12,7 @@ import { avatarInitialsAppearance, larperOsAccountMenuAppearance } from "@/compo
 import { accountMenuItems } from "@/components/auth/account-menu-items";
 import { DemoAccountMenu } from "@/components/auth/demo-account-menu";
 import "@/components/auth/larper-os-account-menu.css";
-import { useLocation, type Located } from "@/hooks/use-location";
+import { type DemoReason, useLocation, type Located } from "@/hooks/use-location";
 import { type CheckinResult, questProps, setDemo, track } from "@/lib/analytics";
 import { ApiError, describeError, postWasOpen, useApi, type DeckItem, type Me, type QuestView, type SkipReason, type Today, type WasOpenAnswer, type WorthItAnswer, postWorthIt } from "@/lib/api";
 import { DEMO_MIDTOWN, DEMO_SPOT } from "@/lib/demo-spot";
@@ -109,6 +109,11 @@ export function QuestScreen({ api, location, renderAccountControl, previewContro
     () => (me?.demo ? demoAccountLocation(located, outside) : located),
     [me?.demo, located, outside],
   );
+  // For a check-in, which waits seconds for a precise reading: where the map is by then.
+  const latestLoc = useRef(loc);
+  useEffect(() => {
+    latestLoc.current = loc;
+  }, [loc]);
   const [meError, setMeError] = useState<unknown>(null);
   const [meTries, setMeTries] = useState(0);
   const [today, setToday] = useState<Today | null>(null);
@@ -349,13 +354,26 @@ export function QuestScreen({ api, location, renderAccountControl, previewContro
       let body: { lat: number; lng: number; accuracy?: number } | undefined;
       if (action === "complete") {
         let fix = null;
-        if (loc?.source !== "override") {
+        if (latestLoc.current?.source !== "override") {
           setFixing(true);
           fix = await getPreciseFix();
           setFixing(false);
         }
-        const at = fix ?? (loc ? { lat: loc.lat, lng: loc.lng, accuracyM: loc.accuracyM } : null);
-        if (at) body = { lat: at.lat, lng: at.lng, accuracy: at.accuracyM };
+        const map = latestLoc.current;
+        // The map's stand-in spot isn't where they are, so it's never sent as if it were.
+        // Only the demo account may: the API simulates its check-ins from anywhere.
+        if (!fix && (!map || (map.source === "demo" && !me?.demo))) {
+          track("checkin_attempted", { result: "no_location", simulated: false });
+          setCheckIn({
+            tone: "rejected",
+            label: "Not checked in",
+            text: needsLocation(map?.reason),
+            action: { label: "try again", onClick: () => act("complete") },
+          });
+          return;
+        }
+        const at = fix ?? map!;
+        body = { lat: at.lat, lng: at.lng, accuracy: at.accuracyM };
       }
       const res = await api<{ simulated?: boolean; distanceM?: number } | null>(`/quests/${questId}/${action}`, {
         method: "POST",
@@ -723,6 +741,13 @@ export function checkedIn(place: string, res: { simulated?: boolean; distanceM?:
     };
   }
   return { tone: "done", label: "Checked in", text: `${place} is in your journal.` };
+}
+
+// Why a check-in can't start: there's no position to send.
+export function needsLocation(reason?: DemoReason): string {
+  if (reason === "denied") return "Checking in needs your location, and it's off for this site. Allow it in your browser's settings, then try again.";
+  if (reason === "no-gps") return "Checking in needs your location, and this device doesn't have one. Open Larper on your phone to check in.";
+  return "Checking in needs your location, and your device couldn't get it. Check that location is on, or step outside, then try again.";
 }
 
 // Why a check-in didn't go through, for analytics: the geofence's two refusals (a 422
