@@ -5,7 +5,8 @@
 -- PUT /quests/:id/sticker validates all of it; the checks here are the backstop. Postgres logs
 -- the whole row, caption included, when a check fails, so the API must never be the looser of
 -- the two: stickers.db.spec.ts compares both lists of types, and both caption rules for every
--- character.
+-- character. For the same reason, a migration that adds a type must be applied before the API
+-- that accepts it.
 --
 -- Additive: old pods never touch it. Apply BEFORE the new API pods start: the export reads it.
 CREATE TABLE kept_stickers (
