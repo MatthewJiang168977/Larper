@@ -64,23 +64,16 @@ type AuditReport struct {
 	NoWebsite         int
 }
 
-// evidence splits one place's tags by what fired them, by asking the taxonomy about each part
-// of the place alone (an empty name matches no keyword).
+// evidence splits one place's tags by what fired them.
 func evidence(tax *taxonomy.Taxonomy, p taxonomy.Place) (category, alternate, keyword map[string]bool) {
-	set := func(r taxonomy.Result) map[string]bool {
+	set := func(tags []string) map[string]bool {
 		m := map[string]bool{}
-		for _, t := range r.Tags {
+		for _, t := range tags {
 			m[t] = true
 		}
 		return m
 	}
-	category = set(tax.Tag(taxonomy.Place{Hierarchy: p.Hierarchy}))
-	alternate = set(tax.Tag(taxonomy.Place{Alternates: p.Alternates}))
-	keyword = map[string]bool{}
-	for _, t := range tax.KeywordTags(p) {
-		keyword[t] = true
-	}
-	return category, alternate, keyword
+	return set(tax.CategoryTags(p, p.Hierarchy)), set(tax.CategoryTags(p, p.Alternates)), set(tax.KeywordTags(p))
 }
 
 type finding struct {
@@ -140,7 +133,7 @@ func Audit(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationChe
 		}
 		leaves[leaf]++
 
-		category, alternate, keyword := evidence(tax, taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
+		category, alternate, keyword := evidence(tax, taxonomy.Place{ID: p.OvertureID, Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
 		byName := true
 		for _, t := range res.Tags {
 			c := tags[t]

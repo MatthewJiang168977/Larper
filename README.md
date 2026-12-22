@@ -331,7 +331,9 @@ match; there's a regression test for it.) Weights can be tuned with
 whole-word name keywords to **150 niche tags**. Each tag owns a fixed slot in a 160-dim vector.
 Slots are append-only, so stored vectors never change meaning. A tag can
 limit which categories its keywords count under, so "Red Bowl" isn't bowling and a gym open 24 hours
-isn't late-night. Of 566k open NYC places, the
+isn't late-night. Overture's
+`historic_site` is mostly apartment buildings, so it counts only for a name that says it is something
+to go and see, or a place listed in the taxonomy. Of 566k open NYC places, the
 **80k** that match at least one tag are loaded.
 
 ### Data model

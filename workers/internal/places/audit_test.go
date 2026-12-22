@@ -92,7 +92,7 @@ func TestAudit(t *testing.T) {
 	if rep.KeywordOnlyPlaces != 1 || !slices.Equal(rep.KeywordOnlyByRoot, []Count{{"food_and_drink", 1}}) {
 		t.Errorf("keyword only: %d %v", rep.KeywordOnlyPlaces, rep.KeywordOnlyByRoot)
 	}
-	if rep.Leaves[0] != (Count{"historic_site", 2}) {
+	if rep.Leaves[0] != (Count{"monument", 2}) {
 		t.Errorf("leaves: %v", rep.Leaves)
 	}
 	if !slices.Equal(rep.RegistryNames.Examples, []string{"Example Realty Llc (italian_restaurant)"}) {
@@ -101,7 +101,7 @@ func TestAudit(t *testing.T) {
 	if !slices.Equal(rep.TradeNames.Examples, []string{"Example Auto Salvage (junkyard)", "Example Realty Llc (italian_restaurant)"}) {
 		t.Errorf("trade: %+v", rep.TradeNames)
 	}
-	if !slices.Equal(rep.AddressNames.Examples, []string{"923 Example Avenue (historic_site)", "Six Garfield Place (historic_site)"}) {
+	if !slices.Equal(rep.AddressNames.Examples, []string{"923 Example Avenue (monument)", "Six Garfield Place (monument)"}) {
 		t.Errorf("address: %+v", rep.AddressNames)
 	}
 

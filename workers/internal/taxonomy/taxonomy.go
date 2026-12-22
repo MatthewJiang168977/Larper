@@ -28,6 +28,43 @@ type tagDef struct {
 	KeywordsUnder    []string `yaml:"keywords_under"`
 	KeywordsNotUnder []string `yaml:"keywords_not_under"`
 	Weight           *float64 `yaml:"weight"`
+	Sights           *sights  `yaml:"sights"`
+}
+
+// sights are categories that fire a tag only for a place that is one to go and see: listed
+// by id, or with a name that has one of Names and none of NotNames. Ignore is taken out of
+// the name first. All are whole words, as for keywords.
+type sights struct {
+	Categories []string `yaml:"categories"`
+	Names      []string `yaml:"names"`
+	NotNames   []string `yaml:"not_names"`
+	Ignore     []string `yaml:"ignore"`
+	Places     []string `yaml:"places"`
+}
+
+type sightRule struct {
+	sights // Names, NotNames and Ignore padded as normalized words
+	rule
+}
+
+func (s sightRule) match(p Place) bool {
+	if slices.Contains(s.Places, p.ID) {
+		return true
+	}
+	name := " " + normalize(p.Name) + " "
+	for _, phrase := range s.Ignore {
+		name = strings.ReplaceAll(name, phrase, " ")
+	}
+	has := func(word string) bool { return strings.Contains(name, word) }
+	return slices.ContainsFunc(s.Names, has) && !slices.ContainsFunc(s.NotNames, has)
+}
+
+func padded(words []string) []string {
+	out := make([]string, len(words))
+	for i, w := range words {
+		out[i] = " " + normalize(w) + " "
+	}
+	return out
 }
 
 type file struct {
@@ -48,6 +85,7 @@ type Taxonomy struct {
 	Dims     int
 	roots    map[string]bool
 	byCat    map[string][]rule
+	sights   map[string][]sightRule // by category
 	keywords []kwRule
 	names    map[int]string
 }
@@ -68,6 +106,7 @@ func (k kwRule) allowed(hierarchy []string) bool {
 
 // Place is the subset of an Overture place the taxonomy looks at.
 type Place struct {
+	ID         string // Overture id, for the sights listed by it
 	Name       string
 	Hierarchy  []string // root first, e.g. [food_and_drink bar cocktail_bar]
 	Alternates []string
@@ -89,7 +128,7 @@ func Parse(b []byte) (*Taxonomy, error) {
 	}
 	t := &Taxonomy{
 		Version: f.Version, Dims: f.Dims,
-		roots: map[string]bool{}, byCat: map[string][]rule{}, names: map[int]string{},
+		roots: map[string]bool{}, byCat: map[string][]rule{}, sights: map[string][]sightRule{}, names: map[int]string{},
 	}
 	for _, r := range f.Roots {
 		t.roots[r] = true
@@ -105,7 +144,10 @@ func Parse(b []byte) (*Taxonomy, error) {
 		if seenTag[d.Tag] {
 			return nil, fmt.Errorf("taxonomy: tag %q defined twice", d.Tag)
 		}
-		if len(d.Categories) == 0 && len(d.Keywords) == 0 {
+		if s := d.Sights; s != nil && (len(s.Categories) == 0 || len(s.Names)+len(s.Places) == 0) {
+			return nil, fmt.Errorf("taxonomy: tag %q sights need categories, and names or places", d.Tag)
+		}
+		if len(d.Categories) == 0 && len(d.Keywords) == 0 && d.Sights == nil {
 			return nil, fmt.Errorf("taxonomy: tag %q has no categories or keywords", d.Tag)
 		}
 		if len(d.Keywords) == 0 && len(d.KeywordsUnder)+len(d.KeywordsNotUnder) > 0 {
@@ -119,6 +161,12 @@ func Parse(b []byte) (*Taxonomy, error) {
 		}
 		for _, c := range d.Categories {
 			t.byCat[c] = append(t.byCat[c], r)
+		}
+		if s := d.Sights; s != nil {
+			sr := sightRule{rule: r, sights: sights{Names: padded(s.Names), NotNames: padded(s.NotNames), Ignore: padded(s.Ignore), Places: s.Places}}
+			for _, c := range s.Categories {
+				t.sights[c] = append(t.sights[c], sr)
+			}
 		}
 		for _, k := range d.Keywords {
 			t.keywords = append(t.keywords, kwRule{padded: " " + normalize(k) + " ", under: d.KeywordsUnder, notUnder: d.KeywordsNotUnder, rule: r})
@@ -135,17 +183,13 @@ func (t *Taxonomy) Tag(p Place) Result {
 			hit[r.slot] = r
 		}
 	}
-	for _, c := range p.Hierarchy {
-		for _, r := range t.byCat[c] {
-			add(r)
-		}
+	for _, r := range t.byCategory(p, p.Hierarchy) {
+		add(r)
 	}
 	// Alternate categories are weaker evidence than the primary path.
-	for _, c := range p.Alternates {
-		for _, r := range t.byCat[c] {
-			r.weight *= 0.5
-			add(r)
-		}
+	for _, r := range t.byCategory(p, p.Alternates) {
+		r.weight *= 0.5
+		add(r)
 	}
 	for _, r := range t.byName(p) {
 		add(r)
@@ -170,6 +214,35 @@ func (t *Taxonomy) Tag(p Place) Result {
 	return Result{Tags: tags, Vec: vec}
 }
 
+// byCategory returns the rules the categories fire for this place.
+func (t *Taxonomy) byCategory(p Place, categories []string) []rule {
+	var out []rule
+	for _, c := range categories {
+		out = append(out, t.byCat[c]...)
+		for _, s := range t.sights[c] {
+			if s.match(p) {
+				out = append(out, s.rule)
+			}
+		}
+	}
+	return out
+}
+
+// CategoryTags returns the tags these categories of the place fire, sorted: pass its
+// hierarchy or its alternates.
+func (t *Taxonomy) CategoryTags(p Place, categories []string) []string {
+	return tagNames(t.byCategory(p, categories))
+}
+
+func tagNames(rules []rule) []string {
+	var tags []string
+	for _, r := range rules {
+		tags = append(tags, r.tag)
+	}
+	slices.Sort(tags)
+	return slices.Compact(tags)
+}
+
 // byName returns the keyword rules the place's name fires, given where it is filed.
 func (t *Taxonomy) byName(p Place) []rule {
 	if len(p.Hierarchy) == 0 || !t.roots[p.Hierarchy[0]] {
@@ -187,12 +260,7 @@ func (t *Taxonomy) byName(p Place) []rule {
 
 // KeywordTags returns the tags the place's name alone fires, sorted.
 func (t *Taxonomy) KeywordTags(p Place) []string {
-	var tags []string
-	for _, r := range t.byName(p) {
-		tags = append(tags, r.tag)
-	}
-	slices.Sort(tags)
-	return slices.Compact(tags)
+	return tagNames(t.byName(p))
 }
 
 // TagName returns the tag that owns a slot ("" if the slot is free).
