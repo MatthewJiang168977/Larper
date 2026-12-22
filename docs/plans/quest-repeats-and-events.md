@@ -1,6 +1,6 @@
 # Repeat offers, and events offered as places
 
-Written 2026-12-21. **A plan; no code yet.** Goal: production stops offering a place again right
+Written 2026-12-21. Approved the same day, with the commuter rule below. Goal: production stops offering a place again right
 after its offer expires, and stops offering one-off or yearly events as places to visit any day.
 
 The case: place 35044, "BC/EFA Broadway Flea Market" (a one-day event each September), was four of
@@ -11,18 +11,19 @@ the last four offers on one account. Each expired untouched.
 **Cause.** `expireStaleOffer` marks the offer `expired`; `recentlyDone` only looks at `skipped`
 and `completed`. Ranking is deterministic, so the same place wins again.
 
-**Rule.** An offer that expired untouched rests its place for 7 days, counted from when it
-expired. Rows are told apart like this:
+**Rule.** An expired offer rests its place for 7 days. Rows are told apart like this:
 
 | How the quest expired | Rests? | Told apart by |
 |---|---|---|
-| Offered, older than 20 h | yes | no marker |
-| Offered, younger than 20 h, person now over 5 km away ("moved") | no | `reasons.expired = 'moved'` |
+| Offered, older than 20 h (untouched) | yes, from when it expired | no marker |
+| Offered, younger than 20 h, person now over 5 km away (moved) | from the next New York day after it was offered, for 7 days from the offer | `reasons.expired = 'moved'` |
 | Offer dropped by first-time onboarding | no | `reasons.expired = 'reseeded'` |
-| Accepted, lapsed at 4 a.m. | no (as today) | `accepted_at` is set |
+| Accepted, lapsed at 4 a.m. | no (as before) | `accepted_at` is set |
 
-- Old **and** far counts as ignored. Otherwise someone who opens the app once at work and once at
-  home could see repeats for good.
+- A moved offer can come back later the same day. Resting it from the next day is for commuters,
+  who expire every offer by moving and would otherwise see the same places daily.
+- Old **and** far counts as untouched.
+- Offer creation and expiry use the request's clock, so both sides of the day boundary agree.
 - **Fallback.** Resting places are left out only while something else is left. If all that remains
   is resting, offer the one that has rested longest. Never an empty deck because of this rule.
   Skip and check-in exclusions work as before.
@@ -33,15 +34,15 @@ expired. Rows are told apart like this:
 - Files: `quests/transitions.ts` (the window), `quests/quests.service.ts`,
   `profile/profile.controller.ts` (the marker).
 
-**Test** (new database spec): a place named "BC/EFA Broadway Flea Market" is offered, and the
-offer is aged past 20 h.
-- The next `today()` offers a different place, and the flea market is not in the leads.
-- With the flea market as the only place, it is offered again.
-- With a "moved" expiry, it is offered again.
-- On the demo account, behaviour is unchanged.
-- The outbox and the taste profile are untouched.
+**Test:** `quests/expired-offer-rest.db.spec.ts`, including the BC/EFA case and a commuter over three days.
 
 ## PR 2: don't offer events
+
+Decisions (approved): block holiday markets; keep offering unsure flea markets and fairs until
+someone confirms they're yearly; leave pop-ups out (an open item on the pilot checklist). The
+reviewed list is keyed by Overture id and goes in the PR in full. The rule blocks the quest and
+the leads without waiting for a cached deck to expire, lets the one false match through, and
+never takes back an accepted quest.
 
 **Why it can't be a reload.** In Overture 2026-12-16.0 the BC/EFA listing is `unvouched`. A load
 skips it, and `retire.go` leaves already-loaded unvouched places alone. So the rule belongs in the
@@ -98,7 +99,7 @@ Random, seed 35044, from the 234. E = event, S = seasonal, U = unsure, K = keep 
 | 9 | Winter Lantern Festival | music_venue | festival | E |
 | 10 | Columbus Circle Holiday Market | public_market | holiday market | S |
 | 11 | Festival Chamber Music | music_venue | festival | U |
-| 12 | JAŸ-Z 30 Downtown Manhattan Pop-Up | nursery_and_gardening_store | pop up | U |
+| 12 | JAÅ¸-Z 30 Downtown Manhattan Pop-Up | nursery_and_gardening_store | pop up | U |
 | 13 | Jacobs Pillow Dance Festival | dance_studio | festival | U |
 | 14 | Main Memorial Park Flea Market | shopping | flea | U |
 | 15 | Montclair Pop-Up | gift_shop | pop up | U |
