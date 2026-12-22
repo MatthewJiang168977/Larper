@@ -46,7 +46,7 @@ const YOUR_DATA: { title: string; points: string[] }[] = [
   {
     title: "Download my data",
     points: [
-      "One JSON file with your Larper account record (its ID, Clerk ID and creation date), taste profile, quest journal with places, check-ins and check-in attempts, answers to “was it open?” and “worth it?”, what you reported about places (such as a check-in or a place being closed), and saved places.",
+      "One JSON file with your Larper account record (its ID, Clerk ID and creation date), taste profile, quest journal with places, check-ins and check-in attempts, answers to “was it open?” and “worth it?”, the stickers and captions you kept and where you put them, what you reported about places (such as a check-in or a place being closed), and saved places.",
       "For open or accepted quests, the journal includes your precise location at the time of the offer if Larper still holds it. Check-in attempts include measurements such as distance and location accuracy.",
       "Find it under “your data” in your account.",
     ],
@@ -54,7 +54,7 @@ const YOUR_DATA: { title: string; points: string[] }[] = [
   {
     title: "Delete my history",
     points: [
-      "Removes your journal, check-ins and attempts, “was it open?” and “worth it?” answers, your reports about places and saved places.",
+      "Removes your journal, check-ins and attempts, stickers and captions, “was it open?” and “worth it?” answers, your reports about places and saved places.",
       "Keeps your account, your sign-in and your taste profile.",
     ],
   },
@@ -70,7 +70,7 @@ const YOUR_DATA: { title: string; points: string[] }[] = [
   {
     title: "Backups",
     points: [
-      "Copies of deleted data can stay for about 3 weeks under the usual backup schedule. Backup storage has a 60-day cleanup rule for old objects.",
+      "Copies of deleted data can stay for about 3 weeks under the usual backup schedule. That includes a caption you change or clear. Backup storage has a 60-day cleanup rule for old objects.",
       "Restoring a backup could bring back data deleted after that backup was taken. Restored history can be deleted again from “your data” in your account. Larper keeps no list of deleted accounts, so a restored account isn't deleted again automatically.",
       "The shared demo account can't be exported or deleted because it belongs to every visitor.",
     ],

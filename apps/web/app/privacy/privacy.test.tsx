@@ -65,6 +65,7 @@ describe("Privacy: your data", () => {
       "check-ins and check-in attempts",
       "was it open",
       "saved places",
+      "the stickers and captions you kept and where you put them",
       "For open or accepted quests",
       "your precise location at the time of the offer",
       "distance and location accuracy",
@@ -83,7 +84,7 @@ describe("Privacy: your data", () => {
   it("says what each delete removes and keeps", () => {
     render(<PrivacyPage />);
     const h = section("Delete my history");
-    expect(h).toMatch(/Removes your journal/);
+    expect(h).toMatch(/Removes your journal.*stickers and captions/);
     expect(h).toMatch(/Keeps your account, your sign-in and your taste profile/);
     const a = section("Delete my account");
     expect(a).toMatch(/your taste profile and your Larper account/);
@@ -101,6 +102,7 @@ describe("Privacy: your data", () => {
     render(<PrivacyPage />);
     const b = section("Backups");
     expect(b).toMatch(/about 3 weeks under the usual backup schedule/);
+    expect(b).toMatch(/includes a caption you change or clear/);
     expect(b).toMatch(/60-day cleanup rule for old objects/);
     expect(b).not.toMatch(/at (the very )?most|within 60 days/);
     expect(b).toMatch(/Restoring a backup could bring back data deleted/);
