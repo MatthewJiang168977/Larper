@@ -181,14 +181,14 @@ func tagRow(p overtureRow, tax *taxonomy.Taxonomy, minConf float64) (taxonomy.Re
 	if !usable(p, minConf) {
 		return taxonomy.Result{}, false
 	}
-	res := tax.Tag(taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
+	res := tax.Tag(taxonomy.Place{ID: p.OvertureID, Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates})
 	return res, res.Vec != nil
 }
 
 // untagged reports whether the taxonomy gives a listed place no tag, whatever its status
 // or confidence.
 func untagged(p overtureRow, tax *taxonomy.Taxonomy) bool {
-	return p.Name != nil && tax.Tag(taxonomy.Place{Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates}).Vec == nil
+	return p.Name != nil && tax.Tag(taxonomy.Place{ID: p.OvertureID, Name: *p.Name, Hierarchy: p.Hierarchy, Alternates: p.Alternates}).Vec == nil
 }
 
 // suspect is why a place never reaches a deck, or "": the reported list, then the
