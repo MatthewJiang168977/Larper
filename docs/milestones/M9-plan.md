@@ -1,5 +1,11 @@
 # M9 plan: Profile & Taste Identity
 
+> **Profile backend, 2026-12-21.** `0028_profile_prefs` is the profile's own table
+> ([Profile backend](#profile-backend-2026-12-21)); `0027` is claimed by place inspections
+> (#186). The placeholders `profile_stats`, `tag_families` and `share_cards` below take the next
+> free numbers when they're built. MBTI and a star sign are back, as optional labels the user
+> picks: this replaces the spec's "no MBTI" and the "star sign is dropped" lines below.
+
 > **Renumbered a third time, 2026-12-01.** `0026_drop_demo_reports` (the shared demo account's
 > reports leave place reliability) takes `0026`, so M9's placeholders are now
 > `0027_profile_stats`, `0028_tag_families`, `0029_share_cards`, here and below.
@@ -42,7 +48,8 @@ Each phase is its own PR, and each deploy is approved separately.
 | 4 | `GET /me/profile`, web profile page | none |
 | 5 | Share cards | `0029_share_cards` |
 
-The star sign (build step 16, open question 11) is **dropped**, and with it its migration.
+The star sign from archetype or birthday (build step 16, open question 11) is **dropped**, and with it
+its migration. Since 2026-12-21 a user can pick a star sign from a list instead.
 
 **Profile v1 (below) is a thin slice across phases 3-5** for when users have a few
 check-ins each. It deliberately skips phase 2 and most of phase 3.
@@ -103,6 +110,71 @@ None of these affects Phase 1. The owner decided the first two, and the rules on
   they can't feed `profile_stats`. Phase 4 adds any profile events to `lib/analytics.ts`
   and keeps `/privacy` in step; Phase 1 sends none.
 
+## Profile backend (2026-12-21)
+
+The API and database half of Profile v1, without share cards. It extends v1 with what the user
+writes and with the Larper type, which takes the place of the archetypes for now.
+
+**Stored** in `profile_prefs`, one row per user, deleted with the user: a class line (40
+characters), up to 3 answered prompts (a known id and 120 characters), an optional MBTI and star
+sign from fixed lists, and a drawing. No birthday. The drawing is pen and eraser strokes (whole
+numbers on a 1000 x 1000 canvas) with a `wobbly` or `paper` style, at most 64 KB, never SVG, HTML
+or an image. The row also keeps the Larper type last shown.
+
+**`GET /me/profile`** calculates the rest on read, from real check-ins only (simulated ones don't
+count): check-ins, neighborhoods (geohash5 cells, as below), New York calendar weeks with a
+check-in, the first find, mood and milestones. **`PUT /me/profile`** replaces everything the user
+can save; every field is required and null clears one, so a forgotten field can't erase anything.
+The shared demo account reads a made-up sample and can't save.
+
+**Mood** is the blob's, never stored, by New York calendar days since the last real check-in:
+`new` (none yet), `bright` (0 to 2), `waiting` (3 to 6), `asleep` (7 or more). There is no sad,
+angry or disappointed mood: staying home is never punished. The API returns only the name.
+
+**Milestones** are which of 1, 3 and 7 check-ins the user has reached. They only go back if the
+user deletes their history.
+
+### Larper type
+
+Four letters, one from each scale:
+
+| Scale | | |
+|---|---|---|
+| What you hunt | **B** bites: food and drink, bars included | **T** treasures: books, records, art, odd museums, shops, shows |
+| When you come alive | **D** day | **N** night |
+| How you move | **L** linger in one seat | **R** roam and browse |
+| The room you want | **C** cozy | **W** wild |
+
+Every tag has a weight from -1 to 1 on each scale, in
+`apps/api/src/profile/larper-type-weights.ts`: 0 when it doesn't clearly lean, judged by the usual
+visit to that kind of place. A jazz bar is T, N, L and only slightly C or W; a night market is B,
+N, R, W. The letters are descriptions, not grades. Four types have names so far: BNLW "basement
+regular", TDRC "professional browser", BDRC "snack scout", TNLW "front row menace". The owner is
+writing the other 12, and the API returns null for those.
+
+The cutoffs come from 100,000 simulated onboardings (`type-simulation.ts`). Night cards are nearly
+all sit-down places (day/night and linger/roam correlate at about -0.75), so with fixed cutoffs four
+types were at 1% or less. Each scale's middle therefore moves partly with the scales before it.
+Shares on a fresh sample:
+
+| BDLC | BDLW | BDRC | BDRW | BNLC | BNLW | BNRC | BNRW |
+|---|---|---|---|---|---|---|---|
+| 8.5% | 2.4% | 7.6% | 4.8% | 9.7% | 8.5% | 2.8% | 5.8% |
+
+| TDLC | TDLW | TDRC | TDRW | TNLC | TNLW | TNRC | TNRW |
+|---|---|---|---|---|---|---|---|
+| 5.5% | 2.6% | 8.8% | 9.9% | 4.4% | 7.9% | 2.2% | 8.4% |
+
+People are simulated liking each card independently, at rates from 15% to 75%. Real tastes
+cluster, so real shares will differ; people who like very few or nearly all cards push some types
+to about 1%. Re-check against real users when there are enough.
+
+The last shown type is kept, and a letter changes only once the lean passes 0.2 on the other side.
+
+**The type, MBTI and star sign never affect ranking** (`profile-ranking.db.spec.ts`), and neither
+does mood. The color wave is 3 to 5 taste groups (the taxonomy's sections) with shares; the web
+app owns the colors.
+
 ## Profile v1: the smallest version worth shipping
 
 Written 2026-11-22 for pickup in mid-December, once users have about **3 check-ins each**.
@@ -162,7 +234,7 @@ lists the new table. `/privacy` and the PostHog events in `lib/analytics.ts` sta
 | **`profile_stats`, consumer, rebuild, lag metric, chaos test** | Phase 2. Not needed to show three numbers. |
 | **Rarest category** | Privacy edge (open question 12): `nearby = 1` can narrow down a place. |
 | **OG image for the share link** | Cosmetic; add once cards get shared. |
-| **Star sign** | Dropped. |
+| ~~**Star sign**~~ | Built 2026-12-21 as an optional pick from a list, with no birthday. |
 
 ### What Phase 1 has collected, and what's missing
 

@@ -31,6 +31,7 @@ limit holds across API replicas. Two guards, both subclasses of the library's gu
 | `POST /quests/:id/accept`, `/skip`, `/not-today`, `/reason` | 30 a minute (each action its own counter) |
 | `GET /quests/today` | 60 a minute and 20 per 10 s (the survey poll is 15 a minute) |
 | `POST /onboarding` | 10 a minute |
+| `PUT /me/profile` | 10 a minute, 60 an hour |
 | everything else (`/me`, `/onboarding/cards`, the journal) | 30 a minute |
 
 - **The demo sign-in** (`DemoLimitGuard`, on `POST /demo/sign-in` only, added
