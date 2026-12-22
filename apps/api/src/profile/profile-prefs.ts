@@ -4,16 +4,21 @@ import { BadRequestException } from '@nestjs/common';
 // The body replaces everything, so every field is required and an unknown one is refused: a
 // client that forgets `drawing` gets a 400, not an erased drawing. null clears a field.
 
-/** Prompt ids. The web app holds each one's wording; never reuse an id for another question. */
+/**
+ * Prompt ids, each beside the owner's wording, which the web app shows. Ids are permanent: saved
+ * answers point at them, so never rename one or reuse it for another question.
+ */
 export const PROMPT_IDS = [
-  'usual-order',
-  'best-find',
-  'worth-the-walk',
-  'perfect-saturday',
-  'always-in-my-bag',
-  'order-for-the-table',
-  'still-looking-for',
-  'never-again',
+  'best-seat', // the best seat in the city is…
+  'cross-a-bridge', // i will cross a bridge for…
+  // Borough only: the web app's hint asks for no more than that. Answers are free text, so
+  // nothing here can check it.
+  'gatekeeping', // a place i'm gatekeeping (borough only)
+  'my-order', // my order, and don't judge me
+  'peaked-at', // i peaked at…
+  'hill-to-die-on', // the hill i'll die on
+  'perfect-thursday', // a perfect thursday ends at…
+  'ask-me-about', // ask me about the time i…
 ] as const;
 export const MBTI_TYPES = [
   'INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP',

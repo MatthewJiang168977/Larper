@@ -28,8 +28,8 @@ export interface MyProfile extends ProfilePrefs {
   /** Null before onboarding. */
   colorWave: WaveBand[] | null;
   checkIns: number;
-  /** Distinct areas checked in at: geohash5 cells, about 5 x 5 km. */
-  neighborhoods: number;
+  /** Distinct areas checked in at: geohash6 cells, about 0.9 x 0.6 km in New York. */
+  areas: number;
   /** New York calendar weeks (Monday to Sunday) with at least one check-in. */
   weeksWithCheckIn: number;
   firstFind: FirstFind | null;
@@ -75,7 +75,7 @@ const PROFILE_SQL = `
   )
   SELECT (SELECT vec::text FROM taste_profiles WHERE user_id = $1) AS vec,
          (SELECT count(*)::int FROM c) AS check_ins,
-         (SELECT count(DISTINCT left(p.geohash6, 5))::int FROM c JOIN places p ON p.id = c.place_id) AS neighborhoods,
+         (SELECT count(DISTINCT p.geohash6)::int FROM c JOIN places p ON p.id = c.place_id) AS areas,
          (SELECT count(DISTINCT date_trunc('week', at AT TIME ZONE $2))::int FROM c) AS weeks,
          (SELECT ($3::timestamptz AT TIME ZONE $2)::date - (max(at) AT TIME ZONE $2)::date FROM c) AS days_since,
          first.*, prefs.*
@@ -90,7 +90,7 @@ const PROFILE_SQL = `
 type ProfileRow = PrefsRow & {
   vec: string | null;
   check_ins: number;
-  neighborhoods: number;
+  areas: number;
   weeks: number;
   days_since: number | null;
   first_id: string | null;
@@ -120,7 +120,7 @@ export class MyProfileService {
       ...(r.prefs_user === null ? NO_PREFS : toPrefs(r)),
       ...taste,
       checkIns: r.check_ins,
-      neighborhoods: r.neighborhoods,
+      areas: r.areas,
       weeksWithCheckIn: r.weeks,
       firstFind:
         r.first_id === null
@@ -164,7 +164,7 @@ export class MyProfileService {
       ...SAMPLE_PREFS,
       ...(await this.tasteOf(seedTasteVector(liked, [], this.tags.slotOf, TAG_DIMS), null)),
       checkIns: 4,
-      neighborhoods: 2,
+      areas: 2,
       weeksWithCheckIn: 3,
       firstFind: { placeId: 'sample', name: 'Sample Noodle Counter', category: 'noodle_restaurant', checkedInAt: '2026-10-24T17:30:00.000Z' },
       mood: 'bright',
@@ -202,7 +202,7 @@ export class MyProfileService {
 
 const SAMPLE_PREFS: ProfilePrefs = {
   classLine: 'sample profile',
-  prompts: [{ id: 'usual-order', answer: 'whatever the counter recommends' }],
+  prompts: [{ id: 'my-order', answer: 'whatever the counter recommends' }],
   mbti: null,
   starSign: null,
   drawing: {

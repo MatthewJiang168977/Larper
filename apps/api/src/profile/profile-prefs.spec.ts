@@ -4,7 +4,7 @@ import { DRAWING_MAX_BYTES, NO_PREFS, parsePrefs } from './profile-prefs';
 const stroke = { tool: 'pen', width: 4, points: [[0, 0], [1000, 1000]] };
 const full = {
   classLine: 'level 3 noodle hunter',
-  prompts: [{ id: 'usual-order', answer: 'the special' }, { id: 'best-find', answer: 'a stairwell' }],
+  prompts: [{ id: 'my-order', answer: 'the special' }, { id: 'best-seat', answer: 'a stairwell' }],
   mbti: 'INFP',
   starSign: 'pisces',
   drawing: { style: 'paper', strokes: [stroke, { tool: 'eraser', width: 30, points: [[5, 5]] }] },
@@ -40,11 +40,11 @@ describe('parsePrefs', () => {
     ['NUL', { ...full, classLine: 'a\u0000b' }],
     ['half an emoji', { ...full, classLine: 'a\ud83c' }],
     ['reversed text', { ...full, classLine: 'a\u202eb' }],
-    ['four prompts', { ...full, prompts: ['usual-order', 'best-find', 'worth-the-walk', 'never-again'].map((id) => ({ id, answer: 'x' })) }],
+    ['four prompts', { ...full, prompts: ['my-order', 'best-seat', 'cross-a-bridge', 'peaked-at'].map((id) => ({ id, answer: 'x' })) }],
     ['a repeated prompt', { ...full, prompts: [full.prompts[0], full.prompts[0]] }],
     ['an unknown prompt', { ...full, prompts: [{ id: 'nope', answer: 'x' }] }],
-    ['an answer of 121', { ...full, prompts: [{ id: 'best-find', answer: 'x'.repeat(121) }] }],
-    ['an extra prompt field', { ...full, prompts: [{ id: 'best-find', answer: 'x', html: '<b>' }] }],
+    ['an answer of 121', { ...full, prompts: [{ id: 'best-seat', answer: 'x'.repeat(121) }] }],
+    ['an extra prompt field', { ...full, prompts: [{ id: 'best-seat', answer: 'x', html: '<b>' }] }],
     ['prompts: null', { ...full, prompts: null }],
     ['an unknown MBTI', { ...full, mbti: 'infp' }],
     ['an unknown star sign', { ...full, starSign: 'ophiuchus' }],

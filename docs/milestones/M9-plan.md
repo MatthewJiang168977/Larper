@@ -1,8 +1,8 @@
 # M9 plan: Profile & Taste Identity
 
-> **Profile backend, 2026-12-21.** `0028_profile_prefs` is the profile's own table
-> ([Profile backend](#profile-backend-2026-12-21)); `0027` is claimed by place inspections
-> (#186). The placeholders `profile_stats`, `tag_families` and `share_cards` below take the next
+> **Profile backend, 2026-12-21.** `0027_profile_prefs` is the profile's own table
+> ([Profile backend](#profile-backend-2026-12-21)). Place inspections (#186) are on hold and take
+> the next free number when they come back. The placeholders `profile_stats`, `tag_families` and `share_cards` below take the next
 > free numbers when they're built. MBTI and a star sign are back, as optional labels the user
 > picks: this replaces the spec's "no MBTI" and the "star sign is dropped" lines below.
 
@@ -121,8 +121,23 @@ sign from fixed lists, and a drawing. No birthday. The drawing is pen and eraser
 numbers on a 1000 x 1000 canvas) with a `wobbly` or `paper` style, at most 64 KB, never SVG, HTML
 or an image. The row also keeps the Larper type last shown.
 
+The eight prompts are the owner's. Ids are permanent:
+
+| Id | Prompt |
+|---|---|
+| `best-seat` | the best seat in the city is… |
+| `cross-a-bridge` | i will cross a bridge for… |
+| `gatekeeping` | a place i'm gatekeeping (borough only) |
+| `my-order` | my order, and don't judge me |
+| `peaked-at` | i peaked at… |
+| `hill-to-die-on` | the hill i'll die on |
+| `perfect-thursday` | a perfect thursday ends at… |
+| `ask-me-about` | ask me about the time i… |
+
+"Borough only" is a request in the wording. The API stores free text and can't check it.
+
 **`GET /me/profile`** calculates the rest on read, from real check-ins only (simulated ones don't
-count): check-ins, neighborhoods (geohash5 cells, as below), New York calendar weeks with a
+count): check-ins, areas (distinct geohash6 cells, about 0.9 x 0.6 km), New York calendar weeks with a
 check-in, the first find, mood and milestones. **`PUT /me/profile`** replaces everything the user
 can save; every field is required and null clears one, so a forgotten field can't erase anything.
 The shared demo account reads a made-up sample and can't save.
@@ -201,9 +216,9 @@ A private profile page at `/profile`, linked from the header next to the journal
 |---|---|
 | **Color wave** | The user's `taste_profiles.vec`, mapped to 3-5 colors: stable hue per tag family, weighted by the top families; same vector, same palette. Rendered client-side. |
 | **Check-in count** | `count(*)` of the user's `quests` with `status = 'completed'`, excluding `reasons.simulated`. |
-| **Neighborhoods visited** | Distinct `left(places.geohash6, 5)` over those check-ins (the plan's definition, `places` has no neighborhood field). A geohash5 is about 5 x 5 km, so the label is generous: consider "areas" in the copy. |
+| **Areas visited** | Distinct `places.geohash6` over those check-ins, about 0.9 x 0.6 km each. Called areas, not neighborhoods: `places` has no neighborhood field (owner, 2026-12-21; the full plan below still says geohash5). |
 | **Journal link** | A link to the existing `/journal`. No new journal UI. |
-| **Share card** | An opt-in card with the palette, the check-in count and the neighborhood count, and nothing else: **no place names, addresses, coordinates or times**. Unguessable random token, only its SHA-256 stored, revocable, one active card per user, `GET /share/:token` public and rate-limited, unknown and revoked tokens both 404 identically. The demo account gets a profile but no card (403), as decided. |
+| **Share card** | An opt-in card with the palette, the check-in count and the area count, and nothing else: **no place names, addresses, coordinates or times**. Unguessable random token, only its SHA-256 stored, revocable, one active card per user, `GET /share/:token` public and rate-limited, unknown and revoked tokens both 404 identically. The demo account gets a profile but no card (403), as decided. |
 
 Below 3 check-ins the page shows the palette and "n of 3 check-ins until your card", with
 no share button. A zero-check-in user still sees their colors, so the page is never empty.
@@ -221,7 +236,7 @@ no share button. A zero-check-in user still sees their colors, so the page is ne
   `syncTags` change. If families should live in Postgres later, add the column then.
 - **One migration: `share_cards`**, shaped as in the schema table below (`token_hash
   bytea PK`, `user_id` cascading from `users`, `payload jsonb`, `created_at`, `revoked_at`,
-  one active card per user). It takes the next free number: **0027 if nothing else lands first**,
+  one active card per user). It takes the next free number (`0027` went to `profile_prefs`),
   and the numbers above shift up by one. It must grant to the API's role and update
   `apps/api/src/db/roles.db.spec.ts`, as every M9 migration does.
 - ⚑ **Decided: the card is a snapshot** (open question 4's recommendation): `payload` is built when

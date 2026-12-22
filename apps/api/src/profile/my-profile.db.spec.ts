@@ -68,7 +68,7 @@ describeDb('my profile (real database)', () => {
 
   const PREFS = parsePrefs({
     classLine: 'naïve <b>noodle</b> 🍜',
-    prompts: [{ id: 'worth-the-walk', answer: `it's "far"` }, { id: 'usual-order', answer: 'the special' }],
+    prompts: [{ id: 'cross-a-bridge', answer: `it's "far"` }, { id: 'my-order', answer: 'the special' }],
     mbti: 'ENTP',
     starSign: 'gemini',
     drawing: { style: 'wobbly', strokes: [{ tool: 'pen', width: 3, points: [[1, 2], [3, 4]] }, { tool: 'eraser', width: 9, points: [[0, 1000]] }] },
@@ -97,7 +97,7 @@ describeDb('my profile (real database)', () => {
   it('is empty, not an error, for a new account, and stores nothing', async () => {
     const u = await newUser();
     expect(await profile.get(u.id)).toEqual({
-      sample: false, ...NO_PREFS, larperType: null, colorWave: null, checkIns: 0, neighborhoods: 0,
+      sample: false, ...NO_PREFS, larperType: null, colorWave: null, checkIns: 0, areas: 0,
       weeksWithCheckIn: 0, firstFind: null, mood: 'new', milestones: [],
     });
     expect((await owner.query('SELECT 1 FROM profile_prefs WHERE user_id = $1', [u.id])).rowCount).toBe(0);
@@ -135,6 +135,7 @@ describeDb('my profile (real database)', () => {
     // Sunday 23:30 and Monday 00:30 in New York: two weeks, though both are Monday in UTC.
     await checkIn(u.id, '2026-11-09T04:30:00Z', { place: astoria, legacy: true });
     await checkIn(u.id, '2026-11-09T05:30:00Z');
+    await checkIn(u.id, '2026-11-13T20:00:00Z'); // the same place again: no new area
     await checkIn(u.id, '2026-11-14T20:00:00Z', { place: houston }); // Saturday of the second week
     await checkIn(u.id, '2026-10-01T12:00:00Z', { simulated: true, place: astoria });
     await checkIn(other.id, '2026-09-01T12:00:00Z');
@@ -144,8 +145,8 @@ describeDb('my profile (real database)', () => {
     const cells = await owner.query('SELECT count(DISTINCT left(geohash6, 5))::int AS g5, count(DISTINCT geohash6)::int AS g6 FROM places WHERE id = ANY($1::bigint[])', [[eastVillage, houston]]);
     expect(cells.rows).toEqual([{ g5: 1, g6: 2 }]);
     expect(await profile.get(u.id, new Date('2026-11-18T12:00:00Z'))).toMatchObject({
-      checkIns: 3,
-      neighborhoods: 2,
+      checkIns: 4,
+      areas: 3,
       weeksWithCheckIn: 2,
       firstFind: { placeId: astoria, name: 'Prof Astoria', category: 'cafe', checkedInAt: '2026-11-09T04:30:00.000Z' },
       mood: 'waiting', // four days after the 14th
@@ -157,7 +158,7 @@ describeDb('my profile (real database)', () => {
     const u = await newUser();
     await checkIn(u.id, '2026-11-09T12:00:00Z', { simulated: true });
     expect(await profile.get(u.id, new Date('2026-11-09T13:00:00Z'))).toMatchObject({
-      checkIns: 0, neighborhoods: 0, weeksWithCheckIn: 0, firstFind: null, mood: 'new', milestones: [],
+      checkIns: 0, areas: 0, weeksWithCheckIn: 0, firstFind: null, mood: 'new', milestones: [],
     });
   });
 
@@ -280,7 +281,7 @@ describeDb('my profile (real database)', () => {
     expect(await profile.get(u.id, now)).toMatchObject({ mood: 'bright', milestones: [1, 3] });
     await deletion.deleteHistory(u);
     expect(await profile.get(u.id, now)).toMatchObject({
-      ...PREFS, checkIns: 0, neighborhoods: 0, weeksWithCheckIn: 0, firstFind: null, mood: 'new', milestones: [],
+      ...PREFS, checkIns: 0, areas: 0, weeksWithCheckIn: 0, firstFind: null, mood: 'new', milestones: [],
       larperType: { code: 'BNLW' }, // from the taste profile, which history deletion keeps
     });
     expect(await profile.get(other.id, now)).toMatchObject({ checkIns: 3 });

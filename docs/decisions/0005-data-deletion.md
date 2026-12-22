@@ -43,7 +43,7 @@ functions. The API gets `users.id` from the verified session.
 | Function | Deletes |
 |---|---|
 | `delete_my_history(user)` | `place_hours_facts` observations by the user; `saved_places`; `quests` (and, by cascade, their `checkin_attempts`); `outbox` rows keyed by the user id (sent or not). |
-| `delete_my_account(user)` | `delete_my_history`, then `taste_profiles`, then the `users` row (and, by cascade, `profile_prefs`, migration 0028). |
+| `delete_my_account(user)` | `delete_my_history`, then `taste_profiles`, then the `users` row (and, by cascade, `profile_prefs`, migration 0027). |
 | `export_my_checkin_attempts(user)` | Deletes nothing: a read of the user's check-in attempts, so the API gets no SELECT on that table (it still "writes attempts, never reads them"). |
 
 `roles.db.spec.ts` checks the function grants. Observations are deleted before quests on

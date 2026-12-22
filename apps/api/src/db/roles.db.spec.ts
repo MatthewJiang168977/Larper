@@ -50,7 +50,7 @@ const EXPECTED: Record<Role, Record<string, string[]>> = {
     place_facts: [S, I], // migration 0023: the curator's facts, append-only
     place_reports: [S], // migration 0024: read for the export; the reliability-worker writes
     place_reliability: [S],
-    profile_prefs: [S, I, U], // migration 0028: the user's own profile; account deletion cascades
+    profile_prefs: [S, I, U], // migration 0027: the user's own profile; account deletion cascades
   },
   larper_relay: {
     outbox: [S, U, D],
