@@ -163,9 +163,26 @@ Four letters, one from each scale:
 Every tag has a weight from -1 to 1 on each scale, in
 `apps/api/src/profile/larper-type-weights.ts`: 0 when it doesn't clearly lean, judged by the usual
 visit to that kind of place. A jazz bar is T, N, L and only slightly C or W; a night market is B,
-N, R, W. The letters are descriptions, not grades. Four types have names so far: BNLW "basement
-regular", TDRC "professional browser", BDRC "snack scout", TNLW "front row menace". The owner is
-writing the other 12, and the API returns null for those.
+N, R, W. The letters are descriptions, not grades. The names and lines are the owner's:
+
+| Type | Name | Line |
+|---|---|---|
+| BDLC | coffee connoisseur | one coffee. four hours. |
+| BDLW | ibuprofen hangover | brunch is a recovery plan. |
+| BDRC | snack scout | lunch in four locations |
+| BDRW | tapioca overdose | "one more boba," four bobas ago. |
+| BNLC | eye bags | the chairs are up. still talking. |
+| BNLW | basement regular | knows the bartender, not the address |
+| BNRC | second dinner | the first one was research. |
+| BNRW | werewolf ripping his shirt off | was normal until about 11pm. |
+| TDLC | library ghost | has a chair. everyone knows it's theirs. |
+| TDLW | main character | went to the matinee alone. best company there. |
+| TDRC | professional browser | one more shop, every time |
+| TDRW | thrift goat | paid five dollars for it. can't say what it is. |
+| TNLC | malibu nights | slow songs, low lights, no plans to leave. |
+| TNLW | front row menace | claps first, usually alone |
+| TNRC | closing time browser | "five more minutes," said to every bookstore. |
+| TNRW | spontaneous spark | left for one thing. came home with a story. |
 
 The cutoffs come from 100,000 simulated onboardings (`type-simulation.ts`). Night cards are nearly
 all sit-down places (day/night and linger/roam correlate at about -0.76), so with fixed cutoffs four
@@ -568,7 +585,7 @@ item 10 is added).
    stores `rarity`; Jest for both.
 3. **Extract the consumer loop** into `workers/internal/consumer`; taste-worker uses it,
    behaviour unchanged.
-4. **Projection.** Migration 0027; `workers/internal/profile` with `Recompute` and the
+4. **Projection.** Its migration takes the next free number; `workers/internal/profile` with `Recompute` and the
    advisory lock; DB-backed tests with hand-computed values.
 5. **profile-stats consumer.** `cmd/profile-stats` (consume, dedupe, DLQ), Deployment in
    `templates/workers.yaml`; duplicate-event test.
@@ -576,13 +593,13 @@ item 10 is added).
    test.
 7. **Worker metrics and lag.** `platform/metrics.go`, ServiceMonitor(s), `workers.json`
    dashboard.
-8. **Tag families.** `taxonomy.yaml` families, parser, migration 0028, `syncTags` at
+8. **Tag families.** `taxonomy.yaml` families, parser, a migration (next free number), `syncTags` at
    ingest-worker startup; taxonomy tests.
 9. **Palette.** `palette.ts` and its tests.
 10. **Archetypes.** `cmd/archetypes`, committed `archetypes.json`, name map, nearest
     centroid and cold-start gating; tests.
 11. **`GET /me/profile`** with read-time streak and percentile; tests.
-12. **Share cards.** Migration 0029, `POST`/`DELETE /me/share-card`, `GET /share/:token`,
+12. **Share cards.** A migration (next free number), `POST`/`DELETE /me/share-card`, `GET /share/:token`,
     rate-limit guard; payload whitelist and 404/429 tests.
 13. **Web profile page** and header link.
 14. **Web share page and OG image.**

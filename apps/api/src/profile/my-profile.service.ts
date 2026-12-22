@@ -23,8 +23,8 @@ export interface FirstFind {
 export interface MyProfile extends ProfilePrefs {
   /** True for the shared demo account: a made-up profile, and nothing can be saved. */
   sample: boolean;
-  /** Null before onboarding. name and line are null for a type nobody has named yet. */
-  larperType: (LarperType & { name: string | null; line: string | null }) | null;
+  /** Null before onboarding. */
+  larperType: (LarperType & { name: string; line: string }) | null;
   /** Null before onboarding. */
   colorWave: WaveBand[] | null;
   checkIns: number;
@@ -176,9 +176,8 @@ export class MyProfileService {
     if (!vec) return { larperType: null, colorWave: null };
     await this.tags.ready();
     const type = larperType(vec, this.tags.tagOf, shown);
-    const named = type ? TYPE_NAMES[type.code] : undefined;
     return {
-      larperType: type && { ...type, name: named?.name ?? null, line: named?.line ?? null },
+      larperType: type && { ...type, ...TYPE_NAMES[type.code] },
       colorWave: colorWave(vec, this.tags.tagOf),
     };
   }

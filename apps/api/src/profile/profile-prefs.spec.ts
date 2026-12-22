@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { DRAWING_MAX_BYTES, NO_PREFS, parsePrefs } from './profile-prefs';
+import { DRAWING_MAX_BYTES, NO_PREFS, PROMPT_IDS, parsePrefs } from './profile-prefs';
 
 const stroke = { tool: 'pen', width: 4, points: [[0, 0], [1000, 1000]] };
 const full = {
@@ -11,6 +11,21 @@ const full = {
 };
 const drawing = (d: unknown) => ({ ...full, drawing: d });
 const strokes = (...s: unknown[]) => drawing({ style: 'wobbly', strokes: s });
+
+describe('PROMPT_IDS', () => {
+  it('are the eight permanent ids: saved answers point at them, so none is renamed or reused', () => {
+    expect([...PROMPT_IDS].sort()).toEqual([
+      'ask-me-about',
+      'best-seat',
+      'cross-a-bridge',
+      'gatekeeping',
+      'hill-to-die-on',
+      'my-order',
+      'peaked-at',
+      'perfect-thursday',
+    ]);
+  });
+});
 
 describe('parsePrefs', () => {
   it('accepts a full body and an empty one, unchanged', () => {

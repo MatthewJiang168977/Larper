@@ -226,7 +226,7 @@ describeDb('my profile (real database)', () => {
     expect((await profile.get(u.id)).larperType).toMatchObject({ code: 'BNLW', name: 'basement regular' });
     const v = await newUser();
     await taste(v.id, { 'tea-house': 1 });
-    expect((await profile.get(v.id)).larperType).toMatchObject({ code: 'BDLC', name: null, line: null });
+    expect((await profile.get(v.id)).larperType).toMatchObject({ code: 'BDLC', name: 'coffee connoisseur', line: 'one coffee. four hours.' });
   });
 
   it('answers even when the account goes away before the type is stored', async () => {
@@ -265,9 +265,13 @@ describeDb('my profile (real database)', () => {
     const other = await newUser();
     await taste(u.id, { 'dive-bar': 1 });
     await profile.save(u.id, PREFS);
-    await profile.get(u.id);
+    await owner.query(`UPDATE profile_prefs SET updated_at = '2026-11-02T10:00:00Z' WHERE user_id = $1`, [u.id]);
+    await profile.get(u.id); // stores the shown type, which is not the user's edit
     const out = await exporter.export(u.id);
-    expect(out.profile).toEqual({ ...PREFS, shownType: 'BNLW', updatedAt: expect.stringMatching(/^\d{4}-.*Z$/) });
+    expect(out.profile).toEqual({ ...PREFS, shownType: 'BNLW', updatedAt: '2026-11-02T10:00:00.000Z' });
+    await profile.save(u.id, PREFS);
+    const saved = (await exporter.export(u.id)).profile!.updatedAt;
+    expect(Date.parse(saved)).toBeGreaterThan(Date.parse('2026-11-02T10:00:00Z'));
     expect(await exporter.export(other.id)).not.toHaveProperty('profile');
   });
 
