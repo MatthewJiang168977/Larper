@@ -140,9 +140,15 @@ describeDb('resting a place after its offer expired (real database)', () => {
     });
 
     it('moves no taste and writes nothing to the outbox', async () => {
+      await owner.query(
+        `INSERT INTO taste_profiles (user_id, vec, source)
+         VALUES ($1, array_fill(0.5, ARRAY[160])::vector, 'onboarding') ON CONFLICT (user_id) DO NOTHING`,
+        [userId],
+      );
       const profile = async () =>
         (await owner.query('SELECT vec::text, updated_at FROM taste_profiles WHERE user_id = $1', [userId])).rows;
       const before = await profile();
+      expect(before).toHaveLength(1);
       await offered('2027-01-05 09:00');
       await offered('2027-01-06 09:00');
       expect(await profile()).toEqual(before);
@@ -165,6 +171,31 @@ describeDb('resting a place after its offer expired (real database)', () => {
     });
   });
 
+  it.each([
+    ['with', true],
+    ['without', false], // rows from before migration 0016
+  ])('rests nothing when an accepted quest %s accepted_at lapses', async (_label, stamped) => {
+    const first = await offered('2027-01-05 09:00');
+    await owner.query(`UPDATE quests SET status = 'accepted', accepted_at = $2, updated_at = $3 WHERE id = $1`, [
+      first.id,
+      stamped ? await ny('2027-01-05 09:05') : null,
+      await ny('2027-01-05 09:05'),
+    ]);
+    const next = await offered('2027-01-06 09:00');
+    expect(next.id).not.toBe(first.id);
+    expect(next.place.id).toBe(flea.id);
+  });
+
+  it('rests nothing for an accepted quest that lapsed before expiries were marked', async () => {
+    const first = await offered('2027-01-05 09:00');
+    await owner.query(`UPDATE quests SET status = 'expired', accepted_at = $2, updated_at = $3 WHERE id = $1`, [
+      first.id,
+      await ny('2027-01-05 09:05'),
+      await ny('2027-01-06 04:00'),
+    ]);
+    expect((await offered('2027-01-06 09:00')).place.id).toBe(flea.id);
+  });
+
   it('a commuter is not offered the same places day after day', async () => {
     deckFor = (lng) => (lng > -73.9 ? home : work);
     const day = async (date: string) => [
@@ -184,7 +215,29 @@ describeDb('resting a place after its offer expired (real database)', () => {
     expect(seen(three)).toEqual(['Home 2', 'Work 3', 'Home 3']);
   });
 
-  it('counts a moved offer\'s seven days from when it was offered', async () => {
+  it('takes the day from New York, not UTC', async () => {
+    deckFor = (lng) => (lng > -73.9 ? home : work);
+    await offered('2027-01-05 18:00', WORK); // Work 1, at 23:00 UTC
+    await offered('2027-01-05 20:00', HOME); // moved, at 01:00 UTC on the 6th
+    expect((await offered('2027-01-05 20:30', WORK)).place.id).toBe(work[0].id);
+  });
+
+  it('counts an offer both old and far as left untouched, resting from when it expired', async () => {
+    deckFor = (lng) => (lng > -73.9 ? home : work);
+    await offered('2027-01-05 09:00', WORK); // Work 1
+    await offered('2027-01-08 09:00', HOME); // three days old and far
+    expect((await offered('2027-01-12 12:00', WORK)).place.id).toBe(work[1].id);
+  });
+
+  it('counts a moved offer\'s seven days from when it was offered, not expired', async () => {
+    deckFor = (lng) => (lng > -73.9 ? home : work);
+    await offered('2027-01-05 09:00', WORK); // Work 1
+    await offered('2027-01-05 18:00', HOME); // moved
+    // Seven days and three hours after the offer; six days and eighteen hours after the expiry.
+    expect((await offered('2027-01-12 12:00', WORK)).place.id).toBe(work[0].id);
+  });
+
+  it('keeps a moved offer resting for the whole seven days', async () => {
     deckFor = (lng) => (lng > -73.9 ? home : work);
     await offered('2027-01-05 09:00', WORK); // Work 1
     await offered('2027-01-05 18:00', HOME); // Work 1 expires: moved
