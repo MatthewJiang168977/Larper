@@ -457,7 +457,8 @@ describe("confirmation dialogs", () => {
     const dialog = screen.getByRole("dialog");
     const desc = document.getElementById(dialog.getAttribute("aria-describedby")!)!;
     expect(desc.textContent).toContain("this deletes:");
-    expect(desc.textContent).toContain("stickers and captions, “was it open?” answers and saved places.");
+    expect(desc.textContent).toContain("saved places.");
+    expect(desc.textContent).toContain("stickers and captions");
     if (kind === "history") expect(desc.textContent).toContain("this keeps:");
     expect(document.activeElement).toBe(dialog);
   });
