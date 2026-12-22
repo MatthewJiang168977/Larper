@@ -394,6 +394,9 @@ or data change beyond kept stickers. Turning the flag on.
 - [ ] The open question under ["not today"](#not-today-pr-1) has an answer.
 - [ ] The map prototype is approved.
 - [ ] The states #192 doesn't draw are approved from screenshots.
+- [ ] Pop-up shops: 38 listings named "pop-up" can still be offered, and many are probably gone.
+  Filter them, check them by hand, or leave them
+  ([events plan](quest-repeats-and-events.md)).
 
 **Built and merged, with CI green**
 - [ ] The speed work.

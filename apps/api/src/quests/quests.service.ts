@@ -24,8 +24,10 @@ import { loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type 
 import {
   BLOCKED_CATEGORIES,
   CATEGORY_EXCEPTION_IDS,
+  EVENT_RULES_HASH,
   GateConfig,
   gateConfigFromEnv,
+  isEventPlace,
   openOnArrival,
 } from './eligibility';
 import { cellOf, cellsCovering, haversineM } from './geo';
@@ -52,7 +54,8 @@ export const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday
 export const ACCEPTED_EXPIRES_AT_HOUR = 4;
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
-const DECK_CACHE_VERSION = 'v9'; // Name-against-category rule (d), on top of v8's salvage-yard blocks.
+// The event rule's hash is part of it, so editing its list never serves a deck ranked before.
+const DECK_CACHE_VERSION = `v10-${EVENT_RULES_HASH}`; // v10: events (rule f).
 /** Where a quest was offered is only needed while the offer is open (the stale-offer check). */
 export const SCRUB_ORIGINS_SQL = `UPDATE quests SET origin = NULL WHERE origin IS NOT NULL AND status IN ('expired', 'completed', 'skipped')`;
 const PRUNE_ATTEMPTS_EVERY_MS = 6 * 3600_000; // retention is 90 days; this only bounds the overshoot
@@ -193,7 +196,10 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     now: Date,
   ) {
     const center = cellOf(lat, lng);
-    await timing.time('expire', () => this.expireStaleOffer(userId, lat, lng, now));
+    await timing.time('expire', async () => {
+      await this.expireStaleOffer(userId, lat, lng, now);
+      await this.dropEventOffer(userId, now);
+    });
 
     // Unseen areas get an ingest job. Until they land, the deck is partial: rank
     // without caching (a cached partial deck would hide the new places for its whole
@@ -796,6 +802,24 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
                       (date_trunc('day', coalesce(accepted_at, updated_at) AT TIME ZONE $6)
                        + make_interval(days => 1, hours => $8::int)) AT TIME ZONE $6))`,
       [userId, lng, lat, OFFER_STALE_AFTER, OFFER_STALE_METERS, DAY_TIME_ZONE, now, ACCEPTED_EXPIRES_AT_HOUR],
+    );
+  }
+
+  // The gate keeps events out of new decks; this takes back one offered before it did. Only
+  // an offer nobody has answered: an accepted quest is never revoked.
+  private async dropEventOffer(userId: string, now: Date) {
+    const { rows } = await this.pg.query<{ id: string; name: string; categories: string[]; overtureId: string }>(
+      `SELECT q.id::text, p.name, p.categories, p.overture_id AS "overtureId"
+       FROM quests q JOIN places p ON p.id = q.place_id
+       WHERE q.user_id = $1 AND q.status = 'offered'`,
+      [userId],
+    );
+    if (!rows.length || !isEventPlace(rows[0])) return;
+    await this.pg.query(
+      `UPDATE quests SET status = 'expired', updated_at = $2, origin = NULL,
+              reasons = reasons || '{"expired": "event"}'::jsonb
+       WHERE id = $1 AND status = 'offered'`,
+      [rows[0].id, now],
     );
   }
 
