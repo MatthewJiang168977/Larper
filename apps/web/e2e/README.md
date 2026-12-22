@@ -1,0 +1,47 @@
+# End-to-end tests
+
+`pnpm test:e2e` runs them on a production build at 390 and 1280px, in Chromium. Larper's API,
+Clerk and the map tiles are mocked (`mocks/`), so it needs no key, account or network. The
+build is in `restricted` sign-up mode, as production is.
+
+Tests find things by role and accessible name (`screens.ts`), so a new look runs the same tests.
+A name changes there only when the product's wording changes.
+
+## What mocked auth can't prove
+
+The stand-in Clerk (`mocks/clerk-browser.js`) **draws no form**. `/sign-in` and `/sign-up` are
+tested with an empty space where Clerk's form goes. A green run says nothing about these. Check
+them on a Vercel preview with a real Clerk instance:
+
+**Clerk's forms as drawn**
+- Fields, labels, "continue", "continue with Google" and the "or" divider exist and are named.
+- Larper's theme and wording apply to them (`clerk-appearance.ts`, `clerk-localization.ts`).
+- They fit at 390 and 1280px, with 44px targets and no sideways scroll.
+- Keyboard order runs through the form and on to the demo button, with visible focus.
+- Contrast and axe, including error and disabled states.
+- Reduced motion switches off Clerk's animations.
+
+**Flows**
+- Email and password, a wrong password, an unknown email, the emailed code, a forgotten
+  password, and the new-device check.
+- Google: going there, coming back, and cancelling.
+- Errors appear in Larper's words.
+- Sign-up as production has it: "invite only, for now.", its "sign in" link, and an invitation
+  email's link through to a new account.
+- Clerk's bot check on sign-up.
+- Sign-in's own "Sign up" footer is hidden.
+
+**What happens around them**
+- "sign in" on the landing page: the test shows the button asks Clerk to redirect. Where real
+  Clerk sends the visitor, and back to afterwards, is Clerk's.
+- The demo: the test shows the app asks for a ticket, hands it to Clerk and goes home. Real
+  redemption, one-time use, the session cookie and its refresh, and the API's rate limit aren't
+  exercised.
+- A signed-in visitor opening `/sign-in` or `/sign-up`.
+- Clerk's script failing to load.
+
+## Also not covered
+
+- axe doesn't judge contrast for text over a picture, such as the map credit on the wallpaper.
+- The landing page's "loading larper…" fallback.
+- Safari and Firefox.
