@@ -61,8 +61,9 @@ The drawings are original. The pins aren't in the repo, because they belong to o
 Recommended: keep the TV front door and the "you got: soft serve!" moment, and leave the full pixel
 look out of the everyday screens, where it would compete with A1.
 
-The A1 plan ([`a1-real-screens.md`](../../plans/a1-real-screens.md)) moves the landing page off
-Larper OS and says "Mascot only, no stickers". So the owner would need to decide:
+**Decided on 2026-12-21:** retro is Larper's third look, after scrapbook and clean
+([`real-screens.md`](../../plans/real-screens.md)). Kept items are allowed, one per kind of place
+([`journal-stickers.md`](../../plans/journal-stickers.md)). The questions as first asked:
 
 1. **Does the landing page stay retro?** That changes the plan's "Other pages" step.
 2. **Do collected items count as stickers?** The shelf and the "you got" moment both show one per place.
