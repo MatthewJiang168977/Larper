@@ -26,6 +26,8 @@ export const LIMITS = {
   // POST /quests/:id/accept, /skip, /not-today and /reason: going through a deck.
   questAction: { minute: 30, hour: 600 },
   onboarding: { minute: 10 },
+  // PUT /me/profile: up to 64 KB of drawing each. A person saves a few times while editing.
+  profileSave: { minute: 10, hour: 60 },
   // GET /me/export (a handful of queries over the whole journal) and DELETE /me, DELETE /me/history.
   // A person needs one of each; the rest cover a retry.
   dataExport: { minute: 3, hour: 10 },

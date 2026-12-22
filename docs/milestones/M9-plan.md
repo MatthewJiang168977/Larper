@@ -1,5 +1,11 @@
 # M9 plan: Profile & Taste Identity
 
+> **Profile backend, 2026-12-21.** `0027_profile_prefs` is the profile's own table
+> ([Profile backend](#profile-backend-2026-12-21)). Place inspections (#186) are on hold and take
+> the next free number when they come back. The placeholders `profile_stats`, `tag_families` and `share_cards` below take the next
+> free numbers when they're built. MBTI and a star sign are back, as optional labels the user
+> picks: this replaces the spec's "no MBTI" and the "star sign is dropped" lines below.
+
 > **Renumbered a third time, 2026-12-01.** `0026_drop_demo_reports` (the shared demo account's
 > reports leave place reliability) takes `0026`, so M9's placeholders are now
 > `0027_profile_stats`, `0028_tag_families`, `0029_share_cards`, here and below.
@@ -42,7 +48,8 @@ Each phase is its own PR, and each deploy is approved separately.
 | 4 | `GET /me/profile`, web profile page | none |
 | 5 | Share cards | `0029_share_cards` |
 
-The star sign (build step 16, open question 11) is **dropped**, and with it its migration.
+The star sign from archetype or birthday (build step 16, open question 11) is **dropped**, and with it
+its migration. Since 2026-12-21 a user can pick a star sign from a list instead.
 
 **Profile v1 (below) is a thin slice across phases 3-5** for when users have a few
 check-ins each. It deliberately skips phase 2 and most of phase 3.
@@ -103,6 +110,98 @@ None of these affects Phase 1. The owner decided the first two, and the rules on
   they can't feed `profile_stats`. Phase 4 adds any profile events to `lib/analytics.ts`
   and keeps `/privacy` in step; Phase 1 sends none.
 
+## Profile backend (2026-12-21)
+
+The API and database half of Profile v1, without share cards. It extends v1 with what the user
+writes and with the Larper type, which takes the place of the archetypes for now.
+
+**Stored** in `profile_prefs`, one row per user, deleted with the user: a class line (40
+characters), up to 3 answered prompts (a known id and 120 characters), an optional MBTI and star
+sign from fixed lists, and a drawing. No birthday. The drawing is pen and eraser strokes (whole
+numbers on a 1000 x 1000 canvas) with a `wobbly` or `paper` style, at most 64 KB, never SVG, HTML
+or an image. The row also keeps the Larper type last shown.
+
+The eight prompts are the owner's. Ids are permanent:
+
+| Id | Prompt |
+|---|---|
+| `best-seat` | the best seat in the city is… |
+| `cross-a-bridge` | i will cross a bridge for… |
+| `gatekeeping` | a place i'm gatekeeping (borough only) |
+| `my-order` | my order, and don't judge me |
+| `peaked-at` | i peaked at… |
+| `hill-to-die-on` | the hill i'll die on |
+| `perfect-thursday` | a perfect thursday ends at… |
+| `ask-me-about` | ask me about the time i… |
+
+"Borough only" is a request in the wording. The API stores free text and can't check it.
+
+**`GET /me/profile`** calculates the rest on read, from real check-ins only (simulated ones don't
+count): check-ins, areas (distinct geohash6 cells, about 0.9 x 0.6 km), New York calendar weeks with a
+check-in, the first find, mood and milestones. **`PUT /me/profile`** replaces everything the user
+can save; every field is required and null clears one, so a forgotten field can't erase anything.
+The shared demo account reads a made-up sample and can't save.
+
+**Mood** is the blob's, never stored, by New York calendar days since the last real check-in:
+`new` (none yet), `bright` (0 to 2), `waiting` (3 to 6), `asleep` (7 or more). There is no sad,
+angry or disappointed mood: staying home is never punished. The API returns only the name.
+
+**Milestones** are which of 1, 3 and 7 check-ins the user has reached. They only go back if the
+user deletes their history.
+
+### Larper type
+
+Four letters, one from each scale:
+
+| Scale | | |
+|---|---|---|
+| What you hunt | **B** bites: food and drink, bars included | **T** treasures: books, records, art, odd museums, shops, shows |
+| When you come alive | **D** day | **N** night |
+| How you move | **L** linger in one seat | **R** roam and browse |
+| The room you want | **C** cozy | **W** wild |
+
+Every tag has a weight from -1 to 1 on each scale, in
+`apps/api/src/profile/larper-type-weights.ts`: 0 when it doesn't clearly lean, judged by the usual
+visit to that kind of place. A jazz bar is T, N, L and only slightly C or W; a night market is B,
+N, R, W. The letters are descriptions, not grades. Four types have names so far: BNLW "basement
+regular", TDRC "professional browser", BDRC "snack scout", TNLW "front row menace". The owner is
+writing the other 12, and the API returns null for those.
+
+The cutoffs come from 100,000 simulated onboardings (`type-simulation.ts`). Night cards are nearly
+all sit-down places (day/night and linger/roam correlate at about -0.76), so with fixed cutoffs four
+types were at 1% or less. Each scale's middle therefore moves partly with the scales before it.
+Shares on a fresh sample:
+
+| BDLC | BDLW | BDRC | BDRW | BNLC | BNLW | BNRC | BNRW |
+|---|---|---|---|---|---|---|---|
+| 8.5% | 2.3% | 7.8% | 4.8% | 9.9% | 8.2% | 2.9% | 5.7% |
+
+| TDLC | TDLW | TDRC | TDRW | TNLC | TNLW | TNRC | TNRW |
+|---|---|---|---|---|---|---|---|
+| 5.5% | 2.6% | 8.9% | 9.8% | 4.6% | 7.9% | 2.3% | 8.2% |
+
+**The cutoffs come from simulated swipes, not real people.** Simulated people like each card
+independently, at rates from 15% to 75%. Real tastes cluster, so real shares will differ; people
+who like very few or nearly all cards push some types to about 1%. Recheck the cutoffs against
+real users after the pilot, and don't tune them further before then.
+
+Rules (`larper-type.spec.ts` tests each):
+
+- How far a letter leans is measured from its own shifted middle, from 0 to 1, so it never
+  disagrees with the letter shown.
+- The last shown type is kept as a whole until some letter's lean is more than 0.2 past the middle
+  on the other side. Then only the letters that far past change, so a small move near one middle
+  can't flip a second letter. A letter held just past its middle leans 0.
+- An exact tie, or a scale none of the user's tags say anything about, gets the first letter (B, D,
+  L or C) with a lean of 0, or keeps the letter already shown. Liking only bathhouses says nothing
+  about bites or treasures, so it is a B. Passing on a card counts as saying something:
+  liking the bathhouse card and passing on the other 17 is a T.
+- No taste profile, no type: null, never a default.
+
+**The type, MBTI and star sign never affect ranking** (`profile-ranking.db.spec.ts`), and neither
+does mood. The color wave is 3 to 5 taste groups (the taxonomy's sections) with shares; the web
+app owns the colors.
+
 ## Profile v1: the smallest version worth shipping
 
 Written 2026-11-22 for pickup in mid-December, once users have about **3 check-ins each**.
@@ -117,9 +216,9 @@ A private profile page at `/profile`, linked from the header next to the journal
 |---|---|
 | **Color wave** | The user's `taste_profiles.vec`, mapped to 3-5 colors: stable hue per tag family, weighted by the top families; same vector, same palette. Rendered client-side. |
 | **Check-in count** | `count(*)` of the user's `quests` with `status = 'completed'`, excluding `reasons.simulated`. |
-| **Neighborhoods visited** | Distinct `left(places.geohash6, 5)` over those check-ins (the plan's definition, `places` has no neighborhood field). A geohash5 is about 5 x 5 km, so the label is generous: consider "areas" in the copy. |
+| **Areas visited** | Distinct `places.geohash6` over those check-ins, about 0.9 x 0.6 km each. Called areas, not neighborhoods: `places` has no neighborhood field (owner, 2026-12-21; the full plan below still says geohash5). |
 | **Journal link** | A link to the existing `/journal`. No new journal UI. |
-| **Share card** | An opt-in card with the palette, the check-in count and the neighborhood count, and nothing else: **no place names, addresses, coordinates or times**. Unguessable random token, only its SHA-256 stored, revocable, one active card per user, `GET /share/:token` public and rate-limited, unknown and revoked tokens both 404 identically. The demo account gets a profile but no card (403), as decided. |
+| **Share card** | An opt-in card with the palette, the check-in count and the area count, and nothing else: **no place names, addresses, coordinates or times**. Unguessable random token, only its SHA-256 stored, revocable, one active card per user, `GET /share/:token` public and rate-limited, unknown and revoked tokens both 404 identically. The demo account gets a profile but no card (403), as decided. |
 
 Below 3 check-ins the page shows the palette and "n of 3 check-ins until your card", with
 no share button. A zero-check-in user still sees their colors, so the page is never empty.
@@ -137,7 +236,7 @@ no share button. A zero-check-in user still sees their colors, so the page is ne
   `syncTags` change. If families should live in Postgres later, add the column then.
 - **One migration: `share_cards`**, shaped as in the schema table below (`token_hash
   bytea PK`, `user_id` cascading from `users`, `payload jsonb`, `created_at`, `revoked_at`,
-  one active card per user). It takes the next free number: **0027 if nothing else lands first**,
+  one active card per user). It takes the next free number (`0027` went to `profile_prefs`),
   and the numbers above shift up by one. It must grant to the API's role and update
   `apps/api/src/db/roles.db.spec.ts`, as every M9 migration does.
 - ⚑ **Decided: the card is a snapshot** (open question 4's recommendation): `payload` is built when
@@ -162,7 +261,7 @@ lists the new table. `/privacy` and the PostHog events in `lib/analytics.ts` sta
 | **`profile_stats`, consumer, rebuild, lag metric, chaos test** | Phase 2. Not needed to show three numbers. |
 | **Rarest category** | Privacy edge (open question 12): `nearby = 1` can narrow down a place. |
 | **OG image for the share link** | Cosmetic; add once cards get shared. |
-| **Star sign** | Dropped. |
+| ~~**Star sign**~~ | Built 2026-12-21 as an optional pick from a list, with no birthday. |
 
 ### What Phase 1 has collected, and what's missing
 

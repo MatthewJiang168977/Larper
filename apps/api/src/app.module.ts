@@ -17,6 +17,8 @@ import { DataExportService } from './privacy/data-export';
 import { PRIVACY_DELETES, privacyDeletesFromEnv } from './privacy/privacy-deletes';
 import { MeDataController } from './privacy/me-data.controller';
 import { PendingClerkDeletions } from './privacy/pending-clerk-deletions';
+import { MyProfileController } from './profile/my-profile.controller';
+import { MyProfileService } from './profile/my-profile.service';
 import { ProfileController } from './profile/profile.controller';
 import { TagsService } from './profile/tags.service';
 import { QuestsController } from './quests/quests.controller';
@@ -31,11 +33,12 @@ import { WEEKLY_EMAIL, WeeklyEmailService, weeklyEmailFromEnv } from './weekly-e
 @Module({
   // Sentry: route names on traces, and unexpected errors (not 4xx) reported.
   imports: [SentryModule.forRoot(), DbModule, CacheModule, AuthModule, ThrottleModule, DemoModule],
-  controllers: [HealthController, ProfileController, QuestsController, SavedPlacesController, MeDataController,
+  controllers: [HealthController, ProfileController, MyProfileController, QuestsController, SavedPlacesController, MeDataController,
     ClerkWebhookController, WeeklyEmailPreferenceController, WeeklyEmailUnsubscribeController, CurationController],
   providers: [
     { provide: APP_FILTER, useClass: SentryGlobalFilter },
     TagsService,
+    MyProfileService,
     QuestsService,
     AreasService,
     CurationService,

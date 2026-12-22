@@ -50,6 +50,7 @@ const EXPECTED: Record<Role, Record<string, string[]>> = {
     place_facts: [S, I], // migration 0023: the curator's facts, append-only
     place_reports: [S], // migration 0024: read for the export; the reliability-worker writes
     place_reliability: [S],
+    profile_prefs: [S, I, U], // migration 0027: the user's own profile; account deletion cascades
   },
   larper_relay: {
     outbox: [S, U, D],
@@ -244,6 +245,8 @@ describeDb('per-service database roles (real database)', () => {
       await denied('larper_api', 'DELETE FROM quests');
       await denied('larper_api', 'DELETE FROM checkin_attempts');
       await denied('larper_api', 'DELETE FROM saved_places');
+      await denied('larper_api', 'DELETE FROM profile_prefs'); // goes with the user
+      for (const r of ROLES.filter((r) => r !== 'larper_api')) await denied(r, 'SELECT * FROM profile_prefs');
       await denied('larper_api', 'UPDATE saved_places SET quest_id = quest_id');
       await denied('larper_api', 'DELETE FROM place_hours_facts'); // the first answer for a quest stands
       await denied('larper_api', 'DELETE FROM clerk_deletions_pending'); // only through clerk_deletion_done()

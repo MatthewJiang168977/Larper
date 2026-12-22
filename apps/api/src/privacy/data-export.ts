@@ -2,6 +2,8 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG } from '../db/db.module';
 import { TagsService } from '../profile/tags.service';
+import { PREFS_COLUMNS, toPrefs, type PrefsRow } from '../profile/my-profile.service';
+import type { ProfilePrefs } from '../profile/profile-prefs';
 import { topTags } from '../profile/taste';
 
 export const EXPORT_VERSION = 1;
@@ -30,6 +32,11 @@ export interface DataExport {
   hoursAnswers: HoursAnswerEntry[];
   savedPlaces: SavedPlaceEntry[];
   weeklyEmail?: { optedInAt: string | null; lastAttemptDay: string | null };
+  /**
+   * What you saved on your profile, and the Larper type last shown to you. Absent if nothing
+   * is stored. The rest of the profile is calculated from the taste and check-ins here.
+   */
+  profile?: ProfilePrefs & { shownType: string | null; updatedAt: string };
   /** Facts recorded from the curation page (admins only; absent otherwise). */
   curation?: CurationEntry[];
   /** What you reported about places, as the reliability score uses it. Absent if nothing. */
@@ -152,10 +159,10 @@ export class DataExportService {
   // reads only that user's rows. Nothing from another user, and nothing internal: no
   // outbox, jobs or processed-events rows.
   async export(userId: string, now = new Date()): Promise<DataExport> {
-    // One snapshot: the eight reads see the same moment, on one connection, in a read-only
+    // One snapshot: the nine reads see the same moment, on one connection, in a read-only
     // REPEATABLE READ transaction (a delete or an accept in between can't tear the file).
     const db = await this.pg.connect();
-    let account, taste, quests, attempts, answers, saved, curation, reports;
+    let account, taste, quests, attempts, answers, saved, curation, reports, prefs;
     try {
       await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY');
       account = await db.query<{ id: string; clerk_id: string; created_at: Date; email_preference: boolean; opted_in_at: Date | null; last_attempt_day: string | null }>(
@@ -201,6 +208,10 @@ export class DataExportService {
         `SELECT r.kind, r.occurred_at, ${PLACE_COLS}
          FROM place_reports r JOIN places p ON p.id = r.place_id
          WHERE r.user_id = $1 ORDER BY r.occurred_at DESC, r.event_id`,
+        [userId],
+      );
+      prefs = await db.query<PrefsRow & { shown_type: string | null; updated_at: Date }>(
+        `SELECT ${PREFS_COLUMNS}, shown_type, updated_at FROM profile_prefs WHERE user_id = $1`,
         [userId],
       );
       await db.query('COMMIT');
@@ -291,6 +302,9 @@ export class DataExportService {
           recordedAt: r.created_at.toISOString(),
           place: place(r),
         })),
+      }),
+      ...(prefs.rows.length > 0 && {
+        profile: { ...toPrefs(prefs.rows[0]), shownType: prefs.rows[0].shown_type, updatedAt: prefs.rows[0].updated_at.toISOString() },
       }),
       ...(acct.email_preference && { weeklyEmail: { optedInAt: iso(acct.opted_in_at), lastAttemptDay: acct.last_attempt_day } }),
     };

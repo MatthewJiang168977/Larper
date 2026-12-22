@@ -40,7 +40,7 @@ const DECK_TTL_S = 600;
 const AREA_TTL_S = 3600;
 const OFFER_STALE_AFTER = '20 hours';
 const OFFER_STALE_METERS = 5000;
-const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
+export const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
 /** An accepted quest ends at this local hour on the day after it was accepted (DAY_TIME_ZONE). */
 export const ACCEPTED_EXPIRES_AT_HOUR = 4;
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:

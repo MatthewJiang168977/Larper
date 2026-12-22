@@ -7,7 +7,7 @@ import type { Rating } from './golden';
 // names say so, the ids start "synthetic-", and nothing here is ever loaded into a database
 // or written to data/golden-places.csv. Deterministic (a fixed seed), so the baseline holds.
 
-function random(seed: number): () => number {
+export function random(seed: number): () => number {
   // mulberry32
   let a = seed >>> 0;
   return () => {

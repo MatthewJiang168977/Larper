@@ -19,7 +19,7 @@ kept the exact position of every offer forever.
 | Route | Does | Limit (per user) |
 |---|---|---|
 | `GET /me/export` | Everything held about the caller, as JSON, `Content-Disposition: attachment; filename="larper-export-YYYY-MM-DD.json"` (UTC date). | 3 a minute, 10 an hour |
-| `DELETE /me/history` | Deletes the journal, check-ins, "was it open?" answers and saved places. Keeps the account and the taste profile. | 3 a minute, 10 an hour |
+| `DELETE /me/history` | Deletes the journal, check-ins, "was it open?" answers and saved places. Keeps the account, the taste profile and what the user wrote on their profile (`profile_prefs`). | 3 a minute, 10 an hour |
 | `DELETE /me` | Deletes all of the above, the taste profile and the account row. | 3 a minute, 10 an hour |
 
 All three routes use the same hash of the verified Clerk subject in both rate limit
@@ -43,7 +43,7 @@ functions. The API gets `users.id` from the verified session.
 | Function | Deletes |
 |---|---|
 | `delete_my_history(user)` | `place_hours_facts` observations by the user; `saved_places`; `quests` (and, by cascade, their `checkin_attempts`); `outbox` rows keyed by the user id (sent or not). |
-| `delete_my_account(user)` | `delete_my_history`, then `taste_profiles`, then the `users` row. |
+| `delete_my_account(user)` | `delete_my_history`, then `taste_profiles`, then the `users` row (and, by cascade, `profile_prefs`, migration 0027). |
 | `export_my_checkin_attempts(user)` | Deletes nothing: a read of the user's check-in attempts, so the API gets no SELECT on that table (it still "writes attempts, never reads them"). |
 
 `roles.db.spec.ts` checks the function grants. Observations are deleted before quests on
