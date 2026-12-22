@@ -89,10 +89,12 @@ holds every image and font. The app would load only the stickers on screen.
 
 ## What it would change
 
-The A1 plan ([`a1-real-screens.md`](../../plans/a1-real-screens.md)) says "Mascot only, no stickers",
-and rules out API and data changes. This direction needs the owner to decide:
+**Decided on 2026-12-21:** this is Larper's first look and the pilot look. The answers are in
+[`real-screens.md`](../../plans/real-screens.md) and
+[`journal-stickers.md`](../../plans/journal-stickers.md). The questions as first asked:
 
-1. **Do stickers replace that rule?** Recommended: yes. They are the idea. The blob, the dock and the
+1. **Do stickers replace the A1 plan's "Mascot only, no stickers"?** Recommended: yes. They are the idea.
+   The blob, the dock and the
    quest flow stay as A1 has them.
 2. **Where does each place's art come from?** Recommended: one drawing per category, about 20 to
    start. Drawing every place isn't possible.
@@ -101,7 +103,5 @@ and rules out API and data changes. This direction needs the owner to decide:
 4. **Real data.** Quest headlines, saved-spot counts and "times you've been" are sample lines. The
    facts label should list only what the data supports, even if that's two rows.
 
-The landing page is a study of how far the look stretches. It isn't a proposal to change the plan for
-the landing or sign-in pages.
-
-If it goes ahead, the quest and map screen (PR 1 in the A1 plan) is the place to start.
+The landing page began as a study of how far the look stretches. Landing and sign-in now use this look
+too. The quest and map screen comes first.
