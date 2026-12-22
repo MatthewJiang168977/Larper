@@ -161,19 +161,23 @@ export function QuestScreen({ api, location, renderAccountControl, previewContro
   const noticesRef = useRef<HTMLDivElement>(null);
   const [noticesBottom, setNoticesBottom] = useState(64);
 
-  // The first /me answer, for a /quests/today request that started before it came in.
+  // The first /me answer, for a /quests/today request that started before it came in. The
+  // answer itself is read from `latestMe`: this screen outlives a trip to onboarding (Next
+  // keeps the page alive), and comes back to a newer /me than the one it first waited for.
   const [meReady] = useState(() => {
-    let resolve!: (m: Me) => void;
-    const promise = new Promise<Me>((r) => (resolve = r));
+    let resolve!: () => void;
+    const promise = new Promise<void>((r) => (resolve = r));
     return { promise, resolve };
   });
+  const latestMe = useRef<Me | null>(null);
   useEffect(() => {
     api<Me>("/me").then(
       (m) => {
         setDemo(!!m.demo);
         setMe(m);
         setMeError(null);
-        meReady.resolve(m);
+        latestMe.current = m;
+        meReady.resolve();
       },
       setMeError,
     );
@@ -200,8 +204,9 @@ export function QuestScreen({ api, location, renderAccountControl, previewContro
       (t) => ({ t }),
       (e: unknown) => ({ e }),
     );
-    Promise.all([settled, meReady.promise]).then(([res, m]) => {
-      if (stale || !m.onboarded) return;
+    Promise.all([settled, meReady.promise]).then(([res]) => {
+      const m = latestMe.current;
+      if (stale || !m?.onboarded) return;
       if ("e" in res) {
         setTodayError(res.e);
         setAnswered(key);
