@@ -16,11 +16,17 @@ export const YEARLY_EVENTS: readonly ReviewedPlace[] = [
   { id: '923955ee-7c92-4478-8f8a-ddcea29d4835', name: '116th Street Festival' },
   { id: '70966fbb-342d-4abe-8496-2d442f33241c', name: 'Affordable Art Fair' },
   { id: '78035e79-bd33-42f6-bf7a-e30bbafae166', name: 'Affordable Art Fair' },
+  { id: 'fbafada1-a94d-4a0d-b7f9-59c9e07523e7', name: 'Armory Show' },
+  { id: '272a4db7-1411-4a74-abd8-b3a7e6e1aa6b', name: 'Armory Show' },
   { id: 'd8a649af-46dd-47b9-9499-42840d23a0e7', name: 'Affordable Art Fair & PULSE HQ' },
   { id: '9620bf83-244b-467e-8df6-1e70ecb6bc12', name: 'Affordable Art Fair @ The Tunnel' },
   { id: '2e94d6db-ea2d-46c7-a7a0-11b8df0d1cd9', name: 'Annual Children\'s Festival "the World Of Dance"' },
   { id: '8829f7d9-7d5c-4566-91f2-3b0979426dff', name: 'Art Fair 14C' },
   { id: '90d28e53-368a-44cc-866f-bfcf73a95346', name: 'BC/EFA Broadway Flea Market' },
+  { id: 'c89b9a8c-22db-478f-acfe-a61f73cf2a91', name: 'Big Apple Circus' },
+  { id: 'b825a8f5-437b-493c-bedb-e0392ade8b0b', name: 'Big Apple Circus' },
+  { id: '147621b4-2931-4f85-b1de-d26abd5095f3', name: 'Big Apple Circus' },
+  { id: 'b69ea378-edfa-4626-831e-d27640f7b5c7', name: 'Big Apple Circus' },
   { id: '35cc3cbb-ed10-4123-85ba-d6ac11a571e6', name: 'Black Women in Comedy Laff Fest' },
   { id: '3af5e2ab-8438-43fe-badd-facae12550bf', name: 'Bushwick Open Studios' },
   { id: 'f58324aa-8f36-475e-a9a5-1cc83a9ed913', name: 'Carroll Park Fair' },
@@ -72,13 +78,21 @@ export const YEARLY_EVENTS: readonly ReviewedPlace[] = [
   { id: '9d4fdb1a-ec4d-4b3f-b5ff-ff0202716047', name: 'Winter Lantern Festival' },
 ];
 
-/** Holiday markets and winter villages: a few weeks a year, and we hold no season dates. */
+/** Holiday markets, tree stands, light shows and winter villages: a few weeks a year, and we
+ *  hold no season dates. */
 export const HOLIDAY_MARKETS: readonly ReviewedPlace[] = [
   { id: 'eb80009d-1bc1-404d-a118-dd6ead52e484', name: 'Bank Of America Winter Village At Bryant Park' },
   { id: '2ec7d450-2552-4a6e-b754-634c0650db2c', name: 'Biang Biang Noodles - Herald Square Holiday Market' },
   { id: 'eb3c6036-025b-4a23-9abf-36d6750f3ba0', name: 'Columbus Circle Holiday Market' },
   { id: 'f1b75877-c588-48c9-959d-45ef6b7c90e6', name: 'Hickory Farms Holiday Market' },
   { id: '285784f1-b644-4a77-ad56-0f4dd80626a2', name: 'Le Parker Meridien Christmas Market' },
+  { id: '02bf86e8-c45d-4ed4-bdcd-233f45a7ef3f', name: 'Holiday Lights At the Bronx Zoo' },
+  { id: '86e3db09-9363-4e69-9225-adc967214971', name: 'SoHo Trees' },
+  { id: '0e787c43-6e07-4d62-a943-b86ffbb864f8', name: 'SoHo Trees: Christmas Trees and Market' },
+  { id: '5b2036f6-72be-4ced-949e-8480e9243e4f', name: 'SoHo Trees: Christmas Trees and Market' },
+  { id: 'd1360f2f-a1f4-4568-b30e-e0b8f91d4239', name: 'Soho Trees' },
+  { id: 'fb0cc1e8-c038-4603-bfe5-e4b2e30a72bd', name: 'Soho Trees' },
+  { id: '92927a3a-63cd-4f9b-bc83-659a0b948a6d', name: 'Soho Trees: Christmas Tree Shop In Nyc' },
 ];
 
 /** The name rule would block these, and should not. */
