@@ -7,9 +7,9 @@ import { buildingVisibility } from "@/components/map/journal-style";
 import { larperOsPhaseStyles } from "@/components/map/larper-os-style";
 import type { MapPhase } from "@/components/map/map-daylight";
 import { homeBearingAt } from "@/lib/regions";
-import { type Smoothness, measure } from "./measure";
+import { type Speed, measure } from "./measure";
 import { type Look, PHASES, PLACES, type PlaceKey, type View } from "./places";
-import { PALETTES, type ScrapbookOptions, scrapbookStyle } from "./scrapbook-style";
+import { PALETTES, type ScrapbookOptions, TILE_LAYERS, scrapbookStyle } from "./scrapbook-style";
 
 export interface Initial {
   place: PlaceKey;
@@ -25,9 +25,35 @@ export interface Initial {
 }
 
 const PITCH: Record<View, number> = { "2d": 0, "3d": 50 };
+const FADE_MS = 150;
+
+/** Mixed mode: the repeating tiles are gone while the zoom moves, so nobody sees them snap. */
+function fadeTilesWhileZooming(map: MLMap) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const fade = (opacity: number) => {
+    for (const id of TILE_LAYERS) {
+      if (!map.getLayer(id)) continue;
+      // MapLibre takes "-transition" names here, but its types leave them out.
+      map.setPaintProperty(id, "fill-opacity-transition" as never, { duration: still.matches ? 0 : FADE_MS, delay: 0 } as never);
+      map.setPaintProperty(id, "fill-opacity", opacity);
+    }
+  };
+  const out = () => fade(0);
+  const back = () => fade(1);
+  map.on("zoomstart", out);
+  map.on("zoomend", back);
+  return () => { map.off("zoomstart", out); map.off("zoomend", back); };
+}
+
+/** Flat stays flat, as in the app: no gesture tilts or turns it. */
+function lockFlat(map: MLMap, flat: boolean) {
+  map.setMaxPitch(flat ? 0 : 60);
+  for (const gesture of [map.dragRotate, map.touchPitch]) gesture[flat ? "disable" : "enable"]();
+  map.touchZoomRotate[flat ? "disableRotation" : "enableRotation"]();
+}
 
 function styleOf(look: Look, time: MapPhase, view: View, wobble: boolean, tiles: Initial["tiles"], tiledFish: boolean) {
-  if (look !== "today") return scrapbookStyle(PALETTES[time], location.origin, { view, patterns: look === "drawn", wobble, tiles, tiledFish });
+  if (look !== "today") return scrapbookStyle(PALETTES[time], location.origin, { view, patterns: look === "drawn" || (look === "mixed" && view === "2d"), wobble, tiles, tiledFish });
   const shown = buildingVisibility(view);
   const style = larperOsPhaseStyles[time];
   return {
@@ -90,7 +116,15 @@ function LiveMap({ place, look, time, view, zoom, wobble, tiles, tiledFish, onMa
     if (!drawn.current) { drawn.current = true; return; } // the map was made with this style
     mapRef.current?.setStyle(styleOf(look, time, view, wobble, tiles, tiledFish), { diff: false });
   }, [ready, look, time, view, wobble, tiles, tiledFish]);
-  useEffect(() => { mapRef.current?.jumpTo({ pitch: PITCH[view] }); }, [ready, view]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    lockFlat(map, view === "2d");
+    map.jumpTo({ pitch: PITCH[view] });
+  }, [ready, view]);
+  useEffect(() => {
+    if (mapRef.current && look === "mixed" && view === "2d") return fadeTilesWhileZooming(mapRef.current);
+  }, [ready, look, view]);
   useEffect(() => {
     const spot = PLACES[place];
     mapRef.current?.jumpTo({ center: spot.center, zoom: zoom ?? spot.zoom });
@@ -107,8 +141,39 @@ function Choices<T extends string>({ label, options, value, onPick }: { label: s
   );
 }
 
-const LOOKS = [["drawn", "drawn"], ["flat", "flat fallback"], ["today", "today’s map"], ["192", "#192"]] as const;
-const NAMES: Record<Look, string> = { drawn: "drawn", flat: "flat", today: "today" };
+const LOOKS = [["mixed", "mixed"], ["drawn", "drawn"], ["flat", "flat"], ["today", "today"], ["192", "#192"]] as const;
+const TESTED = ["today", "flat", "drawn", "mixed"] as const;
+const PICKABLE = (Object.keys(PLACES) as PlaceKey[]).filter((k) => k !== "harbor");
+
+/** Results keep what they were measured on, so a table can't be read as something else. */
+interface Results {
+  place: PlaceKey;
+  view: View;
+  time: MapPhase;
+  wobble: boolean;
+  center: [lng: number, lat: number];
+  zoom: number;
+  rows: { look: Look; speed: Speed }[];
+}
+
+function ResultsTable({ results: r }: { results: Results }) {
+  return (
+    <table>
+      <caption>
+        <b>{PLACES[r.place].label}, {r.view === "2d" ? "2D" : "3D"}, {r.time}</b>, {r.wobble ? "wobbly" : "exact"} edges,
+        at {r.center[1].toFixed(4)}, {r.center[0].toFixed(4)}, zoom {r.zoom.toFixed(1)}
+      </caption>
+      {(["pan", "pinch"] as const).map((motion) => (
+        <tbody key={motion}>
+          <tr><th scope="col">{motion === "pan" ? "panning" : "pinching"}</th><th scope="col">fps</th><th scope="col">late</th><th scope="col">worst</th><th scope="col">draw</th></tr>
+          {r.rows.map(({ look, speed: { [motion]: m } }) => (
+            <tr key={look}><th scope="row">{look}</th><td>{m.fps.toFixed(0)}</td><td>{(m.slow * 100).toFixed(1)}%</td><td>{m.worst.toFixed(0)} ms</td><td>{m.draw.toFixed(1)} ms</td></tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  );
+}
 
 export function MapLab({ initial }: { initial: Initial }) {
   const [place, setPlace] = useState(initial.place);
@@ -119,27 +184,48 @@ export function MapLab({ initial }: { initial: Initial }) {
   const [map, setMap] = useState<MLMap | null>(null);
   const [open, setOpen] = useState(true);
   const [testing, setTesting] = useState<string | null>(null);
-  const [results, setResults] = useState<[string, Smoothness][] | null>(null);
-  const look = shown === "192" ? "drawn" : shown;
+  const [results, setResults] = useState<Results | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const look = shown === "192" ? "mixed" : shown;
   const onMap = useCallback((m: MLMap | null) => {
     setMap(m);
     Object.assign(window, { labMap: m, labMeasure: m && (() => measure(m)) });
+    // Moving the map by hand is a change too.
+    m?.on("movestart", (e) => { if (e.originalEvent) setResults(null); });
   }, []);
+  /** Every option goes through here: a change clears the results measured before it. */
+  const change = <T,>(set: (v: T) => void) => (v: T) => { setResults(null); setNote(null); set(v); };
 
   async function test() {
     if (!map) return;
     setResults(null);
-    const rows: [string, Smoothness][] = [];
-    for (const l of ["today", "flat", "drawn"] as const) {
-      setTesting(NAMES[l]);
-      setShown(l);
-      await new Promise((r) => setTimeout(r, 800)); // the new style is in before it's timed
-      rows.push([NAMES[l], await measure(map)]);
+    setNote(null);
+    const before = shown;
+    const measured = { place, view, time, wobble, center: map.getCenter().toArray() as [number, number], zoom: map.getZoom() };
+    const rows: Results["rows"] = [];
+    let hidden = false;
+    const onHide = () => { hidden ||= document.hidden; };
+    document.addEventListener("visibilitychange", onHide);
+    try {
+      for (const [i, l] of TESTED.entries()) {
+        setTesting(`testing ${l}, ${i + 1} of ${TESTED.length}…`);
+        setShown(l);
+        await new Promise((r) => setTimeout(r, 800)); // the new style is in before it's timed
+        rows.push({ look: l, speed: await measure(map) });
+        if (hidden) break;
+      }
+      if (hidden) setNote("the screen went off or you left the page, so that test was thrown away.");
+      else setResults({ ...measured, rows });
+    } catch {
+      setNote("the test failed. reload and try again.");
+    } finally {
+      document.removeEventListener("visibilitychange", onHide);
+      setShown(before);
+      setTesting(null);
     }
-    setTesting(null);
-    setResults(rows);
   }
 
+  const busy = testing !== null;
   const live = <LiveMap {...initial} place={place} look={look} time={time} view={view} wobble={wobble} onMap={onMap} />;
   // eslint-disable-next-line @next/next/no-img-element -- a fixed 390 x 844 reference
   const reference = <img className="maplab-drawn" src="/lab/map/drawn.webp" alt="#192’s drawn map" />;
@@ -147,33 +233,24 @@ export function MapLab({ initial }: { initial: Initial }) {
 
   return (
     <main className="maplab">
-      <div className="maplab-phone">{live}{shown === "192" && <div className="maplab-over">{reference}</div>}</div>
+      <div className="maplab-phone" inert={busy}>{live}{shown === "192" && <div className="maplab-over">{reference}</div>}</div>
       <figure className="maplab-reference">{reference}<figcaption>#192’s drawing</figcaption></figure>
       <section className="maplab-panel" aria-label="map options">
-        <button type="button" className="maplab-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "hide options" : "options"}</button>
         {open && (
-          <>
-            <Choices label="look" options={LOOKS} value={shown} onPick={setShown} />
-            <Choices label="place" options={(Object.keys(PLACES) as PlaceKey[]).map((k) => [k, PLACES[k].label] as const)} value={place} onPick={setPlace} />
-            <Choices label="time of day" options={PHASES.map((p) => [p, p] as const)} value={time} onPick={setTime} />
+          <fieldset disabled={busy}>
+            <Choices label="look" options={LOOKS} value={shown} onPick={change(setShown)} />
+            <Choices label="place" options={PICKABLE.map((k) => [k, PLACES[k].label] as const)} value={place} onPick={change(setPlace)} />
+            <Choices label="time of day" options={PHASES.map((p) => [p, p] as const)} value={time} onPick={change(setTime)} />
             <div className="maplab-row">
-              <button type="button" onClick={() => setView(view === "2d" ? "3d" : "2d")}>{view === "2d" ? "go 3D" : "go flat 2D"}</button>
-              <button type="button" onClick={() => setWobble(!wobble)}>{wobble ? "exact edges" : "wobbly edges"}</button>
-              <button type="button" className="is-main" disabled={!map || testing !== null} onClick={test}>{testing ? `testing ${testing}…` : "test speed"}</button>
+              <button type="button" onClick={() => change(setView)(view === "2d" ? "3d" : "2d")}>{view === "2d" ? "go 3D" : "go 2D"}</button>
+              <button type="button" onClick={() => change(setWobble)(!wobble)}>{wobble ? "exact edges" : "wobbly edges"}</button>
+              <button type="button" className="is-main" disabled={!map} onClick={test}>{testing ?? "test speed (2 min)"}</button>
             </div>
-            {results && (
-              <table>
-                <caption>{PLACES[place].label}, {view === "2d" ? "flat" : "3D"}, {time}. Higher fps is better.</caption>
-                <thead><tr><th scope="col">map</th><th scope="col">fps</th><th scope="col">slow frames</th><th scope="col">worst</th></tr></thead>
-                <tbody>
-                  {results.map(([name, r]) => (
-                    <tr key={name}><th scope="row">{name}</th><td>{r.fps.toFixed(0)}</td><td>{(r.slow * 100).toFixed(1)}%</td><td>{r.worst.toFixed(0)} ms</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </>
+          </fieldset>
         )}
+        <p role="status">{note}</p>
+        {open && results && <ResultsTable results={results} />}
+        <button type="button" className="maplab-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "hide options" : "options"}</button>
       </section>
     </main>
   );

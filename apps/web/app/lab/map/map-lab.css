@@ -1,5 +1,6 @@
-/* /lab/map: the scrapbook map prototype. Full screen on a phone; on a wide screen, a
-   phone-size map beside #192's drawing. */
+/* /lab/map: the scrapbook map prototype. Full screen on a phone, with the options at the top
+   because Vercel's toolbar floats lower down. On a wide screen, a phone-size map beside
+   #192's drawing. */
 .maplab { position: fixed; inset: 0; overflow: hidden; background: #d6dfe3; color: #17223b; font: 500 14px/1.3 system-ui, sans-serif; }
 .maplab-phone, .maplab-live, .maplab-over { position: absolute; inset: 0; }
 .maplab-over { z-index: 5; }
@@ -11,18 +12,23 @@
 .maplab-blob img { width: 68px; display: block; }
 .maplab-place img { width: 76px; display: block; transform: rotate(6deg); }
 
-.maplab-panel { position: absolute; z-index: 6; left: 10px; right: 10px; bottom: max(30px, env(safe-area-inset-bottom)); display: grid; gap: 6px; padding: 8px; background: #f8f9f6; border-radius: 20px; box-shadow: 0 10px 24px rgb(16 28 58 / 30%); }
+.maplab-panel { position: absolute; z-index: 6; left: 10px; right: 10px; top: max(8px, env(safe-area-inset-top)); max-height: calc(100% - 50px); overflow-y: auto; display: grid; gap: 6px; padding: 8px; background: #f8f9f6; border-radius: 20px; box-shadow: 0 10px 24px rgb(16 28 58 / 30%); }
 .maplab-panel:not(:has(.maplab-row)) { right: auto; }
+.maplab-panel fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.maplab-panel p { margin: 0; padding: 0 4px; }
+.maplab-panel p:empty { display: none; }
 .maplab-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.maplab-panel button { flex: 0 0 auto; min-height: 44px; padding: 0 13px; border: 0; border-radius: 22px; background: #dfe6ea; color: #17223b; font: inherit; cursor: pointer; box-shadow: none; text-transform: none; }
+.maplab-panel button { flex: 0 0 auto; min-height: 44px; padding: 0 11px; border: 0; border-radius: 22px; background: #dfe6ea; color: #17223b; font: inherit; cursor: pointer; box-shadow: none; text-transform: none; }
 .maplab-panel button[aria-pressed="true"] { background: #2b57a7; color: #fff; }
 .maplab-panel button.is-main { background: #b4262c; color: #fff; }
 .maplab-panel button:disabled { opacity: 0.75; }
 .maplab-panel button.maplab-toggle { min-height: 32px; background: none; text-decoration: underline; }
 .maplab-panel button:focus-visible { outline: 3px solid #17223b; outline-offset: -3px; }
-.maplab-panel table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.maplab-panel table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .maplab-panel caption { text-align: left; padding: 4px; }
-.maplab-panel :is(th, td) { text-align: left; padding: 5px 4px; border-top: 1px solid #17223b; }
+.maplab-panel tbody + tbody::before { content: ""; display: block; height: 8px; }
+.maplab-panel :is(th, td) { text-align: left; padding: 3px 4px; border-top: 1px solid #c3d5e6; }
+.maplab-panel th[scope="col"] { border-top-color: #17223b; }
 
 @media (min-width: 900px) {
   .maplab:not(.is-bare) { display: flex; gap: 28px; padding: 24px; align-items: flex-start; overflow: auto; }

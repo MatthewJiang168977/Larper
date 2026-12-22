@@ -30,6 +30,9 @@ export const PALETTES: Record<MapPhase, Palette> = {
   night: { ground: "#1a2a49", block: "#27406a", blue: "#36558a", ink: "#c3d5e6", park: "#2c4a4c", water: "#0f1930", pond: "#16233f", waterInk: "#c3d5e6", halo: "#1a2a49", tiles: "night" },
 };
 
+/** The tiles that grow as you zoom and snap back at whole levels: what mixed mode fades. */
+export const TILE_LAYERS = ["trees", "waves", "ripples", "hatching"];
+
 const FONT = ["Darumadrop One"];
 const kind = (...classes: string[]): ExpressionSpecification => ["in", ["get", "class"], ["literal", classes]];
 const LINES: ExpressionSpecification = ["==", ["geometry-type"], "LineString"];
@@ -57,8 +60,16 @@ const BLUE: ExpressionSpecification = [">=", PICK, 16];
 const ON_GROUND: ExpressionSpecification = ["<=", ["coalesce", ["get", "render_min_height"], 0], 0];
 // Never in a memorial's pools.
 const FISH_LAKE: ExpressionSpecification = ["all", kind("lake"), ...["Memorial", "Pool", "Dock", "Basin", "Garden"].map((word): ExpressionSpecification => ["!", ["in", word, ["get", "name"]]])];
+// Where a building comes as an outline and its parts, only the outline is drawn, over the
+// parts: their edges are what turned Midtown and the Financial District into solid ink.
+// Always plain: the tiles merge many of these into one shape with one id, so a colour
+// picked by id would land on half of Midtown at once.
+const OUTLINE: ExpressionSpecification = ["==", ["get", "hide_3d"], true];
+const PART_OR_PLAIN: ExpressionSpecification = ["all", ["!", OUTLINE], ON_GROUND];
+// Mapped "rivers" too small to hold a fish, in every tile of the city on 2026-12-21.
+const TOO_SMALL_FOR_FISH = [208058223, 214405153, 214405203, 214405243, 8155308642, 8155308652, 13532762882, 9074857572, 13840989172, 14209606782, 14210243552, 11800286842, 13885263242];
 const NAMED: ExpressionSpecification = ["has", "name"];
-const NOT_OUTLINE: ExpressionSpecification = ["!=", ["get", "hide_3d"], true];
+const NOT_OUTLINE: ExpressionSpecification = ["!", OUTLINE];
 
 export interface ScrapbookOptions {
   view: View;
@@ -111,7 +122,7 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
       // shore, and there's one per map tile of water instead of a repeat. Lakes get theirs with
       // their name (below): the tiles don't say how big a lake is, and most are fountains.
       ...(o.patterns && !o.tiledFish ? [{
-        id: "one-fish", type: "symbol", ...omt, "source-layer": "water", minzoom: 14, filter: kind("river", "ocean", "bay"),
+        id: "one-fish", type: "symbol", ...omt, "source-layer": "water", minzoom: 14, filter: ["all", kind("river", "ocean", "bay"), ["!", ["in", ["id"], ["literal", TOO_SMALL_FOR_FISH]]]],
         layout: { "icon-image": tile("one-fish"), "icon-rotation-alignment": "map", "icon-pitch-alignment": "map", "icon-size": ["interpolate", ["exponential", 2], ["zoom"], 14, 0.45, 16, 1, 17, 1.6] },
       } satisfies LayerSpecification] : []),
       { id: "piers", type: "fill", ...omt, "source-layer": "transportation", filter: ["all", AREAS, kind("pier", "bridge")], paint: { "fill-color": C.block } },
@@ -137,9 +148,11 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
       { id: "rail", type: "line", ...omt, "source-layer": "transportation", minzoom: 14, filter: ["all", LINES, ABOVE_GROUND, kind("rail", "transit")], paint: { "line-color": C.ink, "line-width": 1.6, "line-dasharray": [3, 2] } },
       ...(flat
         ? [
-          { id: "buildings-2d", type: "fill", ...omt, "source-layer": "building", minzoom: 14.5, filter: ON_GROUND, paint: { "fill-color": o.patterns ? wall : ["case", ["any", BLUE, HATCHED], C.blue, C.block] } },
-          ...ink("hatching", "building", ["all", ON_GROUND, HATCHED], "hatch", 14.5),
-          edge("building-edge", "building", ON_GROUND, 1.2, 14.5),
+          { id: "buildings-2d", type: "fill", ...omt, "source-layer": "building", minzoom: 14.5, filter: PART_OR_PLAIN, paint: { "fill-color": o.patterns ? wall : ["case", ["any", BLUE, HATCHED], C.blue, C.block] } },
+          ...ink("hatching", "building", ["all", PART_OR_PLAIN, HATCHED], "hatch", 14.5),
+          edge("building-edge", "building", PART_OR_PLAIN, 1.2, 14.5),
+          { id: "outlines", type: "fill", ...omt, "source-layer": "building", minzoom: 14.5, filter: OUTLINE, paint: { "fill-color": C.block } },
+          edge("outline-edge", "building", OUTLINE, 1.2, 14.5),
         ] satisfies LayerSpecification[]
         : [
           edge("building-foot", "building", ON_GROUND, 1.2, 14.5),
