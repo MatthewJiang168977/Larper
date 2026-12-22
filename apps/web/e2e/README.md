@@ -16,6 +16,20 @@ any method**, so most tests here can't catch a method the API doesn't allow.
 (`api-server.ts`). A test of a new `PUT` or `DELETE` call belongs on that server too. The
 mock's CORS headers come from the API's own settings (`apps/api/src/cors.ts`).
 
+## The quest screen's speed
+
+`pnpm exec playwright test -c playwright.perf.config.ts` measures how long the quest card takes to
+show and to answer a tap, on the same build and mocks. It isn't part of `pnpm test:e2e` or CI: run
+it on a quiet machine. `perf/quest.perf.ts` says what each number means.
+
+- `RUNS=1` is a quick check that it works. The default is 9 runs per case.
+- `BUDGET_MIN=30` stops sampling after 30 minutes and reports what it has.
+- `ORIGINS="before=http://localhost:3101,after=http://localhost:3111"` compares builds that are
+  already running, taking turns.
+- `STEPS=1` prints each step, to see where a stuck run is.
+
+Each run is added to `test-results/quest-perf.jsonl` as it happens.
+
 ## What mocked auth can't prove
 
 The stand-in Clerk (`mocks/clerk-browser.js`) **draws no form**. `/sign-in` and `/sign-up` are

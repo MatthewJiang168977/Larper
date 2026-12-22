@@ -4,7 +4,7 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
 
-const PORT = 3102; // CLERK_BACKEND_ORIGIN in origins.ts
+const PORT = Number(process.env.CLERK_BACKEND_PORT ?? 3102); // CLERK_BACKEND_ORIGIN in origins.ts
 const KID = "ins_e2e";
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwks = { keys: [{ ...publicKey.export({ format: "jwk" }), kid: KID, alg: "RS256", use: "sig" }] };
