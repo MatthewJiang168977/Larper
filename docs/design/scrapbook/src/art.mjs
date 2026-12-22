@@ -3,9 +3,9 @@ export const C={ink:'#17223b',cobalt:'#2b57a7',denim:'#27406a',deep:'#1a2a49',ch
 const c=C;
 const star=(cx,cy,R,r=R*.48,rot=-90)=>[...Array(10)].map((_,i)=>{const a=(rot+i*36)*Math.PI/180,q=i%2?r:R;return `${i?'L':'M'}${(cx+q*Math.cos(a)).toFixed(1)} ${(cy+q*Math.sin(a)).toFixed(1)}`}).join('')+'Z';
 const spiral=(cx,cy,R,turns,w=0)=>{let d='';const n=turns*26;for(let i=0;i<=n;i++){const t=i/26*2*Math.PI,r=R*i/n+Math.sin(t*2.3)*w;d+=`${i?'L':'M'}${(cx+r*Math.cos(t)).toFixed(1)} ${(cy+r*.97*Math.sin(t)).toFixed(1)}`}return d};
-const g=(s,w=4.5,x='')=>`<g stroke="${c.ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${x}>${s}</g>`;
-const eye=(x,y,r=5)=>`<ellipse cx="${x}" cy="${y}" rx="${r*.9}" ry="${r}" fill="${c.ink}" stroke="none"/><circle cx="${x+r*.25}" cy="${y-r*.4}" r="${r*.3}" fill="#fff" stroke="none"/>`;
-const blush=(x,y,s=1)=>`<path d="M${x-7*s} ${y+3*s}l${3*s} ${-6*s}M${x-1*s} ${y+3*s}l${3*s} ${-6*s}M${x+5*s} ${y+3*s}l${3*s} ${-6*s}" stroke="${c.blush}" stroke-width="${2.8*s}"/>`;
+export const g=(s,w=4.5,x='')=>`<g stroke="${c.ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${x}>${s}</g>`;
+export const eye=(x,y,r=5)=>`<ellipse cx="${x}" cy="${y}" rx="${r*.9}" ry="${r}" fill="${c.ink}" stroke="none"/><circle cx="${x+r*.25}" cy="${y-r*.4}" r="${r*.3}" fill="#fff" stroke="none"/>`;
+export const blush=(x,y,s=1)=>`<path d="M${x-7*s} ${y+3*s}l${3*s} ${-6*s}M${x-1*s} ${y+3*s}l${3*s} ${-6*s}M${x+5*s} ${y+3*s}l${3*s} ${-6*s}" stroke="${c.blush}" stroke-width="${2.8*s}"/>`;
 const perf=(w,h,r,n,m)=>{const sx=w/n,sy=h/m;let d='M0 0';for(let i=0;i<n;i++)d+=`h${(sx-2*r)/2}a${r} ${r} 0 0 0 ${2*r} 0h${(sx-2*r)/2}`;for(let i=0;i<m;i++)d+=`v${(sy-2*r)/2}a${r} ${r} 0 0 0 0 ${2*r}v${(sy-2*r)/2}`;for(let i=0;i<n;i++)d+=`h${-(sx-2*r)/2}a${r} ${r} 0 0 0 ${-2*r} 0h${-(sx-2*r)/2}`;for(let i=0;i<m;i++)d+=`v${-(sy-2*r)/2}a${r} ${r} 0 0 0 0 ${-2*r}v${-(sy-2*r)/2}`;return d+'Z'};
 
 // ---- the blob: A1's own outline, now wearing a scarf

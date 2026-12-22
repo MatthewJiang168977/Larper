@@ -21,6 +21,8 @@ accept the quest, keep pressing the red button until you're there, then drag the
 |---|---|
 | `larper-scrapbook.html` | the prototype, generated from `src/` |
 | `src/art.mjs` | the 22 stickers, as SVG. Swap a drawing by replacing its entry |
+| `src/pilot.mjs` | tea, coffee, pastry and pizza for the pilot, two candidates each, until the owner picks |
+| `pilot-stickers.webp`, `src/sheet.mjs` | the candidates beside the existing stickers, and the script that makes it |
 | `src/style.css`, `src/app.js` | the look, and the interactions |
 | `src/build.mjs`, `src/bake.mjs` | builds the HTML; renders the art to WebP |
 | `src/fonts.mjs`, `src/fonts.css` | fetches the fonts; the fetched subsets |
