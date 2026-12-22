@@ -93,7 +93,8 @@ holds every image and font. The app would load only the stickers on screen.
 [`real-screens.md`](../../plans/real-screens.md) and
 [`journal-stickers.md`](../../plans/journal-stickers.md). The questions as first asked:
 
-1. **Do stickers replace that rule?** Recommended: yes. They are the idea. The blob, the dock and the
+1. **Do stickers replace the A1 plan's "Mascot only, no stickers"?** Recommended: yes. They are the idea.
+   The blob, the dock and the
    quest flow stay as A1 has them.
 2. **Where does each place's art come from?** Recommended: one drawing per category, about 20 to
    start. Drawing every place isn't possible.
