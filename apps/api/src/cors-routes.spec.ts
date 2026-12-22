@@ -89,6 +89,7 @@ describe('CORS against every API route', () => {
         'GET /quests/today',
         'POST /demo/sign-in',
         'PUT /me/weekly-email',
+        'PUT /quests/:id/sticker',
         'DELETE /me',
         'DELETE /me/history',
       ]),
@@ -103,10 +104,18 @@ describe('CORS against every API route', () => {
     expect(blocked).toEqual([]); // listed here: add the method to `methods` in cors.ts
   });
 
+  // Express takes the first route that matches, so a GET /quests/:id mounted earlier would take it.
+  it('GET /quests/check-ins is matched by its own route, before any with a parameter', () => {
+    const matches = (path: string) => new RegExp(`^${path.replace(/:\w+/g, '[^/]+')}$`).test('/quests/check-ins');
+    expect(routes.find((r) => r.method === 'GET' && matches(r.path))?.path).toBe('/quests/check-ins');
+    expect(routes.findIndex((r) => r.path === '/quests/check-ins')).toBeLessThan(routes.findIndex((r) => r.path.startsWith('/quests/:id/:')));
+  });
+
   it.each([
     { method: 'DELETE', path: '/me' },
     { method: 'DELETE', path: '/me/history' },
     { method: 'PUT', path: '/me/weekly-email' },
+    { method: 'PUT', path: '/quests/1/sticker' },
   ])('$method $path: the preflight passes, then the request reaches the route', async (route) => {
     const pre = await preflight(route);
     expect(pre.status).toBe(204);
