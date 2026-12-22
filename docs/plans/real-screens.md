@@ -207,8 +207,8 @@ It has to answer:
 5. Can the other four times of day work with the same tiles?
 6. Are the fish rare enough that nobody spots the repeat on a wide stretch of water?
 
-**Results** (prototype at `/lab/map`, 2026-12-21. The owner approved the 2D look and the single, spaced-out fish.
-3D still waits for approval;
+**Results** (prototype at `/lab/map`, 2026-12-21. The owner approved the 2D look, the single,
+spaced-out fish, paper buildings without ink edges in 3D, and opening in 2D with 3D as a button;
 [screenshots](../screenshots/map-prototype-2026-12/)):
 
 | # | Answer |
@@ -220,25 +220,26 @@ It has to answer:
 | 5 | Dawn, golden hour and dusk use day's tiles. Night needs its own pale set |
 | 6 | Not as a repeating tile: the rows show on wide water, and shores cut fish in half. One fish per map tile of water, placed by MapLibre, fixes both. Small water it would overflow is skipped. Trees are still cut at park edges: fixing that means placing each tree ourselves |
 
-**3D** is always flat colors: one layer of solid, paper-colored buildings, shaded by side and slightly bluer
-with height. The first version used two see-through layers. MapLibre draws a see-through layer twice, and
-the walls inside a building showed through. The new one stops nearly all the flicker where parts share a wall.
+**3D** is always flat colors: solid buildings with near-white paper roofs and pale blue walls, at all five
+times of day. At night the roofs are pale denim, since white ones would glare. MapLibre shades a building by
+multiplying one color, which turned all-paper buildings gray, so walls are one layer and roofs a second one
+laid on top. Both are fully opaque: MapLibre draws a see-through layer twice, and inner walls show through it.
 
-Graphics chip time per frame, median ms, on a laptop (Intel Iris Xe, 390 x 844 at 3x, 10 rounds):
+Graphics chip time per frame, median ms, on a laptop (Intel Iris Xe, 390 x 844 at 3x, 10 rounds, noisy):
 
-| | Today | 3D before | 3D now | 3D now with ink edges |
-|---|---|---|---|---|
-| Financial District, pan / pinch | 5.4 / 5.1 | 6.8 / 6.3 | 6.1 / 5.8 | 6.7 / 6.3 |
-| Midtown, pan / pinch | 5.2 / 5.4 | 6.6 / 6.9 | 5.8 / 5.9 | 7.0 / 6.8 |
-| Flushing, pan / pinch (noisy) | 4.1 / 3.9 | 4.8 / 4.3 | 5.0 / 5.1 | 5.6 / 5.2 |
+| | Today | One paper layer | Walls and roofs (now) |
+|---|---|---|---|
+| Financial District, pan / pinch | 5.4 / 5.7 | 6.7 / 5.9 | 7.0 / 6.8 |
+| Midtown, pan / pinch | 5.3 / 5.4 | 5.8 / 5.7 | 6.2 / 6.6 |
 
-Processor time didn't measurably fall, so the saving is on the graphics chip only.
+3D on a phone still needs a test.
 
-Buildings still blend where neighbors have the same roof height or their walls line up. MapLibre can't outline
-3D buildings. The cheapest way to add ink edges is a small custom WebGL layer that draws roof outlines and
-corners. A test version isn't in the prototype. It costs about what the single layer saved.
+**Later, maybe: ink edges in 3D, for nearby buildings only.** Walls that line up still blend, and MapLibre
+can't outline 3D buildings. A small custom WebGL layer can draw roof outlines and corners. In a test, inking
+every building added 0.2 to 1.1 ms a frame, took 28 to 84 ms to build, and got too dense far away. Nearby
+buildings only would cut all three. [What it looked like](../screenshots/map-prototype-2026-12/3d-ink-probe.webp).
 
-Scrapbook opening in 2D has no blocker (decision 9). For PR 1: today's map component starts in 3D and its
+Scrapbook opens in 2D (decision 9). For PR 1: today's map component starts in 3D and its
 unit tests expect that, so the starting view has to depend on the look. The 2D/3D choice resets on each visit.
 The button should show and hide layers, not reload the style as the prototype does.
 
@@ -246,8 +247,8 @@ Two more things for PR 1: MapLibre 6.14 draws a web font itself (`font-faces`), 
 to convert. And wobbly street edges work as a thin patterned line down each side of the street.
 
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
-That drops part of #192, so it needs the owner's OK. **PR 1 doesn't start until the owner approves the
-prototype.**
+That drops part of #192, so it needs the owner's OK. **The owner approved the
+prototype, so PR 1 can start once the speed work is done.**
 
 The position dot and accuracy halo stay under the blob, so the map stays right. OpenStreetMap's credit
 stays visible. `map-contrast.test.ts` gains scrapbook's palettes and checks labels against the darkest and

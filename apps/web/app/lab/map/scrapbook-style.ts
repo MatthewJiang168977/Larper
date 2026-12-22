@@ -1,5 +1,4 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
-import { mixColors } from "@/components/map/map-blend";
 import type { MapPhase } from "@/components/map/map-daylight";
 import { PLACES, type View } from "./places";
 
@@ -12,6 +11,8 @@ export interface Palette {
   ground: string; // streets
   block: string; // land, and plain buildings
   blue: string; // the odd pale blue building
+  roof: string; // 3D buildings
+  wall: string; // the same, before shading by side
   ink: string; // edges and street names
   park: string;
   water: string; // rivers and bays
@@ -23,12 +24,12 @@ export interface Palette {
 
 export const PALETTES: Record<MapPhase, Palette> = {
   // #192's own colours.
-  day: { ground: "#e5ebee", block: "#fbfcfb", blue: "#c3d5e6", ink: "#2b57a7", park: "#d5dfb0", water: "#8fb1d8", pond: "#a9c3dc", waterInk: "#17223b", halo: "#ffffff", tiles: "day" },
-  dawn: { ground: "#e8e4ee", block: "#fcfafb", blue: "#ccd2ea", ink: "#2b57a7", park: "#d6e0c0", water: "#a3b4dd", pond: "#b8c5e4", waterInk: "#17223b", halo: "#ffffff", tiles: "day" },
-  golden: { ground: "#f0e3c8", block: "#fffaf0", blue: "#d2d9d9", ink: "#2b57a7", park: "#dadd9b", water: "#93b8cd", pond: "#aecad2", waterInk: "#17223b", halo: "#fffaf0", tiles: "day" },
-  dusk: { ground: "#dcd2e2", block: "#f6eff3", blue: "#bfc3e2", ink: "#274d96", park: "#c8cfae", water: "#8a9fd2", pond: "#a3b3db", waterInk: "#17223b", halo: "#f6eff3", tiles: "day" },
+  day: { ground: "#e5ebee", block: "#fbfcfb", blue: "#c3d5e6", roof: "#fbfcfb", wall: "#cce1fb", ink: "#2b57a7", park: "#d5dfb0", water: "#8fb1d8", pond: "#a9c3dc", waterInk: "#17223b", halo: "#ffffff", tiles: "day" },
+  dawn: { ground: "#e8e4ee", block: "#fcfafb", blue: "#ccd2ea", roof: "#fcfafb", wall: "#d3dcfa", ink: "#2b57a7", park: "#d6e0c0", water: "#a3b4dd", pond: "#b8c5e4", waterInk: "#17223b", halo: "#ffffff", tiles: "day" },
+  golden: { ground: "#f0e3c8", block: "#fffaf0", blue: "#d2d9d9", roof: "#fffaf0", wall: "#cadff3", ink: "#2b57a7", park: "#dadd9b", water: "#93b8cd", pond: "#aecad2", waterInk: "#17223b", halo: "#fffaf0", tiles: "day" },
+  dusk: { ground: "#dcd2e2", block: "#f6eff3", blue: "#bfc3e2", roof: "#f6eff3", wall: "#c9d1f6", ink: "#274d96", park: "#c8cfae", water: "#8a9fd2", pond: "#a3b3db", waterInk: "#17223b", halo: "#f6eff3", tiles: "day" },
   // Denim: the page's own background colour becomes the land.
-  night: { ground: "#1a2a49", block: "#27406a", blue: "#36558a", ink: "#c3d5e6", park: "#2c4a4c", water: "#0f1930", pond: "#16233f", waterInk: "#c3d5e6", halo: "#1a2a49", tiles: "night" },
+  night: { ground: "#1a2a49", block: "#27406a", blue: "#36558a", roof: "#6484b6", wall: "#385a94", ink: "#c3d5e6", park: "#2c4a4c", water: "#0f1930", pond: "#16233f", waterInk: "#c3d5e6", halo: "#1a2a49", tiles: "night" },
 };
 
 /** The tiles that grow as you zoom and snap back at whole levels: what mixed mode fades. */
@@ -81,8 +82,6 @@ export interface ScrapbookOptions {
   wobble?: boolean;
   /** Fish as a repeating tile, as the plan had it, instead of one per stretch of water. */
   tiledFish?: boolean;
-  /** 3D buildings go from paper to blue as they get taller, instead of nearly all paper. */
-  blueTowers?: boolean;
   /** Force one set of tiles, to see day's ink at night. */
   tiles?: Palette["tiles"];
 }
@@ -95,6 +94,8 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
     o.patterns ? [{ id, type: "fill", ...omt, "source-layer": layer, minzoom, ...(filter && { filter }), paint: { "fill-pattern": tile(name) } }] : [];
   const edge = (id: string, layer: string, filter: FilterSpecification | undefined, width: number, minzoom = 13): LayerSpecification =>
     ({ id, type: "line", ...omt, "source-layer": layer, minzoom, ...(filter && { filter }), layout: { "line-join": "round" }, paint: { "line-color": C.ink, "line-width": ["interpolate", ["linear"], ["zoom"], 13, width * 0.4, 16, width] } });
+  const extrusion = (id: string, color: string, base: ExpressionSpecification): LayerSpecification =>
+    ({ id, type: "fill-extrusion", ...omt, "source-layer": "building", minzoom: 14.5, filter: NOT_OUTLINE, paint: { "fill-extrusion-color": color, "fill-extrusion-height": HEIGHT, "fill-extrusion-base": base, "fill-extrusion-vertical-gradient": false } });
   const wall: ExpressionSpecification = ["case", BLUE, C.blue, C.block];
 
   return {
@@ -114,7 +115,7 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
     },
     // From over the left shoulder as Larper faces the grid (29 degrees): roofs are lightest,
     // then the walls facing you, then the left ones, and the right ones are darkest.
-    light: { anchor: "map", color: "#ecf3ff", intensity: 0.42, position: [1.4, 240, 28] },
+    light: { anchor: "map", color: "#ffffff", intensity: 0.34, position: [1.4, 240, 28] },
     layers: [
       { id: "paper", type: "background", paint: { "background-color": C.block } },
       { id: "park", type: "fill", ...omt, "source-layer": "landcover", filter: ["==", ["get", "class"], "grass"], paint: { "fill-color": C.park } },
@@ -165,20 +166,12 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
         ] satisfies LayerSpecification[]
         : [
           edge("building-foot", "building", ON_GROUND, 1.2, 14.5),
-          // One layer at full opacity: below 1, MapLibre draws every building twice. The
-          // colour comes from height alone, since a building's parts share nothing else, and
-          // without the vertical gradient two parts on one wall are shaded alike.
-          {
-            id: "buildings-3d", type: "fill-extrusion", ...omt, "source-layer": "building", minzoom: 14.5, filter: NOT_OUTLINE,
-            paint: {
-              "fill-extrusion-color": o.blueTowers
-                ? ["interpolate", ["linear"], HEIGHT, 12, C.block, 60, C.blue, 250, mixColors(C.blue, C.water, 0.6)]
-                : ["interpolate", ["linear"], HEIGHT, 0, C.block, 200, mixColors(C.block, C.blue, 0.45)],
-              "fill-extrusion-height": HEIGHT,
-              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-              "fill-extrusion-vertical-gradient": false,
-            },
-          } satisfies LayerSpecification,
+          // Shading multiplies a colour, so paper walls could only turn grey: the walls are
+          // pale blue instead, with a paper roof laid on each. Full opacity, because below 1
+          // MapLibre draws every building twice. No vertical gradient, so two parts on one
+          // wall are shaded alike.
+          extrusion("buildings-3d", C.wall, ["coalesce", ["get", "render_min_height"], 0]),
+          extrusion("roofs-3d", C.roof, HEIGHT),
         ]),
       { id: "street-names", type: "symbol", ...omt, "source-layer": "transportation_name", minzoom: 14.8, filter: ["all", NAMED, kind("primary", "secondary", "tertiary", "trunk", "minor")],
         layout: { "symbol-placement": "line", "text-field": ["downcase", ["get", "name"]], "text-font": FONT, "text-size": 14, "symbol-spacing": 260 },

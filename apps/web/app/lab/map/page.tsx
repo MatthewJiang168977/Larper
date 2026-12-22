@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Larper lab: scrapbook map" };
 
 const LOOKS: Look[] = ["mixed", "drawn", "flat", "today"];
 
-type SearchParams = Promise<Partial<Record<"place" | "look" | "time" | "view" | "zoom" | "edges" | "tiles" | "fish" | "towers" | "bare", string>>>;
+type SearchParams = Promise<Partial<Record<"place" | "look" | "time" | "view" | "zoom" | "edges" | "tiles" | "fish" | "bare", string>>>;
 
 async function Lab({ searchParams }: { searchParams: SearchParams }) {
   const q = await searchParams;
@@ -23,7 +23,6 @@ async function Lab({ searchParams }: { searchParams: SearchParams }) {
     wobble: q.edges !== "exact",
     tiles: q.tiles === "day" || q.tiles === "night" ? q.tiles : undefined,
     tiledFish: q.fish === "tiled",
-    blueTowers: q.towers === "blue",
     bare: Boolean(q.bare),
   };
   return <MapLab initial={initial} />;
@@ -32,7 +31,7 @@ async function Lab({ searchParams }: { searchParams: SearchParams }) {
 // The map prototype from docs/plans/real-screens.md. Not used by the app; 404 in production.
 // ?place=, ?look= (mixed, drawn, flat, today), ?time=, ?view= (2d, 3d) and ?zoom= set the start.
 // ?edges=exact swaps the wobbling street edges for exact lines, ?tiles=day forces day's ink
-// tiles onto another palette, ?fish=tiled repeats the fish as a tile, ?towers=blue is the second 3D colouring, and ?bare=1 is the map alone, for screenshots.
+// tiles onto another palette, ?fish=tiled repeats the fish as a tile, and ?bare=1 is the map alone, for screenshots.
 export default function MapPage({ searchParams }: { searchParams: SearchParams }) {
   assertDesignLab();
   return <Suspense fallback={null}><Lab searchParams={searchParams} /></Suspense>;
