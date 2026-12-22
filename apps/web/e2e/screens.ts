@@ -18,6 +18,7 @@ export function questScreen(page: Page) {
     checkIn: button(page, "i went"),
     notToday: button(page, "not today"),
     checkAgain: button(page, "check again"),
+    tryAgain: button(page, "try again"),
     refusal: card.getByRole("alert"),
     done: card.getByText("Done for today."),
     whyNot: page.getByRole("region", { name: "Why not today?" }),
