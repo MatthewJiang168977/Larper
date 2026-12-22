@@ -1,6 +1,8 @@
 # Scrapbook: a visual direction for Larper
 
-**Status:** proposal, prototype only. Nothing here is imported by the app.
+**Status:** Approved as a full Larper look. Nothing in it gets dropped without the owner's OK.
+
+This is a design reference. Nothing here is imported by the app.
 
 Every place you reach leaves a sticker, and you stick it in your journal wherever you like. Over
 time the journal becomes a collage of where you've been. The look comes from the owner's Pinterest
