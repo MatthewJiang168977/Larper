@@ -21,6 +21,7 @@ describe('parsePrefs', () => {
   it('trims text and counts characters as people do', () => {
     expect(parsePrefs({ ...full, classLine: '  hi  ' }).classLine).toBe('hi');
     expect(parsePrefs({ ...full, classLine: '🍜'.repeat(40) }).classLine).toHaveLength(80);
+    expect(parsePrefs({ ...full, classLine: '👩‍🍳' }).classLine).toBe('👩‍🍳'); // a joined emoji
     expect(parsePrefs({ ...full, classLine: '<b>hi</b>' }).classLine).toBe('<b>hi</b>'); // text: the web app escapes it
   });
 
@@ -31,6 +32,9 @@ describe('parsePrefs', () => {
     ['a birthday', { ...full, birthday: '2000-01-01' }],
     ['a class line of 41', { ...full, classLine: 'x'.repeat(41) }],
     ['an empty class line', { ...full, classLine: '   ' }],
+    ['only a zero-width space', { ...full, classLine: '\u200b' }],
+    ['only a word joiner', { ...full, classLine: '\u2060' }],
+    ['only a Hangul filler', { ...full, classLine: '\u3164' }],
     ['a class line that is not text', { ...full, classLine: 7 }],
     ['a line break', { ...full, classLine: 'a\nb' }],
     ['NUL', { ...full, classLine: 'a\u0000b' }],

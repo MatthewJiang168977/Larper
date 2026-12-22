@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorageService, getOptionsToken, getStorageToken } from '@nestjs/throttler';
 import { ClerkAuthGuard } from '../auth/auth.guard';
-import { LIMITS } from '../throttle/limits';
+import { HOUR, LIMITS, MINUTE } from '../throttle/limits';
 import { ThrottleModule } from '../throttle/throttle.module';
 import { MyProfileController } from './my-profile.controller';
 import { MyProfileService, milestonesFor, moodOf, type MyProfile } from './my-profile.service';
@@ -17,6 +17,7 @@ describe('MyProfileController', () => {
   let app: INestApplication;
   let url: string;
   const query = jest.fn();
+  const storage = new ThrottlerStorageService();
   const service = new MyProfileService(
     { query } as never,
     { ready: async () => undefined, slotOf: simSlotOf, tagOf: simTagOf } as unknown as TagsService,
@@ -52,7 +53,7 @@ describe('MyProfileController', () => {
       .overrideProvider(getOptionsToken())
       .useValue({ throttlers: [] })
       .overrideProvider(getStorageToken())
-      .useValue(new ThrottlerStorageService())
+      .useValue(storage)
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
     await app.listen(0, '127.0.0.1');
@@ -102,6 +103,14 @@ describe('MyProfileController', () => {
     expect(res.status).toBe(429);
     expect(res.headers.get('retry-after')).toBeTruthy();
     expect((await call('PUT', 'd', NO_PREFS)).status).toBe(200);
+  });
+
+  it('limits saves per hour too', async () => {
+    const hits = jest.spyOn(storage, 'increment');
+    await call('PUT', 'h', NO_PREFS);
+    const windows = hits.mock.calls.map(([, ttl, limit]) => [limit, ttl]);
+    expect(windows).toContainEqual([LIMITS.profileSave.minute, MINUTE]);
+    expect(windows).toContainEqual([LIMITS.profileSave.hour, HOUR]);
   });
 
   it('gives the demo account a whole sample profile and refuses its saves, without touching the database', async () => {

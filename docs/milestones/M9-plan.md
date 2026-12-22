@@ -179,7 +179,8 @@ Rules (`larper-type.spec.ts` tests each):
   can't flip a second letter. A letter held just past its middle leans 0.
 - An exact tie, or a scale none of the user's tags say anything about, gets the first letter (B, D,
   L or C) with a lean of 0, or keeps the letter already shown. Liking only bathhouses says nothing
-  about bites or treasures, so it is a B. Passing on a card counts as saying something.
+  about bites or treasures, so it is a B. Passing on a card counts as saying something:
+  liking the bathhouse card and passing on the other 17 is a T.
 - No taste profile, no type: null, never a default.
 
 **The type, MBTI and star sign never affect ranking** (`profile-ranking.db.spec.ts`), and neither

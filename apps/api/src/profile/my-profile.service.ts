@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG } from '../db/db.module';
 import { DEMO_TASTE } from '../demo/demo-account';
@@ -114,7 +114,7 @@ export class MyProfileService {
     const r = (await this.pg.query<ProfileRow>(PROFILE_SQL, [userId, DAY_TIME_ZONE, now])).rows[0];
     const taste = await this.tasteOf(r.vec === null ? null : (JSON.parse(r.vec) as number[]), r.shown_type);
     const code = taste.larperType?.code;
-    if (code && code !== r.shown_type) await this.rememberType(userId, code);
+    if (code && code !== r.shown_type) await this.rememberType(userId, code, r.shown_type);
     return {
       sample: false,
       ...(r.prefs_user === null ? NO_PREFS : toPrefs(r)),
@@ -147,7 +147,11 @@ export class MyProfileService {
         prefs.drawing?.style ?? null,
         prefs.drawing ? JSON.stringify(prefs.drawing.strokes) : null,
       ],
-    );
+    ).catch((err: { code?: string }) => {
+      // The account was deleted after the session check (a foreign-key violation).
+      if (err.code === '23503') throw new NotFoundException('no such account');
+      throw err;
+    });
     return toPrefs(rows[0]);
   }
 
@@ -181,12 +185,14 @@ export class MyProfileService {
 
   // Not the user's edit, so updated_at stays. A failed write (the account was just deleted)
   // only means the next read has no shown type to hold on to: never fail the page for it.
-  private async rememberType(userId: string, code: string) {
+  // Only over the type this read started from: a slower, older read never undoes a newer one.
+  private async rememberType(userId: string, code: string, was: string | null) {
     try {
       await this.pg.query(
         `INSERT INTO profile_prefs (user_id, shown_type) VALUES ($1, $2)
-         ON CONFLICT (user_id) DO UPDATE SET shown_type = EXCLUDED.shown_type`,
-        [userId, code],
+         ON CONFLICT (user_id) DO UPDATE SET shown_type = EXCLUDED.shown_type
+           WHERE profile_prefs.shown_type IS NOT DISTINCT FROM $3`,
+        [userId, code, was],
       );
     } catch (err) {
       this.log.warn(`could not store the shown type: ${(err as Error).message}`);

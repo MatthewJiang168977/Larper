@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import type { CacheService } from '../cache/cache.service';
 import { createPool } from '../db/db.module';
@@ -27,6 +28,7 @@ describeDb('my profile (real database)', () => {
   const places: string[] = [];
   let eastVillage: string;
   let astoria: string;
+  let houston: string; // the same geohash5 cell as eastVillage, another geohash6
 
   const tags = { ready: async () => undefined, slotOf: simSlotOf, tagOf: simTagOf } as unknown as TagsService;
   const newUser = async () => {
@@ -82,6 +84,7 @@ describeDb('my profile (real database)', () => {
     deletion = new DataDeletionService(pool, cache, noClerk, new PendingClerkDeletions(pool, cache, noClerk));
     exporter = new DataExportService(pool, tags);
     eastVillage = await place('Prof East Village', 40.7282, -73.9846);
+    houston = await place('Prof Houston St', 40.722, -73.985);
     astoria = await place('Prof Astoria', 40.7644, -73.9235);
   });
   afterAll(async () => {
@@ -132,16 +135,20 @@ describeDb('my profile (real database)', () => {
     // Sunday 23:30 and Monday 00:30 in New York: two weeks, though both are Monday in UTC.
     await checkIn(u.id, '2026-11-09T04:30:00Z', { place: astoria, legacy: true });
     await checkIn(u.id, '2026-11-09T05:30:00Z');
-    await checkIn(u.id, '2026-11-14T20:00:00Z'); // Saturday of the second week
+    await checkIn(u.id, '2026-11-14T20:00:00Z', { place: houston }); // Saturday of the second week
     await checkIn(u.id, '2026-10-01T12:00:00Z', { simulated: true, place: astoria });
     await checkIn(other.id, '2026-09-01T12:00:00Z');
     await owner.query(`INSERT INTO quests (user_id, place_id, status, score, reasons) VALUES ($1, $2, 'skipped', 1, '{}')`, [u.id, eastVillage]);
-    expect(await profile.get(u.id, new Date('2026-11-15T12:00:00Z'))).toMatchObject({
+    // An answer given weeks later moves updated_at, never the check-in's own time.
+    await owner.query(`UPDATE quests SET updated_at = '2026-12-20T12:00:00Z' WHERE user_id = $1 AND completed_at IS NOT NULL`, [u.id]);
+    const cells = await owner.query('SELECT count(DISTINCT left(geohash6, 5))::int AS g5, count(DISTINCT geohash6)::int AS g6 FROM places WHERE id = ANY($1::bigint[])', [[eastVillage, houston]]);
+    expect(cells.rows).toEqual([{ g5: 1, g6: 2 }]);
+    expect(await profile.get(u.id, new Date('2026-11-18T12:00:00Z'))).toMatchObject({
       checkIns: 3,
       neighborhoods: 2,
       weeksWithCheckIn: 2,
       firstFind: { placeId: astoria, name: 'Prof Astoria', category: 'cafe', checkedInAt: '2026-11-09T04:30:00.000Z' },
-      mood: 'bright',
+      mood: 'waiting', // four days after the 14th
       milestones: [1, 3],
     });
   });
@@ -229,6 +236,27 @@ describeDb('my profile (real database)', () => {
       return pool.query(sql, params);
     };
     expect((await new MyProfileService({ query } as unknown as Pool, tags).get(u.id)).larperType).not.toBeNull();
+  });
+
+  it('a slower, older read never undoes a newer type', async () => {
+    const u = await newUser();
+    await taste(u.id, { chinese: 1 });
+    const slow = async (sql: string, params: unknown[]) => {
+      if (sql.includes('INSERT')) {
+        await taste(u.id, { costume: 1 });
+        await profile.get(u.id); // a newer read finishes first
+      }
+      return pool.query(sql, params);
+    };
+    expect((await new MyProfileService({ query: slow } as unknown as Pool, tags).get(u.id)).larperType!.code[0]).toBe('B');
+    const { rows } = await owner.query('SELECT shown_type FROM profile_prefs WHERE user_id = $1', [u.id]);
+    expect(rows[0].shown_type[0]).toBe('T');
+  });
+
+  it('saving for an account that was just deleted is a 404, not a 500', async () => {
+    const u = await newUser();
+    await owner.query('DELETE FROM users WHERE id = $1', [u.id]);
+    await expect(profile.save(u.id, PREFS)).rejects.toThrow(NotFoundException);
   });
 
   it("is in the export, and only in its owner's", async () => {

@@ -135,12 +135,17 @@ function int(value: unknown, min: number, max: number, name: string): number {
 // the marks that reverse the text around them.
 const UNPRINTABLE = /[\p{Cc}\p{Cs}\u2028\u2029\u202A-\u202E\u2066-\u2069]/u;
 
+// Something to see: not only spaces, zero-width characters or blank fillers. (Emoji need the
+// zero-width joiner, so those are fine beside a visible one.)
+const VISIBLE = /[^\p{Default_Ignorable_Code_Point}\p{Z}\u2800]/u;
+
 /** One trimmed line. Length is in code points, as Postgres's char_length counts it. */
 function text(value: unknown, name: string, max: number): string {
   if (typeof value !== 'string') refuse(`${name} must be text`);
   const line = value.trim();
   if (UNPRINTABLE.test(line)) refuse(`${name} has characters that can't be shown`);
+  if (!VISIBLE.test(line)) refuse(`${name} is blank`);
   const length = [...line].length;
-  if (length < 1 || length > max) refuse(`${name} must be 1 to ${max} characters`);
+  if (length > max) refuse(`${name} must be 1 to ${max} characters`);
   return line;
 }

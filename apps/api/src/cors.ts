@@ -26,7 +26,7 @@ export function corsOptions(env: NodeJS.ProcessEnv = process.env): CorsOptions |
   }
   return {
     origin: origins, // exact matches only; the response echoes the one that matched
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'PUT'], // PUT: /me/profile
     // sentry-trace and baggage are allowed, so a web app that sends them still passes the
     // preflight, but the API ignores them (sentry/incoming-trace.ts), and the web app
     // sends none (apps/web/lib/sentry-options.ts).

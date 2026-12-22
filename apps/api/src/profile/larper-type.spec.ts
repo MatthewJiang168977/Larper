@@ -191,9 +191,9 @@ describe('larperType', () => {
         if (x === 0) expect({ tag, ...letters[i] }).toEqual({ tag, letter: SCALES[i][0], lean: 0 });
       });
     }
-    // Swiped for real, passing on the other 17 cards: those do say something, always the same thing.
+    // Swiped for real, passing on the other 17 cards: those do say something, and they lean T.
     const swiped = seedTasteVector([card], VIBE_CARDS.filter((c) => c !== card), simSlotOf, dims)!;
-    expect(larperType(swiped, simTagOf)).toEqual(larperType([...swiped], simTagOf));
+    expect(larperType(swiped, simTagOf)!.code).toBe('TDLC');
   });
 });
 
