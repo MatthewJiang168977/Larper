@@ -153,23 +153,34 @@ regular", TDRC "professional browser", BDRC "snack scout", TNLW "front row menac
 writing the other 12, and the API returns null for those.
 
 The cutoffs come from 100,000 simulated onboardings (`type-simulation.ts`). Night cards are nearly
-all sit-down places (day/night and linger/roam correlate at about -0.75), so with fixed cutoffs four
+all sit-down places (day/night and linger/roam correlate at about -0.76), so with fixed cutoffs four
 types were at 1% or less. Each scale's middle therefore moves partly with the scales before it.
 Shares on a fresh sample:
 
 | BDLC | BDLW | BDRC | BDRW | BNLC | BNLW | BNRC | BNRW |
 |---|---|---|---|---|---|---|---|
-| 8.5% | 2.4% | 7.6% | 4.8% | 9.7% | 8.5% | 2.8% | 5.8% |
+| 8.5% | 2.3% | 7.8% | 4.8% | 9.9% | 8.2% | 2.9% | 5.7% |
 
 | TDLC | TDLW | TDRC | TDRW | TNLC | TNLW | TNRC | TNRW |
 |---|---|---|---|---|---|---|---|
-| 5.5% | 2.6% | 8.8% | 9.9% | 4.4% | 7.9% | 2.2% | 8.4% |
+| 5.5% | 2.6% | 8.9% | 9.8% | 4.6% | 7.9% | 2.3% | 8.2% |
 
-People are simulated liking each card independently, at rates from 15% to 75%. Real tastes
-cluster, so real shares will differ; people who like very few or nearly all cards push some types
-to about 1%. Re-check against real users when there are enough.
+**The cutoffs come from simulated swipes, not real people.** Simulated people like each card
+independently, at rates from 15% to 75%. Real tastes cluster, so real shares will differ; people
+who like very few or nearly all cards push some types to about 1%. Recheck the cutoffs against
+real users after the pilot, and don't tune them further before then.
 
-The last shown type is kept, and a letter changes only once the lean passes 0.2 on the other side.
+Rules (`larper-type.spec.ts` tests each):
+
+- How far a letter leans is measured from its own shifted middle, from 0 to 1, so it never
+  disagrees with the letter shown.
+- The last shown type is kept as a whole until some letter's lean is more than 0.2 past the middle
+  on the other side. Then only the letters that far past change, so a small move near one middle
+  can't flip a second letter. A letter held just past its middle leans 0.
+- An exact tie, or a scale none of the user's tags say anything about, gets the first letter (B, D,
+  L or C) with a lean of 0, or keeps the letter already shown. Liking only bathhouses says nothing
+  about bites or treasures, so it is a B. Passing on a card counts as saying something.
+- No taste profile, no type: null, never a default.
 
 **The type, MBTI and star sign never affect ranking** (`profile-ranking.db.spec.ts`), and neither
 does mood. The color wave is 3 to 5 taste groups (the taxonomy's sections) with shares; the web

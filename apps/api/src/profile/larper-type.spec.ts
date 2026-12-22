@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VIBE_CARDS } from './cards';
-import { CALIBRATION, SCALES, SWITCH_MARGIN, TYPE_NAMES, larperType, rawScores } from './larper-type';
+import { CALIBRATION, SCALES, SWITCH_MARGIN, TYPE_NAMES, larperType, rawScores, signedLeans } from './larper-type';
 import { TAG_WEIGHTS, TASTE_GROUPS } from './larper-type-weights';
 import { seedTasteVector } from './taste';
 import { ALL_TYPES, calibrate, simSlotOf, simTagOf, simulateOnboarding, typeShares } from './type-simulation';
@@ -91,15 +91,29 @@ describe('larperType', () => {
     expect(larperType(v.map((x) => x * 3), simTagOf)).toEqual(larperType(v, simTagOf));
   });
 
-  it('says how far each letter leans, from 0 to 1', () => {
-    for (const v of simulateOnboarding(500, 3)) {
-      const t = larperType(v, simTagOf)!;
-      expect(t.letters.map((l) => l.letter).join('')).toBe(t.code);
-      for (const { lean } of t.letters) {
-        expect(lean).toBeGreaterThanOrEqual(0);
-        expect(lean).toBeLessThanOrEqual(1);
+  it('measures each lean from the shifted middle, so it never disagrees with the letter shown', () => {
+    let shifted = 0; // letters whose raw score is on the other side of the plain center
+    for (const v of simulateOnboarding(2000, 3)) {
+      const raw = rawScores(v, simTagOf)!;
+      const signed = signedLeans(v, simTagOf)!;
+      const plain = larperType(v, simTagOf)!;
+      expect(plain.letters.map((l) => l.letter).join('')).toBe(plain.code);
+      plain.letters.forEach(({ letter, lean }, i) => {
+        const side = SCALES[i].indexOf(letter as never) === 0 ? -1 : 1;
+        expect(lean).toBeCloseTo(side * signed[i], 2); // toward the letter, by the shifted middle
+        if (side * (raw[i] - CALIBRATION[i].center) < 0) shifted++;
+      });
+      // Holding any other type: still 0 to 1, and 0 for a letter held past the middle.
+      for (const shown of ['BNLW', 'TDRC']) {
+        larperType(v, simTagOf, shown)!.letters.forEach(({ letter, lean }, i) => {
+          const side = SCALES[i].indexOf(letter as never) === 0 ? -1 : 1;
+          expect(lean).toBeGreaterThanOrEqual(0);
+          expect(lean).toBeLessThanOrEqual(1);
+          expect(lean).toBeCloseTo(Math.max(0, side * signed[i]), 2);
+        });
       }
     }
+    expect(shifted).toBeGreaterThan(100); // or this never tested the shift
   });
 
   it('is null for a vector with no known tag, and ignores slots without one', () => {
@@ -120,12 +134,66 @@ describe('larperType', () => {
     const first = (lean: number, shown: string | null) => larperType(atLean(lean), simTagOf, shown)!.letters[0];
     const M = SWITCH_MARGIN;
     expect(first(0.05, null).letter).toBe('T');
-    expect(first(0.05, 'BDRW')).toEqual({ letter: 'B', lean: -0.05 });
+    expect(first(0.05, 'BDRW')).toEqual({ letter: 'B', lean: 0 });
     expect(first(M - 0.01, 'BDRW').letter).toBe('B');
     expect(first(M + 0.01, 'BDRW').letter).toBe('T');
     expect(first(-(M - 0.01), 'TDRW').letter).toBe('T');
     expect(first(-(M + 0.01), 'TDRW').letter).toBe('B');
-    expect(first(0.05, 'x').letter).toBe('T'); // not a type: ignored
+    for (const notAType of ['x', 'BDR', 'BDRWX', 'BDRX', '']) expect(first(0.05, notAType).letter).toBe('T');
+  });
+
+  it('checks the margin on the whole type: a small move near one middle never flips a second letter', () => {
+    const differ = (a: string, b: string) => [0, 1, 2, 3].filter((i) => a[i] !== b[i]);
+    let flippedTwoWithout = 0;
+    let heldASecond = 0;
+    for (const v of simulateOnboarding(3000, 17)) {
+      const shown = larperType(v, simTagOf)!.code;
+      const before = signedLeans(v, simTagOf)!;
+      for (const [tag, by] of [['market', 0.03], ['dive-bar', 0.03], ['costume', 0.03], ['tea-house', 0.03], ['jazz', 0.3], ['trail', 0.3]] as const) {
+        const moved = [...v];
+        moved[simSlotOf(tag)!] += by;
+        const after = signedLeans(moved, simTagOf)!;
+        const plain = differ(shown, larperType(moved, simTagOf)!.code);
+        const changed = differ(shown, larperType(moved, simTagOf, shown)!.code);
+        // Nothing moved by more than the margin: nothing changes, however near the middles.
+        if (after.every((x, i) => Math.abs(x - before[i]) <= SWITCH_MARGIN)) {
+          expect(changed).toEqual([]);
+          if (plain.length > 1) flippedTwoWithout++;
+        }
+        // A bigger move changes only the letters that are clearly past their own middle.
+        for (const i of changed) expect(Math.abs(after[i])).toBeGreaterThan(SWITCH_MARGIN);
+        if (changed.length && plain.length > changed.length) heldASecond++;
+      }
+    }
+    // Both happen without the rule, so this test would notice if it were gone.
+    expect(flippedTwoWithout).toBeGreaterThan(0);
+    expect(heldASecond).toBeGreaterThan(0);
+  });
+
+  it('gives an exact tie the first letter, leaning 0, or keeps the letter shown', () => {
+    const tied = larperType(atLean(0), simTagOf)!.letters[0];
+    expect(tied).toEqual({ letter: 'B', lean: 0 });
+    expect(larperType(atLean(1e-7), simTagOf)!.letters[0]).toEqual(tied); // float noise is still a tie
+    expect(larperType(atLean(-1e-7), simTagOf)!.letters[0]).toEqual(tied);
+    expect(larperType(atLean(0), simTagOf, 'TDRW')!.letters[0]).toEqual({ letter: 'T', lean: 0 });
+  });
+
+  it('gives a scale with no signal the first letter, whatever the other scales say', () => {
+    // The bathhouse card alone: its tags say nothing about bites or treasures.
+    const card = VIBE_CARDS.find((c) => c.id === 'bathhouse')!;
+    const only = larperType(seedTasteVector([card], [], simSlotOf, dims)!, simTagOf)!;
+    expect(only.code).toBe('BDLC');
+    expect(only.letters[0]).toEqual({ letter: 'B', lean: 0 });
+    // One tag at a time: every scale it says nothing about gets its first letter.
+    for (const [tag, w] of Object.values(TAG_WEIGHTS).flatMap((g) => Object.entries(g))) {
+      const { letters } = larperType(vecOf({ [tag]: 1 }), simTagOf)!;
+      w.forEach((x, i) => {
+        if (x === 0) expect({ tag, ...letters[i] }).toEqual({ tag, letter: SCALES[i][0], lean: 0 });
+      });
+    }
+    // Swiped for real, passing on the other 17 cards: those do say something, always the same thing.
+    const swiped = seedTasteVector([card], VIBE_CARDS.filter((c) => c !== card), simSlotOf, dims)!;
+    expect(larperType(swiped, simTagOf)).toEqual(larperType([...swiped], simTagOf));
   });
 });
 

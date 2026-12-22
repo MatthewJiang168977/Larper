@@ -194,14 +194,22 @@ describeDb('my profile (real database)', () => {
     const at = (await stored()).at;
     await taste(u.id, { chinese: 0.51, costume: 0.49 });
     const held = (await profile.get(u.id)).larperType!;
-    expect(held.letters[0].letter).toBe('B');
-    expect(held.letters[0].lean).toBeLessThan(0);
+    expect(held.letters[0]).toEqual({ letter: 'B', lean: 0 });
     await taste(u.id, { chinese: 0.3, costume: 0.7 });
     expect((await profile.get(u.id)).larperType!.code[0]).toBe('T');
     expect((await stored()).t[0]).toBe('T');
     expect((await stored()).at).toEqual(at); // not the user's edit
     expect(await profile.save(u.id, PREFS)).toEqual(PREFS); // saving keeps it, and doesn't return it
     expect((await stored()).t[0]).toBe('T');
+  });
+
+  it('gives no type and no wave without a taste profile, even with a type on file', async () => {
+    const u = await newUser();
+    await checkIn(u.id, '2026-12-01T17:00:00Z');
+    expect(await profile.get(u.id)).toMatchObject({ larperType: null, colorWave: null, checkIns: 1 });
+    expect((await owner.query('SELECT 1 FROM profile_prefs WHERE user_id = $1', [u.id])).rowCount).toBe(0); // none stored
+    await owner.query(`INSERT INTO profile_prefs (user_id, shown_type) VALUES ($1, 'BNLW')`, [u.id]);
+    expect(await profile.get(u.id)).toMatchObject({ larperType: null, colorWave: null });
   });
 
   it('names a named type and leaves the others without one', async () => {

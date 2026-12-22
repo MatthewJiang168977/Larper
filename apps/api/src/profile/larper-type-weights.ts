@@ -187,7 +187,7 @@ export const TAG_WEIGHTS: Record<TasteGroup, Record<string, TypeWeights>> = {
     'tattoo':                  [ 0.5,  0.0, -0.7,  0.7],
     'meditation':              [ 0.0, -0.6, -0.9, -0.8],
     'dance-class':             [ 0.3,  0.3,  0.3,  0.5],
-    'combat-sports':           [ 0.0,  0.0,  0.0,  0.8],
+    'combat-sports':           [ 0.5,  0.0,  0.0,  0.8],
   },
   // vibes                       B/T   D/N   L/R   C/W
   vibes: {
@@ -199,8 +199,8 @@ export const TAG_WEIGHTS: Record<TasteGroup, Record<string, TypeWeights>> = {
     'cultural-center':         [ 0.8, -0.5,  0.3,  0.0],
     'temple':                  [ 0.4, -0.7, -0.2, -0.4],
     'cat-cafe':                [-0.3, -0.7, -0.8, -0.7],
-    'listening-bar':           [-0.3,  0.9, -0.9, -0.3],
+    'listening-bar':           [ 0.3,  0.9, -0.9, -0.3],
     'natural-wine':            [-1.0,  0.8, -0.7,  0.0],
-    'piano-bar':               [ 0.0,  1.0, -0.7,  0.3],
+    'piano-bar':               [ 0.4,  1.0, -0.7,  0.3],
   },
 };
