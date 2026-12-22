@@ -125,10 +125,13 @@ export class LarperApi {
     const quest = this.quest;
     const { from, to } = MOVES[action];
     if (quest?.id !== questId || quest.status !== from) throw new Refusal(409, { message: `can't ${action} this quest` });
+    let simulated = {};
     if (action === "complete") {
       if (!at) throw new Refusal(400, { message: "lat and lng are required" });
       const distanceM = Math.round(straightLineM(at, quest.place));
-      if (distanceM > CHECKIN_RADIUS_M + Math.min(at.accuracy ?? 0, MAX_ACCURACY_BONUS_M)) {
+      const away = distanceM > CHECKIN_RADIUS_M + Math.min(at.accuracy ?? 0, MAX_ACCURACY_BONUS_M);
+      if (away && this.me.demo) simulated = { simulated: true, distanceM };
+      else if (away) {
         throw new Refusal(422, { code: "too_far", distanceM, message: `You're ${distanceM} m away. Check in when you're there.` });
       }
       this.me = { ...this.me, everCheckedIn: true };
@@ -142,6 +145,6 @@ export class LarperApi {
     ];
     // A skipped quest makes way for the next; any other stays for the day.
     this.quest = to === "skipped" ? null : { ...quest, status: to };
-    return { ok: true };
+    return { ok: true, ...simulated };
   }
 }

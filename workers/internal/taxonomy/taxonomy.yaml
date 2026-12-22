@@ -7,6 +7,9 @@
 # A tag fires when:
 #   - any level of the place's Overture taxonomy hierarchy is in `categories`, or
 #   - the place name contains one of `keywords` (case-insensitive, whole words).
+# A tag may limit where its keywords count, by any level of the primary hierarchy:
+# `keywords_under` (only there) and `keywords_not_under` (never there). Both leave
+# `categories` alone, and a tag with neither counts its keywords under every root below.
 # `weight` (default 1.0) scales the slot; the vector is L2-normalized afterwards.
 # Places that fire no tag are not quest material and are not loaded.
 version: 1
@@ -65,7 +68,7 @@ tags:
   - { id: 42,  tag: italian,           categories: [italian_restaurant] }
   - { id: 43,  tag: pizza-slice,       categories: [pizza_restaurant] }
   - { id: 44,  tag: deli,              categories: [delicatessen, sandwich_shop, cheesesteak_restaurant], keywords: [bodega, appetizing] }
-  - { id: 45,  tag: diner,             categories: [diner], keywords: [diner, luncheonette] }
+  - { id: 45,  tag: diner,             categories: [diner], keywords: [diner, luncheonette], keywords_under: [food_and_drink] }
   - { id: 46,  tag: bbq-southern,      categories: [barbecue_restaurant, southern_american_restaurant, soul_food, cajun_and_creole_restaurant] }
   - { id: 47,  tag: vegan,             categories: [vegan_restaurant, vegetarian_restaurant] }
   - { id: 48,  tag: food-hall,         categories: [food_court], keywords: [food hall, market hall] }
@@ -112,7 +115,9 @@ tags:
   - { id: 85,  tag: photobooth,        keywords: [photobooth, photo booth, photomatica], weight: 1.5 }
   - { id: 86,  tag: escape-room,       categories: [escape_room] }
   - { id: 87,  tag: board-games,       keywords: [board game, board games, boardgame, game cafe] }
-  - { id: 88,  tag: bowling,           categories: [bowling_alley], keywords: [bowl, bowling] }
+  # No "bowl": it is poke, rice and sugar bowls, never a bowling alley. Bowling Green is a
+  # park, a station and an address, so "bowling" needs somewhere that could be a lane.
+  - { id: 88,  tag: bowling,           categories: [bowling_alley], keywords: [bowling], keywords_under: [bowling_alley, bar, arcade, sport_league, sport_or_recreation_club] }
   - { id: 89,  tag: billiards,         categories: [pool_billiards, pool_hall], keywords: [billiards] }
   - { id: 90,  tag: mini-golf,         categories: [miniature_golf_course], keywords: [mini golf, putt] }
   - { id: 91,  tag: skating,           categories: [ice_skating_rink, roller_skating_rink, skating_rink] }
@@ -135,14 +140,14 @@ tags:
   - { id: 106, tag: comics,            categories: [comic_books_store], keywords: [comics] }
   - { id: 107, tag: vinyl,             categories: [vinyl_record_store, music_and_dvd_store], keywords: [records, vinyl] }
   - { id: 108, tag: video-games,       categories: [video_game_store, video_and_video_game_rental], keywords: [retro games] }
-  - { id: 109, tag: thrift,            categories: [second_hand_store, second_hand_clothing_store], keywords: [thrift, vintage] }
+  - { id: 109, tag: thrift,            categories: [second_hand_store, second_hand_clothing_store], keywords: [thrift, vintage], keywords_under: [shopping], keywords_not_under: [food_and_beverage_store, vehicle_dealer] }
   - { id: 110, tag: antiques,          categories: [antique_store, auction_house], keywords: [antiques] }
   - { id: 111, tag: flea-market,       categories: [flea_market], keywords: [flea] }
   - { id: 112, tag: stationery,        categories: [cards_and_stationery_store], keywords: [stationery, stationary, paper goods] }
   - { id: 113, tag: art-supply,        categories: [art_supply_store, arts_crafts_and_hobby_store, craft_store, knitting_supply_store, embroidery_and_crochet_store], keywords: [yarn] }
   - { id: 114, tag: hobby-shop,        categories: [hobby_shop, toy_store, toys_and_games_store], keywords: [hobby, gunpla, model kits] }
   - { id: 115, tag: plants,            categories: [nursery_and_gardening_store, florist], keywords: [plant shop, plants] }
-  - { id: 116, tag: crystals,          categories: [gemstone_and_mineral_store, religious_and_spiritual_goods_store], keywords: [crystals, botanica] }
+  - { id: 116, tag: crystals,          categories: [gemstone_and_mineral_store, religious_and_spiritual_goods_store], keywords: [crystals, botanica], keywords_under: [shopping, religious_organization, place_of_worship, spiritual_advising], keywords_not_under: [gift_shop, nursery_and_gardening_store] }
   - { id: 117, tag: film-camera,       categories: [camera_and_photography_store], keywords: [film lab, film photo] }
   - { id: 118, tag: instruments,       categories: [musical_instrument_store, guitar_store, piano_store] }
   - { id: 119, tag: skate-surf,        categories: [skate_store, surf_store], keywords: [skate shop, skateshop] }
@@ -156,7 +161,8 @@ tags:
 
   # --- outside ---
   - { id: 127, tag: park,              categories: [park], weight: 0.7 }
-  - { id: 128, tag: botanical,         keywords: [botanical, botanic, conservatory, community garden] }
+  # Gardens turn up under many categories, so this lists where the words mean something else.
+  - { id: 128, tag: botanical,         keywords: [botanical, botanic, conservatory, community garden], keywords_not_under: [food_and_drink, lodging, performing_arts_venue, dance_studio, historic_site, place_of_worship, fashion_and_apparel_store, flowers_and_gifts_store, food_and_beverage_store, discount_store, luggage_storage] }
   - { id: 129, tag: waterfront,        categories: [beach], keywords: [pier, waterfront, boardwalk] }
   - { id: 130, tag: dog-park,          categories: [dog_park] }
   - { id: 131, tag: trail,             categories: [hiking_trail, national_park, mountain_bike_trail] }
@@ -171,9 +177,9 @@ tags:
   - { id: 138, tag: combat-sports,     categories: [martial_arts_club, fencing_club, boxing_gym, kickboxing_club], weight: 0.6 }
 
   # --- vibes ---
-  - { id: 139, tag: underground,       keywords: [basement, underground, cellar, downstairs] }
+  - { id: 139, tag: underground,       keywords: [basement, underground, cellar, downstairs], keywords_under: [food_and_drink, performing_arts_venue, nightlife_venue] }
   - { id: 140, tag: mall,              categories: [shopping_mall], weight: 0.5 }
-  - { id: 141, tag: late-night,        keywords: [24 hour, 24 hours, 24/7, late night, after hours] }
+  - { id: 141, tag: late-night,        keywords: [24 hour, 24 hours, 24/7, late night, after hours], keywords_under: [food_and_drink, nightlife_venue] }
   - { id: 142, tag: internet-cafe,     categories: [internet_cafe], keywords: [pc bang, lan center] }
   - { id: 143, tag: library,           categories: [library] }
   - { id: 144, tag: cultural-center,   categories: [cultural_center] }

@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,7 +23,11 @@ type tagDef struct {
 	Tag        string   `yaml:"tag"`
 	Categories []string `yaml:"categories"`
 	Keywords   []string `yaml:"keywords"`
-	Weight     *float64 `yaml:"weight"`
+	// Where the keywords count, matched against any level of the primary hierarchy.
+	// Neither limits the categories above.
+	KeywordsUnder    []string `yaml:"keywords_under"`
+	KeywordsNotUnder []string `yaml:"keywords_not_under"`
+	Weight           *float64 `yaml:"weight"`
 }
 
 type file struct {
@@ -48,8 +53,17 @@ type Taxonomy struct {
 }
 
 type kwRule struct {
-	padded string // " normalized keyword "
+	padded          string // " normalized keyword "
+	under, notUnder []string
 	rule
+}
+
+// allowed reports whether the keyword counts for a place filed under this hierarchy.
+func (k kwRule) allowed(hierarchy []string) bool {
+	in := func(list []string) bool {
+		return slices.ContainsFunc(hierarchy, func(c string) bool { return slices.Contains(list, c) })
+	}
+	return (len(k.under) == 0 || in(k.under)) && !in(k.notUnder)
 }
 
 // Place is the subset of an Overture place the taxonomy looks at.
@@ -94,6 +108,9 @@ func Parse(b []byte) (*Taxonomy, error) {
 		if len(d.Categories) == 0 && len(d.Keywords) == 0 {
 			return nil, fmt.Errorf("taxonomy: tag %q has no categories or keywords", d.Tag)
 		}
+		if len(d.Keywords) == 0 && len(d.KeywordsUnder)+len(d.KeywordsNotUnder) > 0 {
+			return nil, fmt.Errorf("taxonomy: tag %q limits keywords it doesn't have", d.Tag)
+		}
 		t.names[d.ID] = d.Tag
 		seenTag[d.Tag] = true
 		r := rule{slot: d.ID, tag: d.Tag, weight: 1}
@@ -104,7 +121,7 @@ func Parse(b []byte) (*Taxonomy, error) {
 			t.byCat[c] = append(t.byCat[c], r)
 		}
 		for _, k := range d.Keywords {
-			t.keywords = append(t.keywords, kwRule{padded: " " + normalize(k) + " ", rule: r})
+			t.keywords = append(t.keywords, kwRule{padded: " " + normalize(k) + " ", under: d.KeywordsUnder, notUnder: d.KeywordsNotUnder, rule: r})
 		}
 	}
 	return t, nil
@@ -130,13 +147,8 @@ func (t *Taxonomy) Tag(p Place) Result {
 			add(r)
 		}
 	}
-	if len(p.Hierarchy) > 0 && t.roots[p.Hierarchy[0]] {
-		name := " " + normalize(p.Name) + " "
-		for _, k := range t.keywords {
-			if strings.Contains(name, k.padded) {
-				add(k.rule)
-			}
-		}
+	for _, r := range t.byName(p) {
+		add(r)
 	}
 	if len(hit) == 0 {
 		return Result{}
@@ -156,6 +168,31 @@ func (t *Taxonomy) Tag(p Place) Result {
 	}
 	sort.Strings(tags)
 	return Result{Tags: tags, Vec: vec}
+}
+
+// byName returns the keyword rules the place's name fires, given where it is filed.
+func (t *Taxonomy) byName(p Place) []rule {
+	if len(p.Hierarchy) == 0 || !t.roots[p.Hierarchy[0]] {
+		return nil
+	}
+	var out []rule
+	name := " " + normalize(p.Name) + " "
+	for _, k := range t.keywords {
+		if strings.Contains(name, k.padded) && k.allowed(p.Hierarchy) {
+			out = append(out, k.rule)
+		}
+	}
+	return out
+}
+
+// KeywordTags returns the tags the place's name alone fires, sorted.
+func (t *Taxonomy) KeywordTags(p Place) []string {
+	var tags []string
+	for _, r := range t.byName(p) {
+		tags = append(tags, r.tag)
+	}
+	slices.Sort(tags)
+	return slices.Compact(tags)
 }
 
 // TagName returns the tag that owns a slot ("" if the slot is free).

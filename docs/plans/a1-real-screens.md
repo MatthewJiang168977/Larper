@@ -2,7 +2,7 @@
 
 **Goal:** Larper's signed-in screens, and the pages around them, look and feel like A1
 (`/lab/a1`), with the same data, rules and accessibility as today.
-**Tier:** T3 for the whole move, T2 for slice 0 · **Playbook:** feature · **Status:** slice 0 in review
+**Tier:** T3 for the whole move, T2 for slice 0 · **Playbook:** feature · **Status:** slice 0 merged (#187), then paused for the speed work
 **Door:** two-way until the last PR, which deletes the old look
 
 ## Decided with the owner (2026-12-21)
@@ -57,9 +57,9 @@ Preview environment to review, and for Production to turn it on; both need a red
 are the owner's to do. Rejected: a cookie or a remote flag. Reading one makes every page
 request-time under Cache Components, for a switch that flips once.
 
-**One set of logic, two views.** Each screen's PR starts with a refactor commit that moves its
-state into a hook (`useQuestScreen`, `useOnboarding`, `useSheetSnap`) with no visual change. The
-old and new views then take the same props. Rejected: A1 as a stylesheet over today's markup. The
+**One set of logic, two views.** Each screen's state moves into a hook, with no visual change, and
+the old and new views take the same props. `useQuestScreen` comes from the speed work; the other
+hooks (`useOnboarding`, `useSheetSnap`) are the first commit of their screen's PR. Rejected: A1 as a stylesheet over today's markup. The
 dock, the bubbles and the windows need different elements, and the overrides would outlive the move.
 
 ```
@@ -109,11 +109,18 @@ dock, the journal's "back to the map" becomes the dock's "quest".
 Each leaves production unchanged with the flag off, and each waits for the owner to merge
 (CLAUDE.md: `apps/web`). Each adds 390 and 1280px screenshots of both looks.
 
+**Order (owner, 2026-12-21):** 0, then the two fixes below as their own PRs (0b, 0c), then the speed
+work, then PR 1. The speed work isn't part of this plan. It extracts `useQuestScreen` from
+`quest-home.tsx`, and PR 1 reuses that hook instead of extracting its own. Don't start PR 1 before
+the speed work has merged.
+
 | # | PR | Blocked by | Done when |
 |---|---|---|---|
-| 0 | **Safety net:** the Playwright suite in CI (this PR) | – | green on today's UI |
+| 0 | **Safety net:** the Playwright suite in CI (#187, merged) | – | green on today's UI |
 | 0b | **Fix:** the first quest never loads after onboarding (below) | 0 | `test.fail()` removed, suite green |
-| 1 | **Quest and map:** flag, tokens, dock, windows, mascot; the quest card, leads, notices and state cards; A1's map palettes; the blob standing at your location | 0b | suite, axe and contrast green in both looks; JS and CSS size with the flag off compared with `main` |
+| 0c | **Fix:** no stand-in position in a check-in (below) | 0 | denied, timed out and no GPS tested |
+| – | **Speed work** (its own plan): extracts `useQuestScreen` | 0b, 0c | merged |
+| 1 | **Quest and map:** flag, tokens, dock, windows, mascot; the quest card, leads, notices and state cards; A1's map palettes; the blob standing at your location | speed work | suite, axe and contrast green in both looks; JS and CSS size with the flag off compared with `main` |
 | 2 | **The blob comes alive:** `clear-space.ts`, roaming, picking up, meltdowns, fetching | 1 | overlap check clean at both widths; still under reduced motion; no long tasks added while the map moves |
 | 3 | **Check-in:** checked in, too far, too rough and location off as a chat with the blob, in the quest card | 1 | the check-in tests in both looks; every message still announced |
 | 4 | **Journal** | 1 | journal tests in both looks |
@@ -134,12 +141,12 @@ are independent once 1 is in and can run in parallel; shared pieces (`components
    keeps the home page alive behind onboarding, and `meReady` (`quest-home.tsx:165`) only ever
    resolves with the first `/me` answer, which says "not onboarded". Measured: `/me` and
    `/quests/today` both answer correctly and the quest still doesn't show. Reading the latest `/me`
-   answer instead fixed it in a trial run (discarded). Recommend: its own small PR, before slice 1.
+   answer fixes it. **Fixed in PR 0b.**
 2. **With location off, a check-in sends a stand-in position.** `quest-home.tsx:352` falls back to
    the map's position, which is then Washington Square. The person is told they're "551 m away"
    when the app doesn't know where they are, and a quest within 75 m of that spot would accept a
-   check-in from anywhere. A1's location-off screen needs this to be right. Recommend: don't send
-   it, and say location is needed. That changes behavior, so it needs the owner's yes before PR 3.
+   check-in from anywhere. A1's location-off screen needs this to be right. **Fixed in PR 0c** (approved 2026-12-21): nothing is
+   sent, and the card says it needs a location and offers "try again".
 
 ## Out of scope
 

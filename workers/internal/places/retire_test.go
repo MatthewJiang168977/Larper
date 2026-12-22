@@ -19,6 +19,8 @@ func TestRetireReason(t *testing.T) {
 		"open": "open", "perm": "permanently_closed", "temp": "temporarily_closed",
 		"unvouched": "unvouched", "new-word": "relocated", arthurAve: "permanently_closed",
 	}
+	untagged := map[string]bool{"open-untagged": true, "perm": true, arthurAve: true}
+	status["open-untagged"] = "open"
 	cases := []struct {
 		id    string
 		inBox bool
@@ -34,9 +36,13 @@ func TestRetireReason(t *testing.T) {
 		{"missing", true, "gone: not in Overture R", true},
 		{"missing", false, "", false}, // the file never covered it
 		{arthurAve, true, "", false},
+		{"open-untagged", true, untaggedReason, false},
+		{"open-untagged", false, untaggedReason, false},
+		// A closure says more than a missing tag.
+		{"perm", true, "closed: Overture says permanently", false},
 	}
 	for _, c := range cases {
-		if got, gone := retireReason(c.id, status, c.inBox, "R"); got != c.want || gone != c.gone {
+		if got, gone := retireReason(c.id, status, untagged, c.inBox, "R"); got != c.want || gone != c.gone {
 			t.Errorf("%s (in box %v): got %q, %v, want %q, %v", c.id, c.inBox, got, gone, c.want, c.gone)
 		}
 	}
@@ -110,7 +116,7 @@ func TestRetireFlagsClosedAndGonePlaces(t *testing.T) {
 		add("gone", 10.05, nil)
 		add("on-the-far-edge", 10.1, nil) // half-open: the next cell's
 		add("already", 10.05, "postcode 33401 is outside the region")
-		got, err := retire(ctx, tx, status, Options{Release: "R", Box: &box})
+		got, err := retire(ctx, tx, status, nil, Options{Release: "R", Box: &box})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -130,11 +136,49 @@ func TestRetireFlagsClosedAndGonePlaces(t *testing.T) {
 		tx, add, get := begin(t)
 		add("closed", 10.05, nil)
 		add("gone", 10.05, nil)
-		if _, err := retire(ctx, tx, status, Options{Release: "R"}); err != nil {
+		if _, err := retire(ctx, tx, status, nil, Options{Release: "R"}); err != nil {
 			t.Fatal(err)
 		}
 		if get("closed") == "" || get("gone") != "" {
 			t.Errorf("closed %q, gone %q: want only closed flagged", get("closed"), get("gone"))
+		}
+	})
+	t.Run("a place left without a tag", func(t *testing.T) {
+		for name, o := range map[string]Options{"covered box": {Release: "R", Box: &box}, "coverage unknown": {Release: "R"}} {
+			t.Run(name, func(t *testing.T) {
+				tx, add, get := begin(t)
+				add("open", 10.05, nil)
+				got, err := retire(ctx, tx, status, map[string]bool{"retire-test-open": true}, o)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.untagged != 1 || got.closed != 0 || got.gone != 0 || len(got.areas) != 1 {
+					t.Errorf("got %+v, want 1 untagged in 1 area", got)
+				}
+				if s := get("open"); s != untaggedReason {
+					t.Errorf("location_suspect %q, want %q", s, untaggedReason)
+				}
+			})
+		}
+	})
+	t.Run("an extract that untags everything fails and flags nothing", func(t *testing.T) {
+		for name, o := range map[string]Options{"covered box": {Release: "R", Box: &box}, "coverage unknown": {Release: "R"}} {
+			t.Run(name, func(t *testing.T) {
+				tx, add, get := begin(t)
+				all := map[string]string{}
+				none := map[string]bool{}
+				for i := range minGoneLimit + 1 {
+					add(fmt.Sprint("u", i), 10.05, nil)
+					all[fmt.Sprint("retire-test-u", i)], none[fmt.Sprint("retire-test-u", i)] = "open", true
+				}
+				_, err := retire(ctx, tx, all, none, o)
+				if err == nil || !strings.Contains(err.Error(), "no longer get a tag") {
+					t.Fatalf("got %v, want the untagged-limit error", err)
+				}
+				if s := get("u0"); s != "" {
+					t.Errorf("flagged %q despite failing", s)
+				}
+			})
 		}
 	})
 	t.Run("a truncated extract fails and flags nothing", func(t *testing.T) {
@@ -142,7 +186,7 @@ func TestRetireFlagsClosedAndGonePlaces(t *testing.T) {
 		for i := range minGoneLimit + 1 {
 			add(fmt.Sprint("n", i), 10.05, nil)
 		}
-		_, err := retire(ctx, tx, status, Options{Release: "R", Box: &box})
+		_, err := retire(ctx, tx, status, nil, Options{Release: "R", Box: &box})
 		if err == nil || !strings.Contains(err.Error(), "looks incomplete") {
 			t.Fatalf("got %v, want the incomplete-extract error", err)
 		}

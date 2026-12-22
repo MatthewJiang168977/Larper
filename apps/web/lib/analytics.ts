@@ -33,7 +33,7 @@ export function distanceBucket(m: number): DistanceBucket {
 type QuestProps = { category: string; distance_bucket: DistanceBucket };
 
 /** What a check-in came to. */
-export type CheckinResult = "checked_in" | "too_far" | "too_rough" | "failed";
+export type CheckinResult = "checked_in" | "too_far" | "too_rough" | "no_location" | "failed";
 
 // Every event and exactly what it may carry. `demo` (the shared demo account or not)
 // is added by track() once it's known.

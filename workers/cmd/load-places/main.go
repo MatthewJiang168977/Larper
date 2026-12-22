@@ -80,7 +80,7 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	slog.Info("done", "read", res.Read, "kept", res.Kept, "closed", res.Closed, "gone", res.Gone, "areas", len(res.Areas),
+	slog.Info("done", "read", res.Read, "kept", res.Kept, "closed", res.Closed, "gone", res.Gone, "untagged", res.Untagged, "areas", len(res.Areas),
 		"taxonomy", tax.Version, "load", time.Since(loadStart).Round(time.Millisecond),
 		"elapsed", time.Since(start).Round(time.Millisecond))
 }

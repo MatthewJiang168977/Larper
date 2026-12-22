@@ -329,7 +329,9 @@ match; there's a regression test for it.) Weights can be tuned with
 
 **Tags.** [`taxonomy.yaml`](workers/internal/taxonomy/taxonomy.yaml) maps Overture categories and
 whole-word name keywords to **150 niche tags**. Each tag owns a fixed slot in a 160-dim vector.
-Slots are append-only, so stored vectors never change meaning. Of 566k open NYC places, the
+Slots are append-only, so stored vectors never change meaning. A tag can
+limit which categories its keywords count under, so "Red Bowl" isn't bowling and a gym open 24 hours
+isn't late-night. Of 566k open NYC places, the
 **80k** that match at least one tag are loaded.
 
 ### Data model
@@ -481,7 +483,8 @@ else ("Niagara Falls State Park" in Midtown) are flagged by `workers/internal/pl
 which lists where the real ones are. Places with no postcode that are still wrong go in
 `workers/internal/places/reported_places.txt`, as do real places with a garbage postcode (`allow`
 lines; 8 so far). Existing rows get the flag on their area's next load. So do places Overture now
-says are closed or no longer lists (`workers/internal/places/retire.go`); a load whose extract is
+says are closed or no longer lists, and places the taxonomy no longer tags
+(`workers/internal/places/retire.go`); a load whose extract is
 missing over 10% of an area's places fails instead, as it's probably incomplete.
 
 ### Auth

@@ -122,4 +122,11 @@ describe("useLocation", () => {
     expect(result.current.retrying).toBe(false);
     expect(result.current.loc).toMatchObject({ reason: "waiting" });
   });
+
+  it("shows the demo spot when the server-rendered page loads in a browser with no geolocation", () => {
+    Reflect.deleteProperty(navigator, "geolocation");
+    const container = document.body.appendChild(document.createElement("div"));
+    const { result } = renderHook(() => useLocation(), { container, hydrate: true });
+    expect(result.current.loc).toMatchObject({ source: "demo", reason: "no-gps" });
+  });
 });
