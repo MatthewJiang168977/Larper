@@ -54,10 +54,8 @@ function edgeLine(w, h) {
   return `<path d="${points.join("")}" stroke-width="1.7" stroke-linecap="butt"/>`;
 }
 
-const tiles = (set, { ink, leaf, foam, block }) => [
+const tiles = (set, { ink, leaf, foam }) => [
   { id: `${set}-hatch`, w: 64, h: 64, ink, art: hatchTile(64, 14) },
-  // On a 3D building the tile is the whole wall, so it needs its own background.
-  { id: `${set}-hatch-solid`, w: 64, h: 64, ink, art: `<path d="M0 0h64v64H0z" fill="${block}" stroke="none"/>${hatchTile(64, 14)}` },
   { id: `${set}-trees`, w: 224, h: 224, ink, art: wrap(224, 224, `<g stroke-width="1.6">${tree(38, 44, leaf)}${tree(150, 26, leaf)}${tree(96, 118, leaf)}${tree(200, 150, leaf)}${tree(34, 190, leaf)}</g>`) },
   { id: `${set}-waves`, w: 256, h: 256, ink: foam, art: wrap(256, 256, `<g stroke-width="2.2">${wave(20, 40)}${wave(150, 74, 32)}${wave(70, 138)}${wave(196, 176)}${wave(24, 226, 32)}</g>`) },
   { id: `${set}-ripples`, w: 192, h: 192, ink, art: wrap(192, 192, `<g stroke-width="1.5">${ripple(44, 40, 0.8)}${ripple(142, 96, 0.9)}${ripple(58, 154, 0.6)}</g>`) },
@@ -68,8 +66,10 @@ const tiles = (set, { ink, leaf, foam, block }) => [
 ];
 
 const sheet = [
-  ...tiles("day", { ink: "#2b57a7", leaf: "#a9bd6a", foam: "#ffffff", block: "#fbfcfb" }),
-  ...tiles("night", { ink: "#c3d5e6", leaf: "#4f6f5c", foam: "#7f9cc4", block: "#27406a" }),
+  // Nothing to see: it holds the blob's space so street names keep out of it.
+  { id: "keep-clear", w: 76, h: 88, ink: "none", art: "" },
+  ...tiles("day", { ink: "#2b57a7", leaf: "#a9bd6a", foam: "#ffffff" }),
+  ...tiles("night", { ink: "#c3d5e6", leaf: "#4f6f5c", foam: "#7f9cc4" }),
 ];
 
 const browser = await chromium.launch({ channel: "chrome" });

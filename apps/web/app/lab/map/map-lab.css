@@ -18,6 +18,7 @@
 .maplab-panel p { margin: 0; padding: 0 4px; }
 .maplab-panel p:empty { display: none; }
 .maplab-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.maplab-row.is-wrapping { flex-wrap: wrap; }
 .maplab-panel button { flex: 0 0 auto; min-height: 44px; padding: 0 11px; border: 0; border-radius: 22px; background: #dfe6ea; color: #17223b; font: inherit; cursor: pointer; box-shadow: none; text-transform: none; }
 .maplab-panel button[aria-pressed="true"] { background: #2b57a7; color: #fff; }
 .maplab-panel button.is-main { background: #b4262c; color: #fff; }

@@ -20,6 +20,7 @@ export interface Initial {
   wobble: boolean;
   tiles?: ScrapbookOptions["tiles"];
   tiledFish: boolean;
+  blueTowers: boolean;
   /** No controls and no frame, for screenshots. */
   bare: boolean;
 }
@@ -52,8 +53,8 @@ function lockFlat(map: MLMap, flat: boolean) {
   map.touchZoomRotate[flat ? "disableRotation" : "enableRotation"]();
 }
 
-function styleOf(look: Look, time: MapPhase, view: View, wobble: boolean, tiles: Initial["tiles"], tiledFish: boolean) {
-  if (look !== "today") return scrapbookStyle(PALETTES[time], location.origin, { view, patterns: look === "drawn" || (look === "mixed" && view === "2d"), wobble, tiles, tiledFish });
+function styleOf(look: Look, time: MapPhase, view: View, wobble: boolean, tiles: Initial["tiles"], tiledFish: boolean, blueTowers: boolean) {
+  if (look !== "today") return scrapbookStyle(PALETTES[time], location.origin, { view, patterns: look === "drawn" || (look === "mixed" && view === "2d"), wobble, tiles, tiledFish, blueTowers });
   const shown = buildingVisibility(view);
   const style = larperOsPhaseStyles[time];
   return {
@@ -74,12 +75,12 @@ function marker(className: string, src?: string, alt = "") {
   return el;
 }
 
-function LiveMap({ place, look, time, view, zoom, wobble, tiles, tiledFish, onMap }: Omit<Initial, "bare"> & { onMap: (map: MLMap | null) => void }) {
+function LiveMap({ place, look, time, view, zoom, wobble, tiles, tiledFish, blueTowers, onMap }: Omit<Initial, "bare"> & { onMap: (map: MLMap | null) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
-  const latest = useRef({ place, look, time, view, zoom, wobble, tiles, tiledFish });
+  const latest = useRef({ place, look, time, view, zoom, wobble, tiles, tiledFish, blueTowers });
   const [ready, setReady] = useState(false);
-  useEffect(() => { latest.current = { place, look, time, view, zoom, wobble, tiles, tiledFish }; });
+  useEffect(() => { latest.current = { place, look, time, view, zoom, wobble, tiles, tiledFish, blueTowers }; });
 
   useEffect(() => {
     let gone = false;
@@ -91,7 +92,7 @@ function LiveMap({ place, look, time, view, zoom, wobble, tiles, tiledFish, onMa
       const spot = PLACES[now.place];
       const map = new lib.Map({
         container: host.current,
-        style: styleOf(now.look, now.time, now.view, now.wobble, now.tiles, now.tiledFish),
+        style: styleOf(now.look, now.time, now.view, now.wobble, now.tiles, now.tiledFish, now.blueTowers),
         center: spot.center, zoom: now.zoom ?? spot.zoom, pitch: PITCH[now.view],
         bearing: homeBearingAt(spot.center[1], spot.center[0]),
         maxPitch: 60, attributionControl: { compact: true },
@@ -114,8 +115,8 @@ function LiveMap({ place, look, time, view, zoom, wobble, tiles, tiledFish, onMa
   useEffect(() => {
     if (!ready) return;
     if (!drawn.current) { drawn.current = true; return; } // the map was made with this style
-    mapRef.current?.setStyle(styleOf(look, time, view, wobble, tiles, tiledFish), { diff: false });
-  }, [ready, look, time, view, wobble, tiles, tiledFish]);
+    mapRef.current?.setStyle(styleOf(look, time, view, wobble, tiles, tiledFish, blueTowers), { diff: false });
+  }, [ready, look, time, view, wobble, tiles, tiledFish, blueTowers]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -151,6 +152,7 @@ interface Results {
   view: View;
   time: MapPhase;
   wobble: boolean;
+  blueTowers: boolean;
   center: [lng: number, lat: number];
   zoom: number;
   rows: { look: Look; speed: Speed }[];
@@ -160,7 +162,7 @@ function ResultsTable({ results: r }: { results: Results }) {
   return (
     <table>
       <caption>
-        <b>{PLACES[r.place].label}, {r.view === "2d" ? "2D" : "3D"}, {r.time}</b>, {r.wobble ? "wobbly" : "exact"} edges,
+        <b>{PLACES[r.place].label}, {r.view === "2d" ? "2D" : "3D"}, {r.time}</b>, {r.view === "3d" ? (r.blueTowers ? "blue towers" : "paper buildings") : `${r.wobble ? "wobbly" : "exact"} edges`},
         at {r.center[1].toFixed(4)}, {r.center[0].toFixed(4)}, zoom {r.zoom.toFixed(1)}
       </caption>
       {(["pan", "pinch"] as const).map((motion) => (
@@ -181,6 +183,7 @@ export function MapLab({ initial }: { initial: Initial }) {
   const [time, setTime] = useState(initial.time);
   const [view, setView] = useState(initial.view);
   const [wobble, setWobble] = useState(initial.wobble);
+  const [blueTowers, setBlueTowers] = useState(initial.blueTowers);
   const [map, setMap] = useState<MLMap | null>(null);
   const [open, setOpen] = useState(true);
   const [testing, setTesting] = useState<string | null>(null);
@@ -201,7 +204,7 @@ export function MapLab({ initial }: { initial: Initial }) {
     setResults(null);
     setNote(null);
     const before = shown;
-    const measured = { place, view, time, wobble, center: map.getCenter().toArray() as [number, number], zoom: map.getZoom() };
+    const measured = { place, view, time, wobble, blueTowers, center: map.getCenter().toArray() as [number, number], zoom: map.getZoom() };
     const rows: Results["rows"] = [];
     let hidden = false;
     const onHide = () => { hidden ||= document.hidden; };
@@ -226,7 +229,7 @@ export function MapLab({ initial }: { initial: Initial }) {
   }
 
   const busy = testing !== null;
-  const live = <LiveMap {...initial} place={place} look={look} time={time} view={view} wobble={wobble} onMap={onMap} />;
+  const live = <LiveMap {...initial} place={place} look={look} time={time} view={view} wobble={wobble} blueTowers={blueTowers} onMap={onMap} />;
   // eslint-disable-next-line @next/next/no-img-element -- a fixed 390 x 844 reference
   const reference = <img className="maplab-drawn" src="/lab/map/drawn.webp" alt="#192’s drawn map" />;
   if (initial.bare) return <main className="maplab is-bare">{live}</main>;
@@ -241,9 +244,11 @@ export function MapLab({ initial }: { initial: Initial }) {
             <Choices label="look" options={LOOKS} value={shown} onPick={change(setShown)} />
             <Choices label="place" options={PICKABLE.map((k) => [k, PLACES[k].label] as const)} value={place} onPick={change(setPlace)} />
             <Choices label="time of day" options={PHASES.map((p) => [p, p] as const)} value={time} onPick={change(setTime)} />
-            <div className="maplab-row">
+            <div className="maplab-row is-wrapping">
               <button type="button" onClick={() => change(setView)(view === "2d" ? "3d" : "2d")}>{view === "2d" ? "go 3D" : "go 2D"}</button>
-              <button type="button" onClick={() => change(setWobble)(!wobble)}>{wobble ? "exact edges" : "wobbly edges"}</button>
+              {/* Each of these shows only where it changes the map. */}
+              {(look === "drawn" || (look === "mixed" && view === "2d")) && <button type="button" onClick={() => change(setWobble)(!wobble)}>{wobble ? "exact edges" : "wobbly edges"}</button>}
+              {view === "3d" && look !== "today" && <button type="button" onClick={() => change(setBlueTowers)(!blueTowers)}>{blueTowers ? "paper buildings" : "blue towers"}</button>}
               <button type="button" className="is-main" disabled={!map} onClick={test}>{testing ?? "test speed (2 min)"}</button>
             </div>
           </fieldset>

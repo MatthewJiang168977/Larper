@@ -1,6 +1,7 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import { mixColors } from "@/components/map/map-blend";
 import type { MapPhase } from "@/components/map/map-daylight";
-import type { View } from "./places";
+import { PLACES, type View } from "./places";
 
 // #192's drawn map on live tiles (docs/design/scrapbook/src/build.mjs has the drawing).
 // Colours are flat fills; the ink on top (hatching, waves, fish, trees) is transparent
@@ -70,6 +71,7 @@ const PART_OR_PLAIN: ExpressionSpecification = ["all", ["!", OUTLINE], ON_GROUND
 const TOO_SMALL_FOR_FISH = [208058223, 214405153, 214405203, 214405243, 8155308642, 8155308652, 13532762882, 9074857572, 13840989172, 14209606782, 14210243552, 11800286842, 13885263242];
 const NAMED: ExpressionSpecification = ["has", "name"];
 const NOT_OUTLINE: ExpressionSpecification = ["!", OUTLINE];
+const HEIGHT: ExpressionSpecification = ["coalesce", ["get", "render_height"], 6];
 
 export interface ScrapbookOptions {
   view: View;
@@ -79,6 +81,8 @@ export interface ScrapbookOptions {
   wobble?: boolean;
   /** Fish as a repeating tile, as the plan had it, instead of one per stretch of water. */
   tiledFish?: boolean;
+  /** 3D buildings go from paper to blue as they get taller, instead of nearly all paper. */
+  blueTowers?: boolean;
   /** Force one set of tiles, to see day's ink at night. */
   tiles?: Palette["tiles"];
 }
@@ -95,8 +99,11 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
 
   return {
     version: 8,
-    sources: { omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
-    ...(o.patterns && { sprite: `${origin}/lab/map/ink` }),
+    sources: {
+      omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
+      me: { type: "geojson", data: { type: "MultiPoint", coordinates: Object.values(PLACES).map(({ me }) => me) } },
+    },
+    sprite: `${origin}/lab/map/ink`,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     // MapLibre draws these itself, so there are no font files to convert and host.
     "font-faces": {
@@ -105,7 +112,9 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
         { url: `${origin}/lab/map/darumadrop-latin-ext.woff2`, "unicode-range": ["U+100-2BA", "U+1E00-1E9F"] },
       ],
     },
-    light: { anchor: "map", color: "#ffffff", intensity: 0.25, position: [1.4, 210, 40] },
+    // From over the left shoulder as Larper faces the grid (29 degrees): roofs are lightest,
+    // then the walls facing you, then the left ones, and the right ones are darkest.
+    light: { anchor: "map", color: "#ecf3ff", intensity: 0.42, position: [1.4, 240, 28] },
     layers: [
       { id: "paper", type: "background", paint: { "background-color": C.block } },
       { id: "park", type: "fill", ...omt, "source-layer": "landcover", filter: ["==", ["get", "class"], "grass"], paint: { "fill-color": C.park } },
@@ -156,17 +165,20 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
         ] satisfies LayerSpecification[]
         : [
           edge("building-foot", "building", ON_GROUND, 1.2, 14.5),
-          ...(["plain", "hatched"] as const).map((part): LayerSpecification => ({
-            id: `buildings-3d-${part}`, type: "fill-extrusion", ...omt, "source-layer": "building", minzoom: 14.5,
-            filter: ["all", NOT_OUTLINE, part === "hatched" ? HATCHED : ["!", HATCHED]],
+          // One layer at full opacity: below 1, MapLibre draws every building twice. The
+          // colour comes from height alone, since a building's parts share nothing else, and
+          // without the vertical gradient two parts on one wall are shaded alike.
+          {
+            id: "buildings-3d", type: "fill-extrusion", ...omt, "source-layer": "building", minzoom: 14.5, filter: NOT_OUTLINE,
             paint: {
-              "fill-extrusion-color": part === "hatched" ? C.blue : wall,
-              ...(part === "hatched" && o.patterns && { "fill-extrusion-pattern": tile("hatch-solid") }),
-              "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
+              "fill-extrusion-color": o.blueTowers
+                ? ["interpolate", ["linear"], HEIGHT, 12, C.block, 60, C.blue, 250, mixColors(C.blue, C.water, 0.6)]
+                : ["interpolate", ["linear"], HEIGHT, 0, C.block, 200, mixColors(C.block, C.blue, 0.45)],
+              "fill-extrusion-height": HEIGHT,
               "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-              "fill-extrusion-opacity": 0.92,
+              "fill-extrusion-vertical-gradient": false,
             },
-          })),
+          } satisfies LayerSpecification,
         ]),
       { id: "street-names", type: "symbol", ...omt, "source-layer": "transportation_name", minzoom: 14.8, filter: ["all", NAMED, kind("primary", "secondary", "tertiary", "trunk", "minor")],
         layout: { "symbol-placement": "line", "text-field": ["downcase", ["get", "name"]], "text-font": FONT, "text-size": 14, "symbol-spacing": 260 },
@@ -186,6 +198,9 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
       { id: "neighbourhoods", type: "symbol", ...omt, "source-layer": "place", maxzoom: 15.5, filter: kind("suburb", "neighbourhood", "quarter"),
         layout: { "text-field": ["downcase", ["get", "name"]], "text-font": FONT, "text-size": 17 },
         paint: { "text-color": C.waterInk, "text-halo-color": C.halo, "text-halo-width": 2.5 } },
+      // The blob and the red dot are page elements, which street names can't see. This empty
+      // picture under them can be seen, and the last layer gets its place first.
+      { id: "keep-clear", type: "symbol", source: "me", layout: { "icon-image": "keep-clear", "icon-anchor": "bottom", "icon-offset": [0, 12], "icon-allow-overlap": true } },
     ],
   };
 }

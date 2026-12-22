@@ -207,19 +207,42 @@ It has to answer:
 5. Can the other four times of day work with the same tiles?
 6. Are the fish rare enough that nobody spots the repeat on a wide stretch of water?
 
-**Results** (prototype at `/lab/map`, 2026-12-21, waiting for the owner's approval;
+**Results** (prototype at `/lab/map`, 2026-12-21. The owner approved the 2D look and the single, spaced-out fish.
+3D still waits for approval;
 [screenshots](../screenshots/map-prototype-2026-12/)):
 
 | # | Answer |
 |---|---|
-| 1 | Close to #192 in the East Village, Flushing and Central Park. Busier in Midtown and the Financial District, where buildings are mapped in many small parts. The owner decides |
-| 2 | **Not tested on a phone.** On a laptop with a 4x slower CPU, a drawn frame costs 1.25 to 1.40 times today's, and a flat one 0.98 to 1.12 times |
+| 1 | Yes, the owner approved it. Midtown and the Financial District were too busy, so a building mapped in many parts is now drawn as one plain white shape in 2D |
+| 2 | **On one iPhone in 2D, yes.** Chrome, Financial District, day: today's, flat and drawn all held 60 fps with 0.0% slow frames, and worst frames of 20, 19 and 20 ms. **Untested:** the Financial District in 3D, Safari, and any Android |
 | 3 | Yes, because of their halo. Without it, ballpoint is 2.4:1 on a hatch line and 3.4:1 on a tree, so the halo has to stay and the contrast test has to count it |
-| 4 | Still while panning, and in 3D. **While zooming, no:** a tile grows to twice its size, then snaps back at each whole zoom level. 3D buildings have no ballpoint edges, because MapLibre can't draw them |
+| 4 | Still while panning. While zooming, a tile grows to twice its size and snaps back at each whole zoom level, so **mixed mode** fades hatching, trees and waves out over 150 ms when a zoom starts and back in when it ends (at once with reduced motion). Wobbly edges still shift about 1 px at whole zooms |
 | 5 | Dawn, golden hour and dusk use day's tiles. Night needs its own pale set |
-| 6 | Not as a repeating tile: the rows show on wide water, and shores cut fish in half. One fish per map tile of water, placed by MapLibre, fixes both. It still puts one on a lawn in Flushing |
+| 6 | Not as a repeating tile: the rows show on wide water, and shores cut fish in half. One fish per map tile of water, placed by MapLibre, fixes both. Small water it would overflow is skipped. Trees are still cut at park edges: fixing that means placing each tree ourselves |
 
-Two things for PR 1: MapLibre 6.14 draws a web font itself (`font-faces`), so there are no map font files
+**3D** is always flat colors: one layer of solid, paper-colored buildings, shaded by side and slightly bluer
+with height. The first version used two see-through layers. MapLibre draws a see-through layer twice, and
+the walls inside a building showed through. The new one stops nearly all the flicker where parts share a wall.
+
+Graphics chip time per frame, median ms, on a laptop (Intel Iris Xe, 390 x 844 at 3x, 10 rounds):
+
+| | Today | 3D before | 3D now | 3D now with ink edges |
+|---|---|---|---|---|
+| Financial District, pan / pinch | 5.4 / 5.1 | 6.8 / 6.3 | 6.1 / 5.8 | 6.7 / 6.3 |
+| Midtown, pan / pinch | 5.2 / 5.4 | 6.6 / 6.9 | 5.8 / 5.9 | 7.0 / 6.8 |
+| Flushing, pan / pinch (noisy) | 4.1 / 3.9 | 4.8 / 4.3 | 5.0 / 5.1 | 5.6 / 5.2 |
+
+Processor time didn't measurably fall, so the saving is on the graphics chip only.
+
+Buildings still blend where neighbors have the same roof height or their walls line up. MapLibre can't outline
+3D buildings. The cheapest way to add ink edges is a small custom WebGL layer that draws roof outlines and
+corners. A test version isn't in the prototype. It costs about what the single layer saved.
+
+Scrapbook opening in 2D has no blocker (decision 9). For PR 1: today's map component starts in 3D and its
+unit tests expect that, so the starting view has to depend on the look. The 2D/3D choice resets on each visit.
+The button should show and hide layers, not reload the style as the prototype does.
+
+Two more things for PR 1: MapLibre 6.14 draws a web font itself (`font-faces`), so there are no map font files
 to convert. And wobbly street edges work as a thin patterned line down each side of the street.
 
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
