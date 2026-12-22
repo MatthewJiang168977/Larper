@@ -8,6 +8,7 @@ import { assertDisposableDatabase } from '../db/test-guard';
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from '../quests/areas.service';
 import { QuestsService, SCRUB_ORIGINS_SQL } from '../quests/quests.service';
+import { StickersService } from '../stickers/stickers.service';
 import { PendingClerkDeletions } from './pending-clerk-deletions';
 import { DataDeletionService } from './data-deletion';
 import { DataExportService } from './data-export';
@@ -27,6 +28,7 @@ describeDb('export and delete my data (real database)', () => {
   let deletion: DataDeletionService;
   let exporter: DataExportService;
   let quests: QuestsService;
+  let stickers: StickersService;
   const forgot: string[] = [];
   const placeIds: string[] = [];
   const userIds: string[] = [];
@@ -42,6 +44,7 @@ describeDb('export and delete my data (real database)', () => {
     deletion = new DataDeletionService(pool, cache, noClerk, new PendingClerkDeletions(pool, cache, noClerk));
     exporter = new DataExportService(pool, tags);
     quests = new QuestsService(pool, cache, tags, {} as AreasService);
+    stickers = new StickersService(pool);
   });
 
   afterAll(async () => {
@@ -86,7 +89,7 @@ describeDb('export and delete my data (real database)', () => {
     Number((await owner.query<{ n: string }>(sql, params)).rows[0].n);
 
   // One person's whole footprint: a taste profile, a completed quest with a check-in
-  // attempt and a "was it open?" answer, a saved place, and outbox events.
+  // attempt, a "was it open?" answer and a kept sticker, a saved place, and outbox events.
   const populate = async (u: { id: string }, tag: string) => {
     const p = await place(`${tag} Cafe`);
     const q = await quest(u.id, p, 'completed');
@@ -97,13 +100,18 @@ describeDb('export and delete my data (real database)', () => {
       [p, q, u.id],
     );
     await owner.query('INSERT INTO saved_places (user_id, place_id, quest_id) VALUES ($1, $2, $3)', [u.id, p, q]);
+    await stickers.save(u.id, q, { type: 'rat', caption: `${tag} caption`, position: { x: 0.25, y: 0.75 } });
+    stickerQuests.set(u.id, q);
     await owner.query(`INSERT INTO taste_profiles (user_id, vec, source) VALUES ($1, array_fill(0.1::real, ARRAY[160])::vector, 'onboarding')`, [u.id]);
     for (let i = 0; i < 2; i++) {
       await owner.query(`INSERT INTO outbox (topic, key, type, payload) VALUES ('user.events', $1, 'larper.events.v1.QuestEvent', '\\x00')`, [u.id]);
     }
     return { place: p, quest: q };
   };
+  // By quest id, not through a join: a sticker left behind by its quest must still count.
+  const stickerQuests = new Map<string, string>();
   const footprint = async (id: string) => ({
+    stickers: await count('SELECT count(*) n FROM kept_stickers WHERE quest_id = $1', stickerQuests.get(id) ?? '0'),
     quests: await count('SELECT count(*) n FROM quests WHERE user_id = $1', id),
     attempts: await count('SELECT count(*) n FROM checkin_attempts a JOIN quests q ON q.id = a.quest_id WHERE q.user_id = $1', id),
     answers: await count('SELECT count(*) n FROM place_hours_facts WHERE user_id = $1', id),
@@ -112,7 +120,7 @@ describeDb('export and delete my data (real database)', () => {
     events: await count('SELECT count(*) n FROM outbox WHERE key = $1', id),
     account: await count('SELECT count(*) n FROM users WHERE id = $1', id),
   });
-  const FULL = { quests: 1, attempts: 1, answers: 1, saved: 1, taste: 1, events: 2, account: 1 };
+  const FULL = { stickers: 1, quests: 1, attempts: 1, answers: 1, saved: 1, taste: 1, events: 2, account: 1 };
 
   it('delete history removes the journal, check-ins, answers, saved places and events; keeps the account and taste; leaves others alone', async () => {
     const a = await user();
@@ -123,7 +131,7 @@ describeDb('export and delete my data (real database)', () => {
 
     const out = await deletion.deleteHistory(a);
     expect(out).toEqual({ deleted: { quests: 1, checkInAttempts: 1, hoursAnswers: 1, savedPlaces: 1, events: 2 } });
-    expect(await footprint(a.id)).toEqual({ quests: 0, attempts: 0, answers: 0, saved: 0, taste: 1, events: 0, account: 1 });
+    expect(await footprint(a.id)).toEqual({ stickers: 0, quests: 0, attempts: 0, answers: 0, saved: 0, taste: 1, events: 0, account: 1 });
     expect(await footprint(b.id)).toEqual(FULL);
     expect(forgot).toContain(a.id);
 
@@ -144,7 +152,7 @@ describeDb('export and delete my data (real database)', () => {
       deleted: { quests: 1, checkInAttempts: 1, hoursAnswers: 1, savedPlaces: 1, events: 2, tasteProfile: true, account: true },
       clerkUser: 'deleted',
     });
-    expect(await footprint(a.id)).toEqual({ quests: 0, attempts: 0, answers: 0, saved: 0, taste: 0, events: 0, account: 0 });
+    expect(await footprint(a.id)).toEqual({ stickers: 0, quests: 0, attempts: 0, answers: 0, saved: 0, taste: 0, events: 0, account: 0 });
     expect(await footprint(b.id)).toEqual(FULL);
 
     const again = await deletion.deleteAccount(a);
@@ -194,6 +202,68 @@ describeDb('export and delete my data (real database)', () => {
       gate.release();
       await Promise.allSettled(pending);
     }
+  });
+
+  describe.each(['deleteHistory', 'deleteAccount'] as const)('a sticker save racing %s', (del) => {
+    it('that commits first is swept', async () => {
+      const u = await user();
+      const q = await quest(u.id, await place('Sticker first'), 'completed');
+      stickerQuests.set(u.id, q);
+      const gate = await owner.connect();
+      const pending: Promise<unknown>[] = [];
+      try {
+        await gate.query('BEGIN');
+        const { rows: [{ pid }] } = await gate.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+        await gate.query('SELECT id FROM quests WHERE id = $1 FOR UPDATE', [q]);
+        const saving = stickers.save(u.id, q, { caption: 'just in time' });
+        pending.push(saving);
+        void saving.catch(() => undefined);
+        const saver = await blockedBy([pid]);
+        const deleting = deletion[del](u);
+        pending.push(deleting);
+        void deleting.catch(() => undefined);
+        await blockedBy([pid, saver], saver);
+        await gate.query('COMMIT');
+        await expect(saving).resolves.toMatchObject({ caption: 'just in time' });
+        expect((await deleting).deleted.quests).toBe(1);
+        expect(await footprint(u.id)).toMatchObject({ stickers: 0, quests: 0 });
+      } finally {
+        await gate.query('ROLLBACK');
+        gate.release();
+        await Promise.allSettled(pending);
+      }
+    });
+
+    it('that comes second is a 404 and leaves nothing', async () => {
+      const u = await user();
+      const q = await quest(u.id, await place('Sticker second'), 'completed');
+      stickerQuests.set(u.id, q);
+      // Holds the delete at its outbox sweep: the user is locked and the quest already deleted.
+      await owner.query(`INSERT INTO outbox (topic, key, type, payload) VALUES ('user.events', $1, 'test', '\\x00')`, [u.id]);
+      const relay = await owner.connect();
+      const pending: Promise<unknown>[] = [];
+      try {
+        await relay.query('BEGIN');
+        const { rows: [{ pid }] } = await relay.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+        await relay.query('SELECT id FROM outbox WHERE key = $1 FOR UPDATE', [u.id]);
+        const deleting = deletion[del](u);
+        pending.push(deleting);
+        void deleting.catch(() => undefined);
+        const deleter = await blockedBy([pid]);
+        const saving = stickers.save(u.id, q, { caption: 'too late' });
+        pending.push(saving);
+        void saving.catch(() => undefined);
+        await blockedBy([deleter]);
+        await relay.query('COMMIT');
+        await expect(saving).rejects.toBeInstanceOf(NotFoundException);
+        await deleting;
+        expect(await footprint(u.id)).toMatchObject({ stickers: 0, quests: 0 });
+      } finally {
+        await relay.query('ROLLBACK');
+        relay.release();
+        await Promise.allSettled(pending);
+      }
+    });
   });
 
   it('account deletion fences new offers and their events while the outbox sweep is waiting', async () => {
@@ -286,6 +356,7 @@ describeDb('export and delete my data (real database)', () => {
     expect(out.taste?.weights).toEqual({ cafe: expect.closeTo(0.1, 5) });
     expect(out.journal).toHaveLength(1);
     expect(out.journal[0]).toMatchObject({ id: pa.quest, status: 'completed', place: { id: pa.place, name: 'ExpA Cafe', category: 'cafe' } });
+    expect(out.journal[0].sticker).toEqual({ type: 'rat', caption: 'ExpA caption', position: { x: 0.25, y: 0.75 } });
     // A completed quest's exact position is dropped when it resolves, but a fixture row inserted directly keeps it.
     expect(out.journal[0].offeredFrom).toEqual({ lat: expect.closeTo(HERE.lat, 4), lng: expect.closeTo(HERE.lng, 4) });
     expect(out.checkIns.completed.map((c) => c.questId)).toEqual([pa.quest]);

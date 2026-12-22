@@ -5,6 +5,8 @@ import { TagsService } from '../profile/tags.service';
 import { PREFS_COLUMNS, toPrefs, type PrefsRow } from '../profile/my-profile.service';
 import type { ProfilePrefs } from '../profile/profile-prefs';
 import { topTags } from '../profile/taste';
+import type { KeptSticker } from '../stickers/sticker-save';
+import { STICKER_JSON } from '../stickers/stickers.service';
 
 export const EXPORT_VERSION = 1;
 export const ONBOARDING_NOTE = "your onboarding picks only seeded the taste profile; they aren't kept separately";
@@ -77,6 +79,8 @@ export interface JournalEntry {
   /** Your answer to "worth it?" after checking in, and when. */
   worthIt: string | null;
   worthItAt: string | null;
+  /** The sticker, caption and position you kept from the visit. Null if you saved nothing. */
+  sticker: KeptSticker | null;
 }
 export interface CheckInEntry {
   questId: string;
@@ -134,6 +138,7 @@ type QuestRow = PlaceCols & {
   origin_lng: number | null;
   worth_it: string | null;
   worth_it_at: Date | null;
+  sticker: KeptSticker | null;
 };
 type AttemptRow = {
   quest_id: string | null;
@@ -181,8 +186,9 @@ export class DataExportService {
                 q.reasons - 'simulated' AS reasons,
                 coalesce((q.reasons->>'simulated')::boolean, false) AS simulated,
                 q.created_at, q.updated_at, q.accepted_at, q.completed_at, q.worth_it, q.worth_it_at,
-                ST_Y(q.origin::geometry) AS origin_lat, ST_X(q.origin::geometry) AS origin_lng, ${PLACE_COLS}
-         FROM quests q JOIN places p ON p.id = q.place_id
+                ST_Y(q.origin::geometry) AS origin_lat, ST_X(q.origin::geometry) AS origin_lng,
+                ${STICKER_JSON} AS sticker, ${PLACE_COLS}
+         FROM quests q JOIN places p ON p.id = q.place_id LEFT JOIN kept_stickers k ON k.quest_id = q.id
          WHERE q.user_id = $1 ORDER BY q.created_at DESC, q.id DESC`,
         [userId],
       );
@@ -265,6 +271,7 @@ export class DataExportService {
         place: place(r),
         worthIt: r.worth_it,
         worthItAt: iso(r.worth_it_at),
+        sticker: r.sticker,
       })),
       checkIns: {
         completed: quests.rows
