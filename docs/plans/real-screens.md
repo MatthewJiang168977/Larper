@@ -17,13 +17,14 @@ This was the A1 plan (`a1-real-screens.md`). Stickers and captions have their ow
 | First look, and the pilot look | Scrapbook |
 | Second look | Clean, chosen with a switch in the profile. Its PRs come after scrapbook's |
 | Third look | Retro. Not planned here |
-| Landing and sign-in | Scrapbook |
+| Landing and sign-in | Scrapbook, for the pilot. The TV front door comes with retro |
+| Quest card headline | One fixed poster line per item type, with the place name right under it. See [Poster lines](#poster-lines-pr-1) |
 | Settings, privacy and account pages | Simple: scrapbook colors and fonts, no collage |
 | Map | Our live MapLibre map, restyled to match #192's drawn one. Real streets, not an illustration |
 | Quest details | The "quest facts" label. Only rows with real data. Unverified hours never look confirmed |
 | Stickers kept from a visit | Allowed. This replaces "Mascot only, no stickers" |
-| Text contrast | 4.5:1 for all text, large text included. No text directly on gingham |
-| Anything in #192 | Nothing is dropped without the owner's OK. See [What can't ship as drawn](#what-cant-ship-as-drawn) |
+| Text contrast | 4.5:1 for all text, large text included. No text directly on gingham. One exception: decorative background words on the landing posters |
+| Anything in #192 | Nothing is dropped without the owner's OK. The 16 parts that change are decided in [What can't ship as drawn](#what-cant-ship-as-drawn) |
 
 ## What still applies from the A1 plan
 
@@ -76,6 +77,70 @@ Clerk's forms always sit on a plain milk card, including on sign-in.
 **Clerk's theme.** Clerk merges the theme on `ClerkProvider` into every form. Scrapbook's theme goes on
 the forms themselves, so a second look can't leak into sign-in later.
 
+### Poster lines (PR 1)
+
+The quest card's big headline is one fixed line per item type. The place name sits directly under it. The
+types and the first-match order are the ones in [journal-stickers.md](journal-stickers.md#sticker-types).
+
+| Type | Line |
+|---|---|
+| `photo` | no retakes |
+| `ice-cream` | get the flavor you'd never pick |
+| `dumpling` | order six. then six more. |
+| `noodles` | no talking until the bowl's empty |
+| `fish` | point at something and commit |
+| `deli` | get what the person ahead of you got |
+| `pizza` | eat it standing up |
+| `taco` | its never just taco tuesday |
+| `pastry` | get one for now and one for later |
+| `tea` | order the thing you can't pronounce |
+| `music` | find a song you've never heard |
+| `disco` | go before you feel ready |
+| `ticket` | go in knowing nothing |
+| `game` | lose once. demand a rematch. |
+| `sport` | be bad at something for an hour |
+| `book` | judge one by its cover |
+| `art` | pick the one you'd steal. don't. |
+| `animal` | pick a favorite. don't tell the others. |
+| `water` | watch one boat until it's gone |
+| `plant` | find the weirdest leaf |
+| `mystic` | ask something you already know |
+| `bath` | go in loud. come out quiet. |
+| `find` | rescue the thing nobody else wants |
+| `landmark` | find the oldest date on the walls |
+| `grocery` | buy it for the packaging |
+| `drink` | take the corner seat. watch the room. |
+| `coffee` | sit by the window. invent backstories. |
+| `plate` | skip the thing you always get |
+| `star` | lets go larp |
+
+- **The wording is the owner's.** Copy the lines exactly, spelling and punctuation included.
+- **It's a dare, not a requirement.** The line never affects check-in, picks or "why this place", and never
+  claims a fact about the place.
+- **One reviewed file** holds all 29 lines, with no database table. A test fails if a type has no line.
+- **Screen readers** get the place name as the main heading, then the line. So the name comes first in the
+  page's code, and CSS puts the line above it.
+- **A curator's note** goes under "why this place", where it already shows today. It's never the headline.
+- **The type comes from the place's tags**, which the web app already receives. The sticker API uses the
+  same table, and a test fails if the two disagree, so the poster and the sticker always match.
+- **Other looks:** clean shows the same line, smaller, under the place name. Retro uses it as its headline.
+
+### "not today" (PR 1)
+
+- "not today" opens "why not?" and **sends nothing**. "wait, show me again" goes back.
+- The skip and its reason are sent only when a reason is picked.
+- Closing the app at "why not?" leaves the quest as it was.
+- If the skip goes through but the reason doesn't, the card says so and offers to send the reason again.
+
+**Open question: this needs a small API change for a quest you haven't accepted yet.** The decision was "no
+API change", and that works once a quest is accepted. #192 shows "not today" before that, and there the API
+(`transitions.ts`, `giveReason`) only takes a plain skip. It refuses the reason, and it counts every
+skip as a dislike, even "too far".
+- **Recommended:** let the API's existing "not today" action work on a quest that's only been offered. It's
+  one line in `transitions.ts` plus tests, with no migration.
+- **Without it:** before accepting, picking any reason sends a plain skip. The reason is lost, and the pick
+  counts as a dislike.
+
 ### Quest facts (PR 1)
 
 Laid out like a nutrition label: a 2px ink frame, a large "quest facts" heading, one thick rule, then a
@@ -127,7 +192,7 @@ MapLibre equivalent:
 |---|---|
 | White blocks with ballpoint edges, pale streets | White land, streets in the ground color, and a ballpoint line down each side of the street (today's "casing" layer) |
 | Some buildings hatched, some blue | A baked hatch tile as a fill pattern on some buildings, chosen so a building never changes as you pan |
-| Water with waves and fish, parks with trees | Baked, repeating tiles as fill patterns |
+| Water with waves and fish, parks with trees | Baked, repeating tiles as fill patterns. Fish are rare enough that repeats aren't obvious |
 | Handwritten street names | Darumadrop One, turned into map font files that we host. The tile service only has Noto (checked: it answers 404 for Darumadrop) |
 | Red dot, blob and place sticker | HTML markers, as today's pins are |
 
@@ -140,6 +205,7 @@ It has to answer:
 3. Do street names stay readable over the hatching, on water and on parks?
 4. Do the patterns hold still and look right while zooming, and in 3D?
 5. Can the other four times of day work with the same tiles?
+6. Are the fish rare enough that nobody spots the repeat on a wide stretch of water?
 
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
 That drops part of #192, so it needs the owner's OK. **PR 1 doesn't start until the owner approves the
@@ -192,26 +258,30 @@ Calculated from #192's colors, except denim, which was measured from rendered pi
 - Text that would land on gingham gets a milk label or card behind it, as #192's captions do.
 - axe can't judge text over images. A browser test takes a screenshot, samples the pixels behind each
   line of text, and fails under 4.5:1. A second check fails if text sits on gingham with no label.
+- **The one exception** (owner, 2026-12-21) is decorative background words, such as "swirl" on the landing
+  posters. They're baked into the art, hidden from screen readers, and never the only place something is
+  said.
 
 ## What can't ship as drawn
 
-**Nothing here is dropped yet. Each row needs the owner's OK.**
+**Decided by the owner on 2026-12-21.** Anything else in #192 that turns out not to ship as drawn needs its
+own OK.
 
-| # | In #192 | Why it can't | Proposed |
+| # | In #192 | Why it can't | Decision |
 |---|---|---|---|
-| 1 | A written headline per quest ("find the counter under the escalator") | We have no such text. Some places have a curator's one-line note | The place's name on the poster, and the note as the headline where there is one |
+| 1 | A written headline per quest ("find the counter under the escalator") | We have no such text. Some places have a curator's one-line note | A fixed [poster line](#poster-lines-pr-1) for the item type, with the place name right under it. A curator's note goes under "why this place" |
 | 2 | A neighborhood after the category ("flushing") | We store no neighborhood names | The category alone |
 | 3 | Facts rows for saved spots and past visits | No data | Leave the rows out. Keep "serves 1, or bring someone" |
 | 4 | Art made for the exact place | One item per kind of place is the rule | That kind's sticker, or the star |
 | 5 | A route drawn along the streets | Larper has no routing. A straight line would cut through buildings, and a routing service would get people's locations | No route line. "Directions" opens a maps app, as today |
-| 6 | The blob walking the route, and a wavy line showing progress | Both need a route | The blob stands at your real position. The wavy line shows how much closer you are than when you accepted, for that visit only, and nothing is saved |
+| 6 | The blob walking the route, and a wavy line showing progress | Both need a route | The blob stands at your real position. The wavy line shows how much closer you are than when you accepted, for that visit only, and nothing is saved. **It's hidden** when location is off or too rough, or there's no starting distance. It never shows a stand-in distance and never changes the check-in rule |
 | 7 | Wobbly hand-drawn lines | Map tiles are exact shapes and can't be redrawn by hand | Texture and lettering carry the feel. The prototype tests a wobbly line pattern |
-| 8 | Fish, ripples and trees placed by hand | There's no artist per lake | Repeating tiles. Fish show up in all water |
+| 8 | Fish, ripples and trees placed by hand | There's no artist per lake | Repeating tiles, with fish rare enough that repeats aren't obvious |
 | 9 | A flat map, turned 14° | The live map opens tilted in 3D, lined up with the street grid | Scrapbook opens flat, lined up with the grid. The 3D button stays |
 | 10 | "been there" and "busy" when you say no | The API has four reasons: not my thing, too far, not today, closed | Those four. "Been there" would need an API change |
-| 11 | "wait, show me again" after "not today" | A skipped quest can't come back | Leave it out for the pilot, or approve an API change |
+| 11 | "wait, show me again" after "not today" | Once a skip is sent, the quest can't come back | **Keep it.** Nothing is sent until a reason is picked, so there's nothing to undo. See ["not today"](#not-today-pr-1) for the rules and one open question |
 | 12 | "next one's tomorrow" after saying no | Not true: the first lead moves up | "noted. here's another one." With no leads left: "noted. that's all for today." |
-| 13 | Big background words on the landing posters ("swirl", "flash", "steam") | They're about 1.3:1, and the rule is 4.5:1 for all text | Treat them as artwork: baked in, hidden from screen readers. Needs an exception to the rule |
+| 13 | Big background words on the landing posters ("swirl", "flash", "steam") | They're about 1.3:1, and the rule is 4.5:1 for all text | Approved exception, for decorative background words only: baked into the art, hidden from screen readers, never the only place something is said |
 | 14 | "get today's quest" on the landing page | Signed-out visitors have no quest | The same button style with today's real actions: try the demo or sign up, and sign in |
 | 15 | A clock in the header | Phones already show one | Leave it out |
 | 16 | Big stickers with space around them | #192 shows six. A full month has up to 31, which would bury each other at that size | Same size up to about 12, then smaller as the month fills. The list always shows everything |
@@ -226,6 +296,11 @@ dusk and night. Each PR shows its own to the owner in screenshots before it's re
 - **Slice 0's Playwright suite** (`apps/web/e2e`): the behavior contract, by role and name. Each PR runs it
   on both looks. Misses: how anything looks, and Clerk's real forms.
 - **Today's unit tests:** each screen's tests run against both views. Misses: layout.
+- **Poster lines:** every type has a line, the lines match the table above word for word, and the place name
+  is the main heading.
+- **"not today":** nothing is sent on opening "why not?", going back or closing the page. Each reason sends the
+  skip, then the reason.
+- **The wavy line:** hidden with location off, too rough, or no starting distance.
 - **Quest facts:** every row, present and left out, and each hours case above (unverified, unknown, open,
   closed, over 180 days, confirmed by people but unverified). One browser test each with location on and
   off, and with long values at 390px and 200% text.
@@ -251,8 +326,8 @@ alongside it.
 |---|---|---|---|
 | 0 | **Safety net** and the two fixes below (#187, #189, #191, merged) | – | done |
 | – | **Speed work** (its own plan): extracts `useQuestScreen` | – | merged, targets met |
-| P | **Map prototype** in `/lab` | – | the five questions answered, and the owner approves it |
-| 1 | **Quest and map:** the flag, tokens, fonts, baked art, dock, both page shells; the quest card and facts label, leads, notices and state cards; the live map | speed work, P | facts tests pass; suite, axe, contrast and speed green with the look on; download size with the flag off compared with `main` |
+| P | **Map prototype** in `/lab` | – | the six questions answered, and the owner approves it |
+| 1 | **Quest and map:** the flag, tokens, fonts, baked art, dock, both page shells; the quest card with its poster line and facts label, "not today", leads, notices and state cards; the live map | speed work, P | facts, poster line and "not today" tests pass; suite, axe, contrast and speed green with the look on; download size with the flag off compared with `main` |
 | S | **Kept stickers, database and API** ([its plan](journal-stickers.md)) | – | export, delete and ownership tests pass |
 | 2 | **Check-in and journal:** checked in, too far, too rough, location off; the sticker, caption, month page and list | 1, S | check-in and journal tests in both looks; every message still announced; the sticker plan's finish condition |
 | 3 | **Landing and sign-in:** landing, sign-in, sign-up and Clerk's theme | 1 | baseline tests for these pages added first, on today's look; Clerk's real forms checked on a preview |
@@ -279,7 +354,9 @@ stays in the lab until then.
   Recommended: save the choice on the device, so it's known before the first screen draws and needs no
   database change. The cost is choosing again on a second device. Rejected: a cookie the server reads,
   because it would make every page render on request.
-- **Landing and sign-in stay scrapbook** in every look, because a signed-out visitor has no profile.
+- **Landing and sign-in stay scrapbook** when clean arrives, because a signed-out visitor has no profile.
+  Retro brings its own TV front door later.
+- **The poster line** shows smaller, under the place name.
 - **The blob's rules in clean:** it never covers text or controls, and every control, pin and line of text
   counts as an obstacle, found from the page itself. Its speech bubble counts as part of it. It leaves at
   once when a card moves over it. While held it follows your finger, then walks to clear space. With no
@@ -310,7 +387,8 @@ or data change beyond kept stickers. Turning the flag on.
 ## Before the pilot starts
 
 **Decided by the owner**
-- [ ] Every row in [What can't ship as drawn](#what-cant-ship-as-drawn) has an answer.
+- [x] Every row in [What can't ship as drawn](#what-cant-ship-as-drawn) has an answer (2026-12-21).
+- [ ] The open question under ["not today"](#not-today-pr-1) has an answer.
 - [ ] The map prototype is approved.
 - [ ] The states #192 doesn't draw are approved from screenshots.
 
