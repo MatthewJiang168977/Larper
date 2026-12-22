@@ -18,7 +18,7 @@ This was the A1 plan (`a1-real-screens.md`). Stickers and captions have their ow
 | Second look | Clean, chosen with a switch in the profile. Its PRs come after scrapbook's |
 | Third look | Retro. Not planned here |
 | Landing and sign-in | Scrapbook, for the pilot. The TV front door comes with retro |
-| Quest card headline | One fixed poster line per item type, with the place name right under it. See [Poster lines](#poster-lines-pr-1) |
+| Quest card headline | One fixed poster line per place type, with the place name right under it. See [Poster lines](#poster-lines-pr-1) |
 | Settings, privacy and account pages | Simple: scrapbook colors and fonts, no collage |
 | Map | Our live MapLibre map, restyled to match #192's drawn one. Real streets, not an illustration |
 | Quest details | The "quest facts" label. Only rows with real data. Unverified hours never look confirmed |
@@ -79,8 +79,9 @@ the forms themselves, so a second look can't leak into sign-in later.
 
 ### Poster lines (PR 1)
 
-The quest card's big headline is one fixed line per item type. The place name sits directly under it. The
+The quest card's big headline is one fixed line per place type. The place name sits directly under it. The
 types and the first-match order are the ones in [journal-stickers.md](journal-stickers.md#sticker-types).
+Its [extras](journal-stickers.md#extras) have no line, because no place ever gets one.
 
 | Type | Line |
 |---|---|
@@ -93,6 +94,7 @@ types and the first-match order are the ones in [journal-stickers.md](journal-st
 | `pizza` | eat it standing up |
 | `taco` | its never just taco tuesday |
 | `pastry` | get one for now and one for later |
+| `boba` | full sugar. don't flinch. |
 | `tea` | order the thing you can't pronounce |
 | `music` | find a song you've never heard |
 | `disco` | go before you feel ready |
@@ -117,12 +119,13 @@ types and the first-match order are the ones in [journal-stickers.md](journal-st
 - **The wording is the owner's.** Copy the lines exactly, spelling and punctuation included.
 - **It's a dare, not a requirement.** The line never affects check-in, picks or "why this place", and never
   claims a fact about the place.
-- **One reviewed file** holds all 29 lines, with no database table. A test fails if a type has no line.
+- **One reviewed file** holds all 30 lines, with no database table. A test fails if a place type has no line, or
+  if an extra has one.
 - **Screen readers** get the place name as the main heading, then the line. So the name comes first in the
   page's code, and CSS puts the line above it.
 - **A curator's note** goes under "why this place", where it already shows today. It's never the headline.
 - **The type comes from the place's tags**, which the web app already receives. The sticker API uses the
-  same table, and a test fails if the two disagree, so the poster and the sticker always match.
+  same table, and a test fails if the two disagree, so the poster and the sticker a check-in gives always match.
 - **Other looks:** clean shows the same line, smaller, under the place name. Retro uses it as its headline.
 
 ### "not today" (PR 1)
@@ -269,10 +272,10 @@ own OK.
 
 | # | In #192 | Why it can't | Decision |
 |---|---|---|---|
-| 1 | A written headline per quest ("find the counter under the escalator") | We have no such text. Some places have a curator's one-line note | A fixed [poster line](#poster-lines-pr-1) for the item type, with the place name right under it. A curator's note goes under "why this place" |
+| 1 | A written headline per quest ("find the counter under the escalator") | We have no such text. Some places have a curator's one-line note | A fixed [poster line](#poster-lines-pr-1) for the place type, with the place name right under it. A curator's note goes under "why this place" |
 | 2 | A neighborhood after the category ("flushing") | We store no neighborhood names | The category alone |
 | 3 | Facts rows for saved spots and past visits | No data | Leave the rows out. Keep "serves 1, or bring someone" |
-| 4 | Art made for the exact place | One item per kind of place is the rule | That kind's sticker, or the star |
+| 4 | Art made for the exact place | One item per kind of place is the rule | That kind's sticker, or the star. People can swap to an [extra](journal-stickers.md#extras) |
 | 5 | A route drawn along the streets | Larper has no routing. A straight line would cut through buildings, and a routing service would get people's locations | No route line. "Directions" opens a maps app, as today |
 | 6 | The blob walking the route, and a wavy line showing progress | Both need a route | The blob stands at your real position. The wavy line shows how much closer you are than when you accepted, for that visit only, and nothing is saved. **It's hidden** when location is off or too rough, or there's no starting distance. It never shows a stand-in distance and never changes the check-in rule |
 | 7 | Wobbly hand-drawn lines | Map tiles are exact shapes and can't be redrawn by hand | Texture and lettering carry the feel. The prototype tests a wobbly line pattern |
@@ -296,7 +299,7 @@ dusk and night. Each PR shows its own to the owner in screenshots before it's re
 - **Slice 0's Playwright suite** (`apps/web/e2e`): the behavior contract, by role and name. Each PR runs it
   on both looks. Misses: how anything looks, and Clerk's real forms.
 - **Today's unit tests:** each screen's tests run against both views. Misses: layout.
-- **Poster lines:** every type has a line, the lines match the table above word for word, and the place name
+- **Poster lines:** every place type has a line and no extra does, the lines match the table above word for word, and the place name
   is the main heading.
 - **"not today":** nothing is sent on opening "why not?", going back or closing the page. Each reason sends the
   skip, then the reason.
@@ -395,7 +398,8 @@ or data change beyond kept stickers. Turning the flag on.
 **Built and merged, with CI green**
 - [ ] The speed work.
 - [ ] PRs 1 to 4, and the kept stickers database and API.
-- [ ] The new stickers: tea, coffee, pastry and pizza.
+- [ ] The new stickers: tea, boba, coffee, pastry and pizza.
+- [ ] The 12 extras, offered under "swap sticker".
 
 **Proven**
 - [ ] Speed targets met with scrapbook on: under 1.8 s, under 0.3 s and under 50 ms.
