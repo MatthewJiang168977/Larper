@@ -153,9 +153,9 @@ other type, so the server and the database check accept 42 types: 30 place types
 | little guys | `blob` | blob | `blob` |
 | little guys | `trust-me` | trust me | `smug` |
 | little guys | `made-it` | made it | `happy` |
-| little guys | `closed` | closed | `sleepy` |
+| little guys | `sleepy` | closed | `sleepy` |
 | little guys | `bwa` | bwa | `bwa` |
-| little guys | `not-today` | not today | `no` |
+| little guys | `grumpy` | not today | `no` |
 | little guys | `frog-mode` | frog mode | `frog` |
 | others | `rat` | rat | `rat` |
 | others | `cherries` | cherries | `cherries` |
@@ -166,6 +166,8 @@ other type, so the server and the database check accept 42 types: 30 place types
 - **Never given by a check-in.** The place's own sticker always comes first. Extras appear only under
   "swap sticker", not under "add a sticker".
 - **They never match a tag,** and they have no [poster line](real-screens.md#poster-lines-pr-1).
+- **`sleepy` and `grumpy` are only the stored names.** People see "closed" and "not today". Those two names
+  already mean skip reasons, so the types don't use them.
 - **`star` and `denim-star` are different types.** `star` is the red one places fall back to.
 - **Retro** has no pixel versions, so there an extra shows the star, like any type without art.
 
