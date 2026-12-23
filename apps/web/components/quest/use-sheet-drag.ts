@@ -66,6 +66,7 @@ function createSheet() {
   let y = 0;
   let velocity = 0;
   let frame = 0;
+  let dragging = false;
   let endPress = () => {};
 
   const draw = (next: number) => {
@@ -81,8 +82,12 @@ function createSheet() {
       el = to;
       options = now;
     },
-    /** Straight there. */
+    /**
+     * Straight there. Not under a finger: the sheet's size can change mid-drag (the map's
+     * buttons arrive and move the notices by a pixel), and letting go settles it anyway.
+     */
     set(to: number) {
+      if (dragging) return;
       stop();
       draw(to);
     },
@@ -115,6 +120,7 @@ function createSheet() {
         if (origin === null) {
           if (Math.hypot(e.pageX - press.pageX, moved) < DRAG_PX) return;
           origin = y;
+          dragging = true;
           options?.onStart();
         }
         draw(resist(origin + moved, options?.range ?? 0));
@@ -134,6 +140,7 @@ function createSheet() {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", lift);
         window.removeEventListener("pointercancel", lift);
+        dragging = false;
         endPress = () => {};
       };
     },
