@@ -1,12 +1,10 @@
 import type { PlaceView } from "@/lib/api";
-import { formatDistance } from "@/lib/format";
 import { readHours } from "@/lib/hours";
 import { estimateWalk, type LatLng } from "@/lib/walk";
 import { confirmedBy, hoursWords, MAY_DIFFER, STALE, UNVERIFIED } from "./hours-words";
-import { humanize } from "./why-lines";
 
 export interface Fact {
-  name: "walk" | "kind" | "hours" | "today" | "kitchen" | "bar";
+  name: "walk" | "hours" | "today" | "kitchen" | "bar";
   value: string;
 }
 
@@ -25,15 +23,16 @@ export function questFacts(
 ) {
   const rows: Fact[] = [];
   const walk = standIn ? null : estimateWalk(from, place, place.distanceM);
-  if (walk) rows.push({ name: "walk", value: `about ${walk.minutes} min · ${formatDistance(walk.distanceM)}, estimated` });
-  if (place.category) rows.push({ name: "kind", value: humanize(place.category) });
+  if (walk) rows.push({ name: "walk", value: `about ${walk.minutes} min` });
 
   const hours = readHours(place.hours);
   const words = hours.status === "known" ? hoursWords(hours, now) : null;
   const sure = words !== null && words.state !== "unknown";
-  if (words) {
+  if (words && hours.status === "known") {
+    // "closes 9 pm" already says it, unless they close and open again later today.
+    const said = sure && words.closes && hours.today.length === 1;
     const regular: Fact[] = [
-      ...(words.today ? [{ name: "today" as const, value: words.today }] : []),
+      ...(words.today && !said ? [{ name: "today" as const, value: words.today }] : []),
       ...words.services.map((s) => ({ name: s.kind, value: s.text })),
     ];
     if (sure) rows.push({ name: "hours", value: words.stale ? `${words.now} · ${STALE}` : words.now }, ...regular);
@@ -43,8 +42,10 @@ export function questFacts(
       /** The regular hours, for under the warning when today's are in doubt. */
       regular: sure ? [] : regular,
       source: words.source,
+      /** Not said in a row, so it has to be said beside the source. */
+      stale: !sure && words.stale,
       confirmed: confirmedBy(place.openConfirmations),
     };
   }
-  return { rows, warning: UNVERIFIED, regular: [], source: null, confirmed: confirmedBy(place.openConfirmations) };
+  return { rows, warning: UNVERIFIED, regular: [], source: null, stale: false, confirmed: confirmedBy(place.openConfirmations) };
 }

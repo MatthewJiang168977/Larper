@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeckItem, PlaceView, QuestView } from "@/lib/api";
 import { formatDistance } from "@/lib/format";
-import { hoursSearchUrl, QuestSheet } from "./quest-sheet";
+import { hoursSearchUrl } from "@/lib/web-url";
+import { QuestSheet } from "./quest-sheet";
 import { DOCK_MIN_WIDTH_PX, DOCK_RESERVED_PX } from "./dock";
 import { fullHeight } from "./sheet-snap";
 

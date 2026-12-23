@@ -43,3 +43,9 @@ export function fit(art: { width: number; height: number }, boxW: number, boxH: 
   const scale = Math.min(boxW / (art.width - 2 * pad), boxH / (art.height - 2 * pad));
   return { width: Math.round(art.width * scale), height: Math.round(art.height * scale) };
 }
+
+/** What's stuck on the poster when there's no quest. Loading has none: nothing to swap out. */
+export const STATE_ART: Partial<Record<string, typeof serve>> = {
+  "me-error": tape, "today-error": tape, surveying: pigeon, "survey-overdue": coffee,
+  "outside-city": stamp, "outside-demo": stamp, empty: fish,
+};

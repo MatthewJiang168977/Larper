@@ -61,6 +61,8 @@ export function hoursWords(hours: KnownHours, now: Date) {
     /** Today's regular hours, or "closed today"; null when there are none to show. */
     today: spans || (closedToday ? "closed today" : null),
     closedToday,
+    /** `now` says when it closes. */
+    closes: state === "open" && !!at && nextChange?.to === "closed",
     services: hours.services.flatMap((s) => {
       const text = formatSpans(s.today) || (s.today.length === 0 && s.state === "closed" ? "closed today" : null);
       return text ? [{ kind: s.kind, text }] : [];

@@ -2,20 +2,18 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { placeTypeOf } from "@/components/quest/place-types";
-import { POSTER_LINES } from "@/components/quest/poster-lines";
-import { questFacts } from "@/components/quest/quest-facts";
-import { type QuestScreenModel, SKIP_REASONS } from "@/components/quest/use-quest-screen";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { DEMO_REASONS } from "@/components/quest/demo-notice";
+import type { QuestScreenModel, StateMessage } from "@/components/quest/use-quest-screen";
 import { humanize } from "@/components/quest/why-lines";
-import type { PlaceView, QuestView } from "@/lib/api";
-import { formatDistance } from "@/lib/format";
-import { estimateWalk } from "@/lib/walk";
-import { fit, type Mood, stickerFor } from "./art";
+import type { DeckItem, QuestView, SkipReason } from "@/lib/api";
+import { fit, STATE_ART } from "./art";
 import gingham from "./art/gingham.webp";
 import plaid from "./art/plaid.webp";
+import { BLOB_LINES, type BlobLine } from "./blob-lines";
 import { Dock } from "./dock";
 import { Mascot } from "./mascot";
+import { distanceWords, Note, PosterFrame, QuestActions, QuestCard } from "./quest-card";
 import "./fonts.css";
 import "./tokens.css";
 import "./quest-screen.css";
@@ -23,6 +21,15 @@ import "./quest-screen.css";
 const QuestMap = dynamic(() => import("@/components/map/larper-os-quest-map"), { ssr: false });
 
 type Side = "card" | "map";
+
+// Room for the card and the map side by side. quest-screen.css has the same width.
+const WIDE = "(min-width: 900px)";
+const onWide = (changed: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", changed);
+  return () => m.removeEventListener("change", changed);
+};
+const useWide = () => useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
 
 /** True once `ready` has painted and the browser has nothing better to do. */
 function useIdleAfter(ready: boolean) {
@@ -39,76 +46,113 @@ function useIdleAfter(ready: boolean) {
   return idle;
 }
 
-/** The map's distances are from a spot we picked, not from the person. */
-const standsIn = ({ loc, demo }: QuestScreenModel) => loc?.source === "demo" && !demo;
-
 /** Scrapbook's quest screen (#192). What it shows and does is useQuestScreen's. */
 export function ScrapbookQuestScreen({ screen, previewControls }: { screen: QuestScreenModel; previewControls?: React.ReactNode }) {
-  const { shown, quest, loc } = screen;
+  const { shown, quest, deck, selectedId, loc } = screen;
+  const wide = useWide();
   // The card before you accept, the map after. The other is a tap away, until the quest moves on.
   const stage = quest ? `${quest.id} ${quest.status}` : "";
   const [turned, setTurned] = useState<{ stage: string; side: Side } | null>(null);
-  const onQuest = shown.kind === "quest";
-  const side: Side = !onQuest || !quest ? "card" : turned?.stage === stage ? turned.side : quest.status === "accepted" ? "map" : "card";
-  const turn = (to: Side) => setTurned({ stage, side: to });
+  // "why not?" is open for this stage. It only asks: nothing is sent until there's a reason.
+  const [askingAt, setAskingAt] = useState<string | null>(null);
+  /** The quest they said no to, for what the blob says next. */
+  const [dropped, setDropped] = useState<string | null>(null);
   const [controls, setControls] = useState<HTMLDivElement | null>(null);
   // The map gets ready behind the card, after it, so turning to it shows it at once.
+  const onQuest = shown.kind === "quest";
   const idle = useIdleAfter(screen.showMap && onQuest);
 
   if (shown.kind === "onboarding") {
     return (
       <Frame side="card">
-        <Page mood="smug" says="hi. you're new.">
-          <section className="sb-card sb-state">
-            <h1>First, what are you into?</h1>
-            <p>Swipe through a few vibes so the quests fit you.</p>
-            <div className="sb-actions"><Link href="/onboarding" className="sb-button" data-main>set your vibes</Link></div>
+        <Page line="newHere">
+          <section className="sb-card" data-state="onboarding">
+            <div className="sb-foot">
+              <p>Swipe through a few vibes so the quests fit you.</p>
+              <div className="sb-actions"><Link href="/onboarding" className="sb-button" data-main>set your vibes</Link></div>
+            </div>
+            <PosterFrame line={<h1>First, what are you into?</h1>} />
           </section>
         </Page>
       </Frame>
     );
   }
 
+  const backup = deck.find((d) => d.place.id === selectedId && d.place.id !== quest?.place.id);
+  const item = backup ?? quest ?? deck[0];
+  const asking = askingAt === stage && !backup;
+  const side: Side = wide || !onQuest || !item ? "card" : turned?.stage === stage ? turned.side : quest?.status === "accepted" ? "map" : "card";
+  const turn = (to: Side) => setTurned({ stage, side: to });
+  const ask = (on: boolean) => {
+    setAskingAt(on ? stage : null);
+    if (on) turn("card");
+  };
+  const giveReason = async (reason: SkipReason) => {
+    if (quest && (await screen.setAsideBecause(reason))) setDropped(quest.id);
+  };
+  const line = lineFor(screen, { asking, backup: item !== quest, dropped, side });
+
   return (
-    <Frame side={side} previewControls={previewControls} onHome={() => turn("card")}>
-      {!onQuest && (
-        <Page mood="sleepy" says="hang on.">
-          <section key={shown.kind} className="sb-card sb-state" role={shown.role}>
-            <h1>{shown.label}</h1>
-            {shown.body && <p>{shown.body}</p>}
-            {shown.action && (
-              <div className="sb-actions">
-                <button className="sb-button" data-main onClick={shown.action.onClick} disabled={shown.action.disabled}>{shown.action.text}</button>
-              </div>
-            )}
-          </section>
+    <Frame side={wide && onQuest ? "both" : side} previewControls={previewControls} onHome={() => turn("card")}>
+      {side === "card" ? (
+        <Page line={line} notice={<Notices screen={screen} />}>
+          {onQuest && item ? (
+            <>
+              <QuestCard key={item.place.id} screen={screen} item={item} asking={asking} onAsk={ask} onReason={(r) => void giveReason(r)} onMap={wide ? undefined : () => turn("map")} />
+              {!wide && <p className="sb-under"><button onClick={() => turn("map")}>see it on the map</button></p>}
+            </>
+          ) : (
+            shown.kind !== "quest" && <StateCard key={shown.kind} state={shown} />
+          )}
         </Page>
+      ) : (
+        <>
+          <Top notice={<Notices screen={screen} />} />
+          {item && <MapSheet screen={screen} item={item} line={line} onCard={() => turn("card")} onNo={() => ask(true)} />}
+        </>
       )}
-      {onQuest && quest && (side === "card"
-        ? <QuestPage key={stage} screen={screen} quest={quest} onMap={() => turn("map")} />
-        : <MapSheet screen={screen} quest={quest} onCard={() => turn("card")} />)}
       {loc && screen.showMap && (idle || side === "map") && (
-        <div className="sb-map" inert={side !== "map"}>
+        <div className="sb-map" inert={side !== "map" && !wide}>
           <div ref={setControls} className="sb-map-controls" />
-          <QuestMap me={loc} quest={quest} deck={screen.deck} selectedId={screen.selectedId} onSelect={screen.select} bottomInset={260} controlsHost={controls} />
+          <QuestMap me={loc} quest={quest} deck={deck} selectedId={selectedId} onSelect={screen.select} bottomInset={wide ? 0 : 260} controlsHost={controls} />
         </div>
       )}
     </Frame>
   );
 }
 
+/** What the blob has to say about all this. */
+function lineFor({ shown, quest, checkIn, banner, fixing }: QuestScreenModel, { asking, backup, dropped, side }: {
+  asking: boolean; backup: boolean; dropped: string | null; side: Side;
+}): BlobLine {
+  switch (shown.kind) {
+    case "onboarding": return "newHere";
+    case "locating": return "locating";
+    case "loading": return "loading";
+    case "me-error": case "today-error": return "failed";
+    case "surveying": return "surveying";
+    case "survey-overdue": return "surveySlow";
+    case "outside-city": case "outside-demo": return "outside";
+    case "empty": return dropped ? "noneLeft" : "empty";
+  }
+  if (fixing) return "checking";
+  if (checkIn?.tone === "rejected") return "notThere";
+  if (banner) return "failed";
+  if (asking) return "whyNot";
+  if (backup) return "backup";
+  if (quest?.status === "completed") return "done";
+  if (quest?.status === "accepted") return side === "map" ? "walking" : "accepted";
+  return dropped && dropped !== quest?.id ? "another" : "offered";
+}
+
 function Frame({ side, children, previewControls, onHome }: {
-  side: Side;
+  side: Side | "both";
   children: React.ReactNode;
   previewControls?: React.ReactNode;
   onHome?: () => void;
 }) {
   return (
     <main className="scrapbook sb-quest" data-side={side}>
-      <header className="sb-top">
-        <Mascot mood="mark" width={32} height={30} />
-        <b>larper</b>
-      </header>
       {previewControls && <div className="sb-preview">{previewControls}</div>}
       {children}
       <Dock at="quest" onHere={onHome} />
@@ -116,18 +160,33 @@ function Frame({ side, children, previewControls, onHome }: {
   );
 }
 
+function Top({ notice }: { notice?: React.ReactNode }) {
+  return (
+    <header className="sb-top">
+      <Mascot mood="mark" width={32} height={30} />
+      <b>larper</b>
+      {notice}
+    </header>
+  );
+}
+
+function Blob({ line }: { line: BlobLine }) {
+  return <p className="sb-say" role="status">{BLOB_LINES[line][1]}</p>;
+}
+
 /** Denim, two scraps of cloth, the blob with something to say, and a card. */
-function Page({ mood, says, children }: { mood: Mood; says: string; children: React.ReactNode }) {
+function Page({ line, notice, children }: { line: BlobLine; notice?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="sb-page sb-cloth">
       {/* eslint-disable @next/next/no-img-element -- already baked small */}
       <img className="sb-scrap sb-gingham" src={gingham.src} width={170} height={236} alt="" />
       <img className="sb-scrap sb-plaid" src={plaid.src} width={190} height={226} alt="" />
       {/* eslint-enable @next/next/no-img-element */}
-      <div className="sb-scroll">
+      <div className="sb-column">
+        <Top notice={notice} />
         <div className="sb-hi">
-          <Mascot mood={mood} width={88} height={84} />
-          <p className="sb-say" role="status">{says}</p>
+          <Mascot mood={BLOB_LINES[line][0]} width={88} height={84} />
+          <Blob line={line} />
         </div>
         {children}
       </div>
@@ -135,102 +194,88 @@ function Page({ mood, says, children }: { mood: Mood; says: string; children: Re
   );
 }
 
-function QuestPage({ screen, quest, onMap }: { screen: QuestScreenModel; quest: QuestView; onMap: () => void }) {
-  const { place } = quest;
-  // "not today" only asks. Nothing is sent until there's a reason.
-  const [asking, setAsking] = useState(false);
-  const notToday = useRef<HTMLButtonElement>(null);
-  const firstReason = useRef<HTMLButtonElement>(null);
-  const asked = useRef(false);
-  useEffect(() => {
-    if (asking) firstReason.current?.focus({ preventScroll: true });
-    else if (asked.current) notToday.current?.focus({ preventScroll: true });
-    asked.current = asking;
-  }, [asking]);
-
+/** Instead of a quest: what's going on, and what to do about it. */
+function StateCard({ state }: { state: StateMessage }) {
+  const art = STATE_ART[state.kind];
   return (
-    <Page mood={asking ? "no" : "smug"} says={asking ? "fine." : "ok this one's good. trust me"}>
-      <section className="sb-card" aria-label="Quest details" data-asking={asking || undefined}>
-        <div className="sb-body">
-          <h1 className="sb-name">{place.name}</h1>
-          <p className="sb-sub">{humanize(place.category)}</p>
-          {asking ? (
-            <div className="sb-why">
-              <h2 id="why-not">why not?</h2>
-              <ul aria-labelledby="why-not">
-                {SKIP_REASONS.map(({ reason, label }, i) => (
-                  <li key={reason}>
-                    <button ref={i === 0 ? firstReason : undefined} disabled={screen.busy} onClick={() => void screen.setAsideBecause(reason)}>{label}</button>
-                  </li>
-                ))}
-              </ul>
-              <button className="sb-back" onClick={() => setAsking(false)}>wait, show me again</button>
+    <section className="sb-card" data-state={state.kind} data-waiting={state.placeholder || undefined} role={state.role}>
+      {state.placeholder ? (
+        <div className="sb-blank" aria-hidden="true"><i /><i /><i /><i /></div>
+      ) : (
+        <div className="sb-foot">
+          {state.body && <p>{state.body}</p>}
+          {state.action && (
+            <div className="sb-actions">
+              <button className="sb-button" data-main onClick={state.action.onClick} disabled={state.action.disabled}>{state.action.text}</button>
             </div>
-          ) : (
-            <>
-              <Facts place={place} screen={screen} />
-              {quest.status === "offered" && (
-                <div className="sb-actions">
-                  <button ref={notToday} className="sb-button" disabled={screen.busy} onClick={() => setAsking(true)}>not today</button>
-                  <button className="sb-button" data-main disabled={screen.busy} onClick={() => void screen.act("accept")}>accept quest</button>
-                </div>
-              )}
-            </>
           )}
         </div>
-        <Poster place={place} />
-      </section>
-      <p className="sb-under"><button onClick={onMap}>see it on the map</button></p>
-    </Page>
-  );
-}
-
-function Poster({ place }: { place: PlaceView }) {
-  const type = placeTypeOf(place.tags);
-  const art = stickerFor(type);
-  return (
-    <div className="sb-poster" data-type={type}>
-      <svg className="sb-poster-bars" viewBox="0 0 362 196" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="var(--sb-mango-dark)" d="M232 24h140v15H232zM250 50h122v15H250zM232 76h140v15H232zM262 102h110v15H262zM240 128h132v15H240zM0 168h210v9H0zM0 182h180v14H0z" />
-      </svg>
-      <p className="sb-poster-line">{POSTER_LINES[type]}</p>
-      <span className="sb-hero">
+      )}
+      <PosterFrame line={<h1>{state.label}</h1>}>
         {/* eslint-disable-next-line @next/next/no-img-element -- already baked small */}
-        <img src={art.src} alt="" {...fit(art, 160, 222)} />
-      </span>
-    </div>
+        {art && <img src={art.src} alt="" {...fit(art, 160, 222)} />}
+      </PosterFrame>
+    </section>
   );
 }
 
-function Facts({ place, screen }: { place: PlaceView; screen: QuestScreenModel }) {
-  const [now] = useState(() => new Date());
-  const facts = questFacts(place, { from: screen.loc, standIn: standsIn(screen), now });
+function MapSheet({ screen, item, line, onCard, onNo }: {
+  screen: QuestScreenModel;
+  item: QuestView | DeckItem;
+  line: BlobLine;
+  onCard: () => void;
+  onNo: () => void;
+}) {
+  const { place } = item;
+  const quest = item === screen.quest ? screen.quest : null;
   return (
     <>
-      {facts.rows.length > 0 && (
-        <div className="sb-facts">
-          <h2>quest facts</h2>
-          <p>serves 1, or bring someone</p>
-          <dl>{facts.rows.map(({ name, value }) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <div className="sb-talk"><Blob line={line} /></div>
+      <section className="sb-sheet" aria-label={quest ? "Quest details" : "Backup details"}>
+        <h1>{place.name}</h1>
+        <p className="sb-sub">
+          <span>{distanceWords(screen, place) ?? humanize(place.category)}</span>
+          <button className="sb-link" onClick={onCard}>back to the card</button>
+        </p>
+        {quest && <Note screen={screen} />}
+        <div className="sb-actions">
+          {quest
+            ? <QuestActions screen={screen} status={quest.status} onNo={onNo} />
+            : screen.quest && <button className="sb-button" data-wide onClick={() => screen.select(screen.quest!.place.id)}>back to today&apos;s quest</button>}
         </div>
-      )}
-      {facts.warning && <p className="sb-warning">{facts.warning}</p>}
+      </section>
     </>
   );
 }
 
-function MapSheet({ screen, quest, onCard }: { screen: QuestScreenModel; quest: QuestView; onCard: () => void }) {
-  const { place, status } = quest;
-  const walk = estimateWalk(screen.loc, place, place.distanceM);
+/** What's true for the whole screen, as a tag in its corner: the words are a tap away. */
+function Notices({ screen }: { screen: QuestScreenModel }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const { loc, demo } = screen;
+  // With nothing else to show, the card says it.
+  const survey = screen.shown.kind === "quest" ? screen.survey : null;
+  const away = loc?.source === "demo" ? loc : null;
+  if (!away && !survey) return loc?.note ? <p className="sb-tag">{loc.note}</p> : null;
+  const spot = away?.spot ?? "Washington Square";
+  const reason = away?.reason ?? "unavailable";
   return (
-    <section className="sb-sheet" aria-label="Quest details">
-      <h1>{place.name}</h1>
-      <p className="sb-sub">{standsIn(screen) ? humanize(place.category) : `${formatDistance(walk.distanceM)} · about ${walk.minutes} min walk, estimated`}</p>
-      <div className="sb-actions">
-        <button className="sb-button" onClick={onCard}>back to the card</button>
-        {status === "offered" && <button className="sb-button" data-main disabled={screen.busy} onClick={() => void screen.act("accept")}>accept quest</button>}
-        {status === "accepted" && <button className="sb-button" data-main disabled={screen.busy} onClick={() => void screen.act("complete")}>i&apos;m here</button>}
+    <div className="sb-notice">
+      <button className="sb-tag" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {away ? (demo ? `demo · ${spot}` : `showing ${spot}`) : survey!.overdue ? "still mapping" : "mapping nearby…"}
+        <span aria-hidden="true">{open ? " ▴" : " ▾"}</span>
+      </button>
+      <div id={id} hidden={!open} className="sb-notice-more">
+        {away && (
+          <>
+            <p><b>{demo ? `You're exploring ${spot}, the demo's home base.` : `You're exploring ${spot}, not your own neighborhood.`}</b> {DEMO_REASONS[reason]}</p>
+            {reason !== "no-gps" && reason !== "outside" && (
+              <button className="sb-link" disabled={screen.locating} onClick={screen.retryLocation}>{screen.locating ? "looking…" : "use my location"}</button>
+            )}
+          </>
+        )}
+        {survey && <p>{survey.overdue ? "Still surveying" : "Surveying the area…"} mapping {survey.count} new {survey.count === 1 ? "district" : "districts"}</p>}
       </div>
-    </section>
+    </div>
   );
 }

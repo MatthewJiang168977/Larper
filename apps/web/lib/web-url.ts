@@ -16,3 +16,11 @@ export function telUrl(phone: unknown): string | null {
   const dialled = phone.replace(/[^\d+]/g, "");
   return /\d/.test(dialled) ? `tel:${dialled}` : null;
 }
+
+// Where we have no hours (most places), link to a maps search for the place,
+// centred on it so a same-name place elsewhere doesn't win. A plain link: no API call,
+// nothing stored. The documented `?api=1&query=` form has no way to centre the search,
+// and a visitor from out of town would get the nearest same-name place to them.
+export function hoursSearchUrl(place: { name: string; lat: number; lng: number }) {
+  return `https://www.google.com/maps/search/${encodeURIComponent(place.name)}/@${place.lat},${place.lng},18z`;
+}
