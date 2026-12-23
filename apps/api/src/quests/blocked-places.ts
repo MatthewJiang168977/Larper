@@ -101,6 +101,17 @@ export const CLOSED_PLACES: readonly ReviewedPlace[] = [
   { id: '53d59a21-5a7d-4b98-9bde-6c22e4cce385', name: 'West Side Kids' }, // closed July 2025
   { id: '8bd686c3-7737-4e7a-9d39-f0fb395bc595', name: 'Zenon Taverna' }, // closed November 2021
   { id: '6671e9e4-96c3-4191-aea4-7004fc969366', name: 'tea+ cafe' }, // marked permanently closed
+  // Reported closed by local news (evgrieve.com), found 22 December 2026.
+  { id: '965bc893-cc0b-4c91-a6ca-0eeffe6b58b3', name: 'Hunan Slurp' }, // closed October 2026
+  { id: '6e04c7fb-4eee-4dc3-8ea2-8b21189b5151', name: '886' }, // closed 31 August 2026
+  { id: '8a72de5c-eba4-4957-a80a-ac128a804b95', name: 'Double Zero' }, // closed September 2026
+  { id: '86f87743-a009-45f6-8eda-628073820873', name: '345 Cantina' }, // closed October 2026
+  { id: 'b5e14972-ff4c-4c24-a0fd-a8930512e5b2', name: 'Two Boots Pizza East Village' }, // 42 Avenue A; closed by August 2026
+  { id: '8738b0a9-41fd-4fcb-bd5e-57175125096d', name: 'Francis Kite Club' }, // space for lease August 2026
+  { id: 'cf4f277f-e1d1-4d02-b809-282b40976258', name: 'Pardon My French' }, // closed May 2026
+  { id: '623f359c-09f0-4742-bf92-f350906ce58f', name: 'Stoned Pizza' }, // replaced by December 2026
+  { id: 'ad98f5ab-e706-4a16-aa1e-19b393b21392', name: 'Karma Gallery' }, // 188 E 2nd St only; left by August 2026
+  { id: '14bd0d43-4658-4031-8624-d27ec3a95f02', name: 'White Trash' }, // reported in July 2026 as closing; not confirmed since
 ];
 
 /** Closed for now. Delete the line once the place says it is open again. */

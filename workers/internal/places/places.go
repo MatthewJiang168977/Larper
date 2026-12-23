@@ -125,7 +125,7 @@ func tagFile(path string, tax *taxonomy.Taxonomy, minConf float64, loc LocationC
 			return
 		}
 		out.rows = append(out.rows, []any{
-			p.OvertureID, *p.Name, *p.Lng, *p.Lat, p.Hierarchy, orNull(p.Brand),
+			p.OvertureID, shownName(p.OvertureID, *p.Name), *p.Lng, *p.Lat, p.Hierarchy, orNull(p.Brand),
 			taxonomy.ChainKey(*p.Name, str(p.Brand)),
 			res.Tags, taxonomy.VectorLiteral(res.Vec), float32(*p.Confidence),
 			orNull(p.Website), orNull(p.Instagram), orNull(p.Phone),

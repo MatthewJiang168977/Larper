@@ -8,6 +8,7 @@ export const TAKEN_OVER_HOSTS: readonly string[] = [
   'stockvintage.com', // Stock Vintage: for sale at a domain seller
   'joejrrestaurantnewyork.placesforlunch.online', // Joe Jr.: a domain for sale page
   'blueandgoldhomes.com', // Blue & Gold Tavern: a home builder
+  'airschampagneparlor.com', // Air's Champagne Parlor: forwards to a gambling site
 ];
 
 /** The place's website, or null when it is no longer the place's. */

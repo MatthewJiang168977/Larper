@@ -502,7 +502,7 @@ function Rest({
         <Links place={place} shareable={isQuest} />
 
         {!isQuest && (
-          // No promise about what a skip brings: the next quest is a different kind of place, so it
+          // No promise about what a skip brings: the next quest is usually a different kind of place, so it
           // is often not lead 1, and some leads can never be the quest (quests.service, pickQuest).
           <p className="mt-4 text-sm text-ink-soft">A backup nearby, not today&apos;s quest.</p>
         )}
