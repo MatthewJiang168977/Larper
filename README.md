@@ -241,6 +241,8 @@ flowchart LR
      offered (off by default; applied after the cache).
      On the cluster both are Helm values: `api.questGate.minConfidence` and `api.questGate.closedOnArrival`.
    - Candidates are scored in TypeScript, and the top 200 are cached for 10 min.
+   - **Community gardens** ([`gardens.ts`](apps/api/src/quests/gardens.ts)) are not offered from November to
+     March. In season they are leads, and the day's quest only with hours checked by hand. Applied after the cache.
    - The curator's "closed" and "bad fit" (`place_facts`, migration 0023) are applied after the cache.
      Curators are named in `ADMIN_USER_IDS` (Helm `api.adminUserIds`; on Oracle, `ADMIN_USER_IDS` in `~/.oci/larper-public.env`) and use `/admin/places`,
      by neighborhood and, to cover every taste, by onboarding card.
