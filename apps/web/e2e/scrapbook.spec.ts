@@ -211,6 +211,34 @@ test("asked for less motion, nothing moves", async ({ page }) => {
   }).length)).toBe(0);
 });
 
+test("asked for less motion, \"more\" jumps instead of gliding", async ({ page }) => {
+  test.skip(!phone(page), "a wide screen has room for it all");
+  await page.setViewportSize({ width: 375, height: 553 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(questScreen(page).accept).toBeVisible();
+  await expect(button(page, "more")).toBeVisible();
+  const moved = await page.evaluate(() => {
+    document.querySelector<HTMLElement>(".sb-more")!.click();
+    const scroller = document.querySelector(".sb-scroller")!;
+    const at = scroller.scrollTop;
+    return new Promise<number[]>((done) => setTimeout(() => done([at, scroller.scrollTop]), 600));
+  });
+  expect(moved[0]).toBeGreaterThan(0);
+  expect(moved[1]).toBe(moved[0]);
+});
+
+test("a map opened before it was ready doesn't start over", async ({ page }) => {
+  test.skip(!phone(page), "on a wide screen it's beside the card");
+  await page.addInitScript(() => { window.requestIdleCallback = () => 0; }); // never a quiet moment
+  await page.goto("/");
+  await button(page, "see it on the map").click();
+  const map = await page.locator(".maplibregl-map").elementHandle();
+  await button(page, "back to the card").click();
+  await expect(questScreen(page).accept).toBeVisible();
+  expect(await map!.evaluate((el) => el.isConnected)).toBe(true);
+});
+
 test("the card doesn't move once it's up", async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { shifts: number };

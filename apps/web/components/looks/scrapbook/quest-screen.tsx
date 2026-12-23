@@ -74,6 +74,9 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   // The map gets ready behind the card, after it, so turning to it shows it at once.
   const onQuest = shown.kind === "quest";
   const idle = useIdleAfter(screen.showMap && onQuest);
+  const [mapOpened, setMapOpened] = useState(false);
+  // The cloth's pictures wait for a quiet moment: loading and painting them would hold up the quest.
+  const quiet = useIdleAfter(true);
   const progress = useProgress(screen);
   const main = useRef<HTMLElement>(null);
 
@@ -81,6 +84,8 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   const item = backup ?? quest ?? deck[0];
   const asking = askingAt === stage && !backup;
   const side: Side = wide || !onQuest || !item ? "card" : turned?.stage === stage ? turned.side : quest?.status === "accepted" ? "map" : "card";
+  // Opened before it was ready: it stays, or going back to the card would start it over.
+  if (side === "map" && !mapOpened) setMapOpened(true);
   // What they tapped often goes away with the card it was on. Then focus moves to the new card's
   // name, so a keyboard or screen reader carries on from there.
   const showing = `${stage} ${side} ${item?.place.id}`;
@@ -94,7 +99,7 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   if (shown.kind === "onboarding") {
     return (
       <Frame side="card">
-        <Page line="newHere">
+        <Page line="newHere" quiet={quiet}>
           <section className="sb-card" data-state="onboarding">
             <div className="sb-foot">
               <p>Swipe through a few vibes so the quests fit you.</p>
@@ -123,7 +128,7 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   return (
     <Frame side={wide && onQuest ? "both" : side} waiting={shown.kind !== "quest" && shown.placeholder} previewControls={previewControls} onHome={() => turn("card")} ref={main}>
       {side === "card" ? (
-        <Page line={line} notice={<Notices screen={screen} />}>
+        <Page line={line} quiet={quiet} notice={<Notices screen={screen} />}>
           {onQuest && item && item === quest && quest.status === "completed" ? (
             <FinishedCard key={quest.id} screen={screen} quest={quest} />
           ) : onQuest && item ? (
@@ -141,7 +146,7 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
           {item && <MapSheet screen={screen} item={item} line={line} progress={progress} onCard={() => turn("card")} onNo={() => ask(true)} />}
         </>
       )}
-      {loc && screen.showMap && (idle || side === "map") && (
+      {loc && screen.showMap && (idle || mapOpened) && (
         <div className="sb-map" inert={side !== "map" && !wide}>
           <div ref={setControls} className="sb-map-controls" />
           <QuestMap me={loc} quest={quest} deck={deck} selectedId={selectedId} onSelect={screen.select} bottomInset={wide ? 0 : 260} controlsHost={controls} />
@@ -208,9 +213,7 @@ function Blob({ line }: { line: BlobLine }) {
 }
 
 /** Denim, two scraps of cloth, the blob with something to say, and a card. */
-function Page({ line, notice, children }: { line: BlobLine; notice?: React.ReactNode; children: React.ReactNode }) {
-  // The cloth's pictures wait for a quiet moment: loading and painting them would hold up the quest.
-  const quiet = useIdleAfter(true);
+function Page({ line, quiet, notice, children }: { line: BlobLine; quiet: boolean; notice?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="sb-page sb-cloth" data-cloudy={quiet || undefined}>
       {/* The card doesn't wait for these to be drawn. */}

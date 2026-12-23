@@ -11,6 +11,7 @@ import { humanize, whyLines } from "@/components/quest/why-lines";
 import type { DeckItem, PlaceView, QuestView, SkipReason } from "@/lib/api";
 import { formatDistance } from "@/lib/format";
 import { readHours } from "@/lib/hours";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { estimateWalk } from "@/lib/walk";
 import { directionsUrl, hoursSearchUrl, telUrl, webUrl } from "@/lib/web-url";
 import { fit, stickerFor } from "./art";
@@ -56,6 +57,7 @@ export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Prop
   }, [asking]);
   const scroller = useRef<HTMLDivElement>(null);
   const { moved, more } = useScrolled(scroller);
+  const reduce = useReducedMotion();
 
   return (
     <section className="sb-card" aria-label={quest ? "Quest details" : "Backup details"} data-asking={asking || undefined} data-backup={!quest || undefined} data-moved={moved || undefined}>
@@ -96,7 +98,7 @@ export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Prop
           </div>
         </div>
         {more && !asking && (
-          <button className="sb-more" onClick={() => scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.6, behavior: "smooth" })}>
+          <button className="sb-more" onClick={() => scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.6, behavior: reduce ? "auto" : "smooth" })}>
             more <span aria-hidden="true">↓</span>
           </button>
         )}
