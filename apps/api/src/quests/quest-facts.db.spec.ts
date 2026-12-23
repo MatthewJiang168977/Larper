@@ -151,9 +151,9 @@ describeDb('quest facts (real database)', () => {
       expect(f.accepted_at).toEqual(before);
     });
 
-    it('skipping an offer was never an accept', async () => {
+    it.each(['skip', 'not-today'] as const)('%s on an offer was never an accept', async (action) => {
       const id = await offered();
-      await quests.act(userId, id, 'skip');
+      await quests.act(userId, id, action);
       expect(await facts(id)).toMatchObject({ status: 'skipped', accepted_at: null, completed_at: null });
     });
 

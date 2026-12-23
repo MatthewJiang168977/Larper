@@ -37,7 +37,7 @@ const (
 	QuestAction_QUEST_ACTION_SKIPPED     QuestAction = 2
 	// A geofenced check-in: the user reported a position near the place.
 	QuestAction_QUEST_ACTION_COMPLETED QuestAction = 3
-	// "Not today" on an accepted quest: set aside with no taste change. If the user then
+	// "Not today" on an offered or accepted quest: set aside with no taste change. If the user then
 	// says why, one more event carries skip_reason: SKIPPED for "Not my thing" (the usual
 	// skip penalty), NOT_TODAY for the other reasons.
 	QuestAction_QUEST_ACTION_NOT_TODAY QuestAction = 4

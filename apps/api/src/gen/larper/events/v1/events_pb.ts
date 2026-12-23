@@ -149,7 +149,7 @@ export enum QuestAction {
   COMPLETED = 3,
 
   /**
-   * "Not today" on an accepted quest: set aside with no taste change. If the user then
+   * "Not today" on an offered or accepted quest: set aside with no taste change. If the user then
    * says why, one more event carries skip_reason: SKIPPED for "Not my thing" (the usual
    * skip penalty), NOT_TODAY for the other reasons.
    *
