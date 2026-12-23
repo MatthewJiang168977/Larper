@@ -15,22 +15,8 @@ import { PlaceHoursNote } from "./place-hours-note";
 import { useSheetDrag } from "./use-sheet-drag";
 import { WasOpenQuestion } from "./was-open-question";
 import { WorthItQuestion } from "./worth-it-question";
+import type { QuestAction, SheetNote } from "./use-quest-screen";
 import { humanize, whyLines } from "./why-lines";
-
-// "not-today" sets an accepted quest aside without counting against the place.
-export type QuestAction = "accept" | "skip" | "not-today" | "complete";
-
-/**
- * A check-in's result, shown at the top of the sheet's peek, next to the button that
- * caused it: checked in, a simulated check-in (the demo account away from the place), or
- * not checked in (too far, or a fix too rough to tell) with a way to check again.
- */
-export interface SheetNote {
-  tone: "done" | "simulated" | "rejected";
-  label: string;
-  text: string;
-  action?: { label: string; onClick: () => void; pending?: boolean };
-}
 
 interface Props {
   quest: QuestView | null;

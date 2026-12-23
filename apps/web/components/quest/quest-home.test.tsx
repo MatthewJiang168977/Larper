@@ -3,15 +3,8 @@ import { cloneElement, forwardRef, type ReactElement, type ReactNode, useEffect 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Located } from "@/hooks/use-location";
 import { ApiError, type Me, type Today } from "@/lib/api";
-import {
-  checkedIn,
-  demoAccountLocation,
-  MAP_WAIT_MS,
-  QuestHome,
-  SKIP_REASONS,
-  SURVEY_MAX_MS,
-  SURVEY_POLL_MS,
-} from "./quest-home";
+import { QuestHome } from "./quest-home";
+import { checkedIn, demoAccountLocation, MAP_WAIT_MS, SKIP_REASONS, SURVEY_MAX_MS, SURVEY_POLL_MS } from "./use-quest-screen";
 
 vi.mock("@/app/larper-os", () => ({ larperOsClassName: "larper-os" }));
 
