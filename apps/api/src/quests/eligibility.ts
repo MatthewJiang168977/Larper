@@ -1,6 +1,6 @@
 // The trust gate: what may be offered as a quest or a lead at all. Pure functions, so the
 // rules are testable without a database; quests.service wires them in (rank() for the
-// rules that don't depend on the clock, today() for the one that does).
+// rules that don't depend on the clock, today() for e and i, which do).
 //
 //   a) Overture confidence at least MIN_CONFIDENCE.
 //   b) Not in a blocked category (medical, adult, worship, schools, government, residential,
@@ -14,6 +14,8 @@
 //   g) Not closed for good, not a label, and not a service whose name gives it away, such as a
 //      nutrition club filed as a tea room (blocked-places.ts).
 //   h) Not a listing with only Overture's default score, unless it was checked by hand.
+//   i) Not a community garden from November to March. In season, a lead; the day's quest only
+//      with hours checked by hand (gardens.ts).
 //
 // The gate never revokes a quest the user already has: it decides what gets offered next.
 
@@ -28,6 +30,7 @@ import {
   NOT_PLACES,
 } from './blocked-places';
 import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
+import { COMMUNITY_GARDENS } from './gardens';
 import { haversineM } from './geo';
 import { KINDS } from './kinds';
 
@@ -439,6 +442,7 @@ export const GATE_LISTS_HASH = createHash('sha256')
   .update(JSON.stringify([
     [...EVENT_IDS], [...NOT_EVENT_IDS], EVENT_NAME_PHRASES,
     [...BLOCKED_IDS], CHECKED_OPEN_IDS, JUNK_NAME_TERMS.map((t) => t.term), JUNK_NAME_TERMS_UNLESS_VENUE.map((t) => t.term),
+    COMMUNITY_GARDENS.map((p) => p.id), // cached decks mark them (ranker.ts)
     KINDS, // not a gate list, but ranking reads it (ranker.ts)
   ]))
   .digest('hex')

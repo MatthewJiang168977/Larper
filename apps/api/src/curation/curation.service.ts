@@ -7,6 +7,7 @@ import { rankPilotCandidates, type PilotPlace } from '../hours-pilot/candidates'
 import { HoursTextError, parseHoursText } from '../hours/parse';
 import { HAND_HOURS_MAX_AGE_DAYS } from '../hours/place-hours';
 import { BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS, MIN_CONFIDENCE } from '../quests/eligibility';
+import { ownWebsite } from '../quests/websites';
 import { loadReliability, reliabilityScore } from '../quests/reliability';
 import { FACT_KINDS, MAX_NOTE_LENGTH, VERDICTS, type FactKind, type Verdict } from './place-facts';
 import { NEIGHBORHOODS, polygonGeoJson, type Neighborhood } from './neighborhoods';
@@ -97,7 +98,7 @@ export class CurationService {
           lat: p.lat,
           lng: p.lng,
           address: null,
-          website: p.website,
+          website: ownWebsite(p.website),
           instagram: p.instagram,
           ...facts.get(p.id)!,
         }),
