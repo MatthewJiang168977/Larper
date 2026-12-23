@@ -390,7 +390,7 @@ describe("QuestSheet on a phone: full", () => {
     sheet("offered", { selectedId: "p2" });
     expect(screen.getByText("Lead 1")).toBeTruthy();
     expect(within(peekPart()).queryByRole("button", { name: "accept quest" })).toBeNull();
-    expect(rest().textContent).toContain("A backup nearby.");
+    expect(rest().textContent).toContain("A backup nearby, not today's quest.");
   });
 
   it("escapes names that would break the hours URL", () => {
