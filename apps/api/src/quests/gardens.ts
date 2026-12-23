@@ -6,9 +6,10 @@ import type { ReviewedPlace } from './event-places';
 // they are leads, and the day's quest only with hours checked by hand (quests.service).
 //
 // Keyed by Overture id, as the other reviewed lists. From 2026-12-16.0: every listing named
-// "community garden", and the rest matched by name and place to the city's own garden list. Left
-// out: West Side Community Garden, whose site says it is open every day of the year. To correct a
-// mistake, delete its line.
+// "community garden", and others found by comparing names and places (within 150 m) with the city's
+// own garden list. A garden listed under quite another name can still be missing. Left out: West
+// Side Community Garden, whose site says it is open every day of the year. To correct a mistake,
+// delete its line.
 export const COMMUNITY_GARDENS: readonly ReviewedPlace[] = [
   { id: '860a0d1d-e4b1-4bed-b866-05e399945e8f', name: '103rd Street Community Garden' },
   { id: '388f5005-3a09-45ef-a3ac-69bb386543e3', name: '1100 Block Bergen Street Community Garden' },
@@ -38,6 +39,7 @@ export const COMMUNITY_GARDENS: readonly ReviewedPlace[] = [
   { id: '0941c55a-60ca-4b42-9db5-806c8b22c736', name: 'Crown Heights Community Garden' },
   { id: 'bca24209-3275-4010-b091-018b39bea3fd', name: 'Curtis 50 Cent Jackson Community Garden' },
   { id: 'a6ace741-e1f1-4e7b-b2ca-9c811a813c43', name: 'Damiana Pizarro Community Garden' },
+  { id: 'd036501a-b265-491b-9977-42d1d25bd1cf', name: 'David Foulke Memorial Garden' },
   { id: '1ed37288-4198-4541-8fc3-b800a7b74e07', name: 'Davidson Avenue Community Garden' },
   { id: 'ae465e1f-44d6-494a-93cb-db44018fcbd0', name: 'De Colores Community Yard and Cultural Center' },
   { id: 'bb025103-654d-4c56-b5fe-ea046f4dcf1f', name: 'Dias Y Flores Garden' },
@@ -51,6 +53,7 @@ export const COMMUNITY_GARDENS: readonly ReviewedPlace[] = [
   { id: '8fedeedc-83d8-44a3-8f42-7f8a4825d87c', name: 'Family Community Garden' },
   { id: '52e9f2c3-647f-400c-8795-71d87d678f21', name: "Firemen's Memorial Garden" },
   { id: '2b5609d6-57a7-4472-96b4-1cee33dbaa44', name: 'Frederick Douglass Boulevard - FDB Community Garden' },
+  { id: '7ee770ad-8ce4-419e-adb0-9be5e2dbc298', name: 'Garden Of EDEN' },
   { id: 'ffc642a7-12c4-445e-a558-a834a0373e89', name: 'Gil Hodges Community Garden' },
   { id: 'bfbd5006-95c3-41d3-9e81-f5caccf72a30', name: 'Glendale Community Garden' },
   { id: '92a4b9af-d815-4619-a7d8-a04b165c8773', name: "Green Oasis Community Garden & Gilbert's Sculpture Garden" },
@@ -59,6 +62,7 @@ export const COMMUNITY_GARDENS: readonly ReviewedPlace[] = [
   { id: 'd495374c-7ec8-487d-90f6-3895dff161e5', name: 'Hancock Community Backyard Garden Park' },
   { id: 'e6ecb443-dd26-4674-9408-9ec3963efa10', name: 'Hart to Hart Community Garden' },
   { id: 'fc709786-020e-4034-8c0b-ef2c9cd9ec49', name: 'Hattie Carthan Community Garden' },
+  { id: '32c1f1b9-beb6-48e8-bd72-91a90f811e6f', name: 'Hoe Garden' },
   { id: '9f880843-f1f3-40e7-89f0-ae45876e4927', name: 'Hollenback Community Garden' },
   { id: 'c3a82656-7f63-4a10-a540-f1aee433f5b6', name: 'Hollenback Community Garden' },
   { id: 'dba2f765-4c1b-468d-bba7-594aa2357838', name: 'Hornaday Community Garden' },
@@ -84,6 +88,7 @@ export const COMMUNITY_GARDENS: readonly ReviewedPlace[] = [
   { id: '5fbf1241-1350-4323-93f0-b42a4113f089', name: 'Melrose New Generation Community Garden' },
   { id: 'a8d6ba4e-90a9-45b5-b422-75bd10efae28', name: 'Metro North Community Garden' },
   { id: '97c16c45-69c6-4096-8783-7e3f308c43b6', name: 'Moore Jackson Community Garden' },
+  { id: 'd46877e1-ecd2-4f2e-bbb5-3c55a57ee191', name: 'Morris-Jumel Ecological Education Garden' },
   { id: '9aef488e-3c17-45c8-8c24-92ca9d554120', name: 'Neighborhood Advisory Committee Community Garden' },
   { id: '69a0f149-a140-4e3c-beba-f3426257ee74', name: 'New Madison Harvest Community Garden' },
   { id: '45f8fce7-a6a2-4c80-8516-3f27edb63ca4', name: 'New Roots Community Farm' },
@@ -104,6 +109,7 @@ export const COMMUNITY_GARDENS: readonly ReviewedPlace[] = [
   { id: '3d207256-92dc-4b7c-809e-2d39a691fe97', name: 'Roots of Peace Community Garden' },
   { id: '9170e074-9c84-46f8-a3dc-16b72c82c361', name: 'Rutherford Community Garden' },
   { id: '85a8ba60-5834-4384-8dae-2a715b67f40e', name: 'Siempre Verde Garden' },
+  { id: '13c48d95-193c-42de-8fb0-e5b20e16a20f', name: "South Brooklyn Children's Garden" },
   { id: 'e365544e-92f7-4719-9d78-62a6ffdaa2f2', name: 'Southside Community Garden' },
   { id: '146ac6e1-e534-4750-bac2-34a44131de43', name: 'St Nicholas-powers St Garden' },
   { id: '307f9278-2401-4be2-ae6d-282c5f2919bc', name: "St. Luke's Community Garden" },
