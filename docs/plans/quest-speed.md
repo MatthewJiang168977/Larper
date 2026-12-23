@@ -81,27 +81,23 @@ JS loaded before React's card on a first visit: 336 KB today, 242 KB in both pro
 
 ## Why reopening was slower with the cuts
 
-**Not proven. The slowdown is real but comes and goes.** It showed up in the original run and again in the
-full rerun, where the early build (which contains the cuts) called `/me` at about 1.37 s instead of 0.95 s.
-It was absent when cuts and current were compared directly on a quieter machine: buttons at 1.68 s and
-1.69 s.
+**Found and fixed in PR 2 (2026-12-22).** React sends the home page in two parts: the static shell, then what
+depends on who's asking. If the shell paints before the second part arrives, React holds the second part back
+for 300 ms.
 
-| Suspect | Verdict |
-|---|---|
-| Test order | No. The builds tied in balanced order and in the original order (2.51 s and 2.56 s) |
-| More work for the CPU | No. Both builds used about the same CPU time |
-| Compiled code not cached | No. Both loaded all but one script from the cache |
-| One particular cut (fonts, Sentry, motion) | Unknown. That run was too disturbed to tell |
-| **React holding back the signed-in part** | **Most likely** |
+Preloading fonts happened to delay the first paint just enough for both parts to arrive together. Without the
+preloads the shell painted about 100 ms sooner, React held the rest back, and `/me` started about 300 ms later.
 
-React sends the page in two parts. If the first part paints before the second arrives, React holds the
-second back for about 300 ms. The cuts make the first part paint sooner (0.31 s instead of 0.42 s in the
-rerun), so they can trigger the hold. The size and direction fit. But turning the hold off didn't bring the
-time back in the one direct test, which ran on a busy machine.
+| Build, reopening (median of 10) | Good | Slow |
+|---|---|---|
+| `main` | 1.30 s | 1.23 s |
+| Font preloads dropped, nothing else | 1.51 s | 1.48 s |
+| All the cuts | 1.37 s | 1.41 s |
 
-**What the plan does about it:** handover doesn't wait for `/me`, so its buttons were faster than today's on
-reopening either way. PR 2 has to show that reopening didn't get slower. If it did, that PR also makes the
-two parts arrive together, or doesn't merge.
+**The fix:** the browser is told to wait with its first paint until the second part is there, for half a second
+at most (`rel="expect"`, in `app/page.tsx`). In the run that compared it, reopening took 1.09 s against `main`'s
+1.24 s on a good connection, and 1.28 s against 1.47 s on a slow one. In a browser without `rel="expect"` the
+hold stays.
 
 ## What handover does
 
