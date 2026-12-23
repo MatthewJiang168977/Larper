@@ -8,6 +8,12 @@ D and G are merged. This plan covers what it left open (its F4 and F5) and what 
 2026-12-22: three of four fresh quests were hand-pulled noodles, a shop closed since 2020 was a top
 lead, and so was a Herbalife club.
 
+## Product rule
+
+**Popular places are allowed. Niche ones are emphasized. Never block a place just for being well known.**
+
+A place is blocked for being closed, junk or a bad fit, never for being famous.
+
 ## Summary
 
 | Problem | Measured | Proposed fix | Result on the same grid |
@@ -278,6 +284,7 @@ Made on 2026-12-22:
 2. **Variety** is 3 days, for the quest only.
 3. **Outside the checked area** people get a normal unchecked quest.
 4. **The pilot starts downtown:** East Village, Union Square, Greenwich Village.
+5. **Popular places** are allowed and niche ones are emphasized (the product rule at the top).
 
 **A cost of counting once.** Tannen's Magic, an open magic shop, was the Digger quest at Bryant Park and
 falls out of the top 4. The placeholder rule didn't do that: its confidence is 0.990. It matched on two
