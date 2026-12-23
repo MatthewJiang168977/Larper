@@ -4,7 +4,7 @@ import { createPool } from '../db/db.module';
 import { assertDisposableDatabase } from '../db/test-guard';
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from './areas.service';
-import { BLOCKED_CATEGORIES } from './eligibility';
+import { BLOCKED_CATEGORIES, CHECKED_OPEN_IDS, DEFAULT_SCORE } from './eligibility';
 import { QuestsService } from './quests.service';
 
 // The trust gate against a real database (eligibility.spec.ts has the rules' own tests):
@@ -153,6 +153,18 @@ describeDb('the trust gate (real database)', () => {
         'Twin Cafe',
       ].sort(),
     );
+  });
+
+  it("leaves out a listing with only Overture's default score, in the query too, unless it was checked", async () => {
+    const northM = SALVAGE_M + 10_000;
+    const at = [HERE.lat + northM / M_PER_DEG_LAT, HERE.lng, RADIUS] as const;
+    await place('Unvouched Tea', ['food_and_drink', 'casual_eatery', 'tea_room'], DEFAULT_SCORE, northM);
+    await place('Checked Tea', ['food_and_drink', 'casual_eatery', 'tea_room'], DEFAULT_SCORE, northM + 100, CHECKED_OPEN_IDS[0]);
+    const { candidates } = quests as unknown as {
+      candidates(u: string, lat: number, lng: number, r: number): Promise<{ name: string }[]>;
+    };
+    expect((await candidates.call(quests, await user(), ...at)).map((c) => c.name)).toEqual(['Checked Tea']);
+    expect(offered(await quests.today(await user(), ...at))).toEqual(['Checked Tea']);
   });
 
   it('the SQL blocklist is the exported constant, matched case-insensitively', async () => {

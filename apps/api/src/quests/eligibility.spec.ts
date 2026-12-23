@@ -2,6 +2,7 @@ import type { Schedule } from '../hours/schedule';
 import {
   applyStaticGate,
   isBlockedPlace,
+  isUnvouchedListing,
   isEventPlace,
   CATEGORY_EXCEPTION_IDS,
   BLOCKED_CATEGORIES,
@@ -22,7 +23,7 @@ import {
   arrivalGateFromEnv,
   openOnArrival,
 } from './eligibility';
-import { CLOSED_PLACES, NOT_PLACES } from './blocked-places';
+import { CHECKED_OPEN, CLOSED_FOR_NOW, CLOSED_PLACES, NOT_PLACES } from './blocked-places';
 import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
 import { haversineM } from './geo';
 
@@ -607,8 +608,8 @@ describe('closed places, labels and services by name (rule g)', () => {
     expect(out.map((p) => p.name)).toEqual(['The Tea Factory']);
   });
 
-  it("drops Bleecker Bob's and Life Cafe by id, and not another place with the name", () => {
-    for (const p of CLOSED_PLACES) {
+  it("drops closed places by id, and not another place with the name", () => {
+    for (const p of [...CLOSED_PLACES, ...CLOSED_FOR_NOW]) {
       expect(blocked(p.name, ['shopping'], p.id)).toBe(true);
       expect(blocked(p.name, ['shopping'])).toBe(false);
     }
@@ -637,8 +638,29 @@ describe('closed places, labels and services by name (rule g)', () => {
   ])('leaves %s alone', (name, categories) => expect(blocked(name, categories)).toBe(false));
 
   it('lists each place once, by a well-formed id', () => {
-    const ids = [...CLOSED_PLACES, ...NOT_PLACES].map((p) => p.id);
+    const ids = [...CLOSED_PLACES, ...CLOSED_FOR_NOW, ...NOT_PLACES, ...CHECKED_OPEN].map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+});
+
+describe("listings with only Overture's default score (rule h)", () => {
+  const SCORE = 0.9199122190475464;
+  const at = { id: '1', name: 'Obscura Antiques & Oddities', lat: 40.73, lng: -73.99, categories: ['shopping', 'antique_store'], overtureId: 'x' };
+  const kept = (confidence: number, overtureId = 'x') => applyStaticGate([{ ...at, confidence, overtureId }]).length === 1;
+
+  it('drops the score as a double, and as Postgres returns a real', () => {
+    expect(kept(SCORE)).toBe(false);
+    expect(kept(Math.fround(SCORE))).toBe(false);
+    expect(kept(0.9199122)).toBe(false);
+  });
+
+  it('drops that exact score only: a little more or less is evidence', () => {
+    expect(kept(0.9199)).toBe(true);
+    expect(kept(0.92)).toBe(true);
+  });
+
+  it('keeps the places checked by hand', () => {
+    for (const p of CHECKED_OPEN) expect(isUnvouchedListing({ confidence: SCORE, overtureId: p.id })).toBe(false);
   });
 });

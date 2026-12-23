@@ -234,7 +234,8 @@ flowchart LR
      `QUEST_MIN_CONFIDENCE` (default 0.7), in a blocked category (medical, adult, worship, schools,
      government, residential, day care, funeral homes, courts and jails, casinos and other gambling venues),
      duplicates (same name within 50 m), and reviewed closures and junk such as nutrition clubs
-     ([`blocked-places.ts`](apps/api/src/quests/blocked-places.ts)), before anything is scored.
+     ([`blocked-places.ts`](apps/api/src/quests/blocked-places.ts)), and listings with only Overture's
+     default score unless they were checked by hand, before anything is scored.
      `QUEST_GATE_CLOSED_ON_ARRIVAL=on` also leaves out places whose hand-verified hours (under 90 days
      old) say they will be closed at now plus the estimated walk; places without verified hours are still
      offered (off by default; applied after the cache).

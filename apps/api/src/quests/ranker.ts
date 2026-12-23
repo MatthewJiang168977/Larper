@@ -19,7 +19,7 @@ export function rankCandidates(
   opts: { radiusM: number; minConfidence: number; weights: Weights },
 ): Scored[] {
   // The trust gate, before scoring, so the cached deck is already clean (the query filtered
-  // confidence and categories too, so its LIMIT isn't spent on them; this is the rules'
+  // confidence, the default score and categories too, so its LIMIT isn't spent on them; this is the rules'
   // source of truth, and the dedupe only happens here).
   const candidates: Candidate[] = applyStaticGate(rows, opts.minConfidence).map((row) => {
     const c: Candidate & { categories?: readonly string[]; overtureId?: string } = { ...row };

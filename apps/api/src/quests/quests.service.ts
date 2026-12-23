@@ -24,6 +24,8 @@ import { loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type 
 import {
   BLOCKED_CATEGORIES,
   CATEGORY_EXCEPTION_IDS,
+  CHECKED_OPEN_IDS,
+  DEFAULT_SCORE,
   GATE_LISTS_HASH,
   GateConfig,
   gateConfigFromEnv,
@@ -692,7 +694,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // (no tags in common), the limit cuts through them, and without a tiebreak which
   // ones made it depended on the plan, so the same request could get another deck.
   //
-  // The trust gate's confidence and category rules are in the WHERE too (eligibility.ts
+  // The trust gate's confidence, default score and category rules are in the WHERE too (eligibility.ts
   // is the source of truth; the blocked names are passed in from its constant), so the
   // limit is spent on places that can be offered. confidence is compared as a float4,
   // the column's type, as meetsConfidence() does.
@@ -712,6 +714,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
          WHERE ST_DWithin(p.geom, o.g, $4)
            AND p.location_suspect IS NULL -- its address says it's elsewhere (migration 0015)
            AND p.confidence >= $5::real
+           AND (p.confidence <> $8::real OR p.overture_id = ANY($9::text[]))
            AND (p.overture_id = ANY($7::text[]) OR
                 NOT EXISTS (SELECT FROM unnest(p.categories) c WHERE lower(c) = ANY($6::text[])))
          ORDER BY taste DESC, p.id
@@ -729,7 +732,10 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
        JOIN places p ON p.id = top.id
        CROSS JOIN o
        ORDER BY top.taste DESC, top.id`,
-      [userId, lng, lat, radiusM, this.gate.minConfidence, BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS],
+      [
+        userId, lng, lat, radiusM, this.gate.minConfidence, BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS,
+        DEFAULT_SCORE, CHECKED_OPEN_IDS,
+      ],
     );
     return rows;
   }
