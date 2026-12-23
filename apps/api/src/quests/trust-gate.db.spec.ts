@@ -174,7 +174,7 @@ describeDb('the trust gate (real database)', () => {
     expect(offered(r)).toEqual(['Alpha Cafe', 'Bill Rainey Park', 'Library Branch', 'Twin Cafe Best']);
   });
 
-  it('decks are cached under the v10 key, so decks cached before the current gate rules are not served', async () => {
+  it('decks are cached under the v12 key, so decks cached before the current gate rules are not served', async () => {
     const keys: string[] = [];
     const spy = {
       getOrSet: async (k: string, _t: number, fn: () => Promise<unknown>) => {
@@ -183,7 +183,7 @@ describeDb('the trust gate (real database)', () => {
       },
     };
     await service(undefined, spy).today(await user(), HERE.lat, HERE.lng, RADIUS);
-    expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v10-[0-9a-f]{8}:/)]);
+    expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v12-[0-9a-f]{8}:/)]);
   });
 
   it('closed on arrival (QUEST_GATE_CLOSED_ON_ARRIVAL): places with no verified hours are still offered in the evening', async () => {
