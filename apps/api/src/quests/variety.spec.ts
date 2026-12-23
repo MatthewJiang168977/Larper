@@ -1,6 +1,8 @@
 import { kindsFor, KIND_REST_DAYS, pickVaried, type RecentQuest } from './variety';
 
-const place = (id: string, liked: string[], taste = 0.5, tags = liked) => ({ id, taste, tags, reasons: { liked } });
+const place = (id: string, liked: string[], taste = 0.5, tags = liked) => ({
+  id, score: 0.5, taste, tags, reasons: { liked },
+});
 const was = (daysAgo: number, ...liked: string[]): RecentQuest => ({ daysAgo, tags: liked, liked });
 
 describe('pickVaried', () => {
@@ -11,6 +13,14 @@ describe('pickVaried', () => {
   const pick = (...recent: RecentQuest[]) => pickVaried(ranked, recent).id;
 
   it('is the best place when nothing was offered lately', () => expect(pick()).toBe('noodles'));
+
+  it('goes by score, not by order: a place demoted after ranking does not win', () => {
+    const demoted = { ...noodles, score: 0.1 };
+    expect(pickVaried([demoted, tea, vinyl], []).id).toBe('tea');
+    expect(pickVaried([{ ...tea, score: 0.1 }, noodles, vinyl], [was(1, 'ramen')]).id).toBe('vinyl');
+    // The last resort too: everything left is one kind.
+    expect(pickVaried([demoted, place('second', ['ramen'])], [was(0, 'noodles')]).id).toBe('second');
+  });
 
   it('skips a kind offered yesterday, by any tag of that kind', () => {
     expect(pick(was(1, 'hand-pulled-noodles'))).toBe('tea');

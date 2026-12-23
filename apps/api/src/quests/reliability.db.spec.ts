@@ -142,7 +142,8 @@ describeDb('place reliability (real database)', () => {
       [gone, doubtful],
     );
     const res = await quests.today(await user(), at.lat, at.lng, 1500);
-    // The doubtful one is still offered (its scaled-down score is covered in reliability.spec.ts).
+    // The doubtful one is still offered (its scaled-down score is covered in reliability.spec.ts,
+    // and that it loses the quest in variety.db.spec.ts).
     expect([res.quest!.place.id, ...res.deck.map((d) => d.place.id)].sort()).toEqual([doubtful, fine].sort());
     const list = await new CurationService(pool).list('suspended');
     expect(list.places.find((p) => p.id === gone)).toMatchObject({ reliability: { suspended: true } });

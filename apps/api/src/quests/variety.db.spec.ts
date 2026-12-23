@@ -124,6 +124,16 @@ describeDb('variety of the day\'s quest (real database)', () => {
     expect(await name('2026-01-05 09:05')).toBe('Noodles 1');
   });
 
+  it('does not give a place people found closed, though it ranked first', async () => {
+    const [noodles1] = placeIds;
+    await owner.query('INSERT INTO place_reliability (place_id, successes, failures) VALUES ($1, 0, 3)', [noodles1]);
+    try {
+      expect(await name('2026-01-05 09:00')).toBe('Noodles 2');
+    } finally {
+      await owner.query('DELETE FROM place_reliability WHERE place_id = $1', [noodles1]);
+    }
+  });
+
   it('does not vary the shared demo account', async () => {
     await today('2026-01-05 09:00', true);
     expect(await name('2026-01-06 09:00', true)).toBe('Noodles 1');

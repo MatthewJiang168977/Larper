@@ -21,6 +21,7 @@ import { stateAt, type Schedule } from '../hours/schedule';
 import { CLOSED_PLACES, JUNK_NAME_TERMS, JUNK_NAME_TERMS_UNLESS_VENUE, NOT_PLACES } from './blocked-places';
 import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
 import { haversineM } from './geo';
+import { KINDS } from './kinds';
 
 // --- a) confidence ----------------------------------------------------------------
 
@@ -410,11 +411,12 @@ export function isBlockedPlace(p: { name: string; categories: readonly string[];
   return named(JUNK_NAME_TERMS_UNLESS_VENUE) && !isVenueByName(p);
 }
 
-/** Changes whenever a reviewed list or its phrases do: part of the deck cache key (quests.service). */
+/** Changes whenever a reviewed list, its phrases or the kinds do: part of the deck cache key (quests.service). */
 export const GATE_LISTS_HASH = createHash('sha256')
   .update(JSON.stringify([
     [...EVENT_IDS], [...NOT_EVENT_IDS], EVENT_NAME_PHRASES,
     [...BLOCKED_IDS], JUNK_NAME_TERMS.map((t) => t.term), JUNK_NAME_TERMS_UNLESS_VENUE.map((t) => t.term),
+    KINDS, // not a gate list, but ranking reads it (ranker.ts)
   ]))
   .digest('hex')
   .slice(0, 8);

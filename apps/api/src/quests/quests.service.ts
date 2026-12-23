@@ -55,7 +55,8 @@ export const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday
 export const ACCEPTED_EXPIRES_AT_HOUR = 4;
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
-// The gate lists' hash is part of it, so editing one never serves a deck ranked before.
+// The hash of the gate lists and the kinds is part of it, so editing one never serves a deck
+// ranked before.
 const DECK_CACHE_VERSION = `v12-${GATE_LISTS_HASH}`; // v12: one interest counts once (kinds.ts).
 /** Where a quest was offered is only needed while the offer is open (the stale-offer check). */
 export const SCRUB_ORIGINS_SQL = `UPDATE quests SET origin = NULL WHERE origin IS NOT NULL AND status IN ('expired', 'completed', 'skipped')`;
@@ -788,9 +789,10 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   }
 
   // The quests offered in the last KIND_REST_DAYS New York days, however they ended, for
-  // pickVaried(). Two that restingAfterExpiry() doesn't count either: an offer onboarding dropped
-  // ('reseeded'), and one from today that expired because the person moved, so a commuter can
-  // get the same quest back that evening.
+  // pickVaried(). Two are left out: an offer onboarding dropped ('reseeded'), and one from today
+  // that expired because the person moved, so a commuter can get the same quest back that evening.
+  // restingAfterExpiry() leaves those out too, but not only those: a quest that was accepted and
+  // lapsed, or dropped because its event ended, still counts here. The person saw that kind.
   private async recentQuests(userId: string, now: Date): Promise<RecentQuest[]> {
     const { rows } = await this.pg.query<RecentQuest>(
       `SELECT d.days AS "daysAgo", p.tags, coalesce(q.reasons->'liked', '[]'::jsonb) AS liked

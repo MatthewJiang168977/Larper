@@ -16,6 +16,7 @@ export interface RecentQuest {
 }
 
 interface Pickable {
+  score: number;
   taste: number;
   tags: string[];
   reasons: { liked: string[] };
@@ -29,9 +30,11 @@ export const kindsFor = (tags: readonly string[], liked: readonly string[]): str
 /**
  * The best place of a kind not offered in the last KIND_REST_DAYS days. If the person's interests
  * can't fill that many days, the oldest day is forgiven, then the next. With nothing left, the
- * best place. `ranked` is best first and not empty.
+ * best place. `places` is not empty, in any order: reports of a place not being open lower its score
+ * after ranking (applyReliability), so it's sorted here.
  */
-export function pickVaried<T extends Pickable>(ranked: readonly T[], recent: readonly RecentQuest[]): T {
+export function pickVaried<T extends Pickable>(places: readonly T[], recent: readonly RecentQuest[]): T {
+  const ranked = [...places].sort((a, b) => b.score - a.score);
   // Someone with a taste only gets a different kind they like, never just anything else.
   const liked = ranked.filter((p) => p.taste > 0);
   const choices = (liked.length ? liked : ranked).map((p) => ({ p, kinds: kindsFor(p.tags, p.reasons.liked) }));
