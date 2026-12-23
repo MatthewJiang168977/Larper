@@ -188,6 +188,69 @@ describeDb('variety of the day\'s quest (real database)', () => {
     });
   });
 
+  // QUEST_HAND_CHECKED (hand-checked.ts), with a checked area drawn around HERE.
+  describe('hand-checked quests', () => {
+    const BOX = { slug: 'box', name: 'Box', ring: [[-73.99, 40.75], [-73.98, 40.75], [-73.98, 40.76], [-73.99, 40.76], [-73.99, 40.75]] as const };
+    const verdict = (placeName: string, kind: string, on = '2026-01-04 09:00') =>
+      owner.query(
+        `INSERT INTO place_facts (place_id, kind, created_at) VALUES ($1, $2, $3::timestamp AT TIME ZONE 'America/New_York')`,
+        [ranked.find((p) => p.name === placeName)!.id, kind, on],
+      );
+    beforeEach(async () => {
+      quests.handCheckedAreas = [BOX];
+      await owner.query('DELETE FROM place_facts WHERE place_id = ANY($1::bigint[])', [placeIds]);
+    });
+    afterEach(async () => {
+      quests.handCheckedAreas = [];
+      await owner.query('DELETE FROM place_facts WHERE place_id = ANY($1::bigint[])', [placeIds]);
+    });
+
+    it.each([false, true])('only a checked place is the quest; the rest are leads (demo: %s)', async (demo) => {
+      await verdict('Tea 1', 'verified');
+      const r = await today('2026-01-05 09:00', demo);
+      expect(r.quest?.place.name).toBe('Tea 1');
+      expect(r.deck.map((d) => d.place.name)).toEqual(expect.arrayContaining(['Noodles 1', 'Records 1']));
+    });
+
+    it('still varies the kind among the checked ones', async () => {
+      await verdict('Noodles 1', 'great');
+      await verdict('Noodles 2', 'great');
+      await verdict('Records 1', 'verified');
+      expect(await name('2026-01-05 09:00')).toBe('Noodles 1');
+      expect(await name('2026-01-06 09:00')).toBe('Records 1');
+    });
+
+    it('gives leads and no quest when none is checked, or the check is over 90 days old', async () => {
+      await verdict('Tea 1', 'great', '2025-10-01 09:00');
+      const r = await today('2026-01-05 09:00');
+      expect(r.quest).toBeNull();
+      expect(r.deck).toHaveLength(ranked.length);
+    });
+
+    it('goes by the latest verdict', async () => {
+      await verdict('Tea 1', 'great', '2026-01-02 09:00');
+      await verdict('Tea 1', 'closed', '2026-01-03 09:00');
+      await verdict('Records 1', 'verified');
+      const r = await today('2026-01-05 09:00');
+      expect(r.quest?.place.name).toBe('Records 1');
+      expect(r.deck.map((d) => d.place.name)).not.toContain('Tea 1');
+    });
+
+    it('changes nothing outside the checked area, or when off', async () => {
+      await verdict('Tea 1', 'great');
+      quests.handCheckedAreas = [{ ...BOX, ring: BOX.ring.map(([lng, lat]) => [lng + 1, lat] as const) }];
+      expect(await name('2026-01-05 09:00')).toBe('Noodles 1');
+    });
+
+    it('runs the real query with checked places first', async () => {
+      const id = ranked[3].id;
+      const rows = await (quests as unknown as {
+        candidates(u: string, lat: number, lng: number, r: number, c: Set<string> | null): Promise<{ id: string }[]>;
+      }).candidates(userId, HERE.lat, HERE.lng, 1500, new Set([id]));
+      expect(rows.map((r) => r.id)).toContain(id);
+    });
+  });
+
   it('does not link to a website that is not the place\'s any more', async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jest.spyOn(quests as any, 'rank').mockImplementation((async () =>

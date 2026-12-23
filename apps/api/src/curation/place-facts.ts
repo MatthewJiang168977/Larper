@@ -9,6 +9,9 @@ export type Verdict = (typeof VERDICTS)[number];
 export const FACT_KINDS = [...VERDICTS, 'hours', 'note'] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 
+/** A place with one of these as its latest verdict was checked and is fine to send someone to. */
+export const HAND_CHECKED: readonly Verdict[] = ['great', 'verified'];
+
 /** A place with one of these as its latest verdict is not offered. */
 export const NOT_OFFERED: readonly Verdict[] = ['closed', 'bad_fit'];
 
@@ -31,6 +34,19 @@ export async function loadRejected(pg: Pool, placeIds: readonly string[]): Promi
        ORDER BY place_id, created_at DESC, id DESC) v
      WHERE kind = ANY($3::text[])`,
     [placeIds, VERDICTS, NOT_OFFERED],
+  );
+  return new Set(rows.map((r) => r.placeId));
+}
+
+/** Every place whose latest verdict is great or verified, and not older than `maxAgeDays`. */
+export async function loadHandChecked(pg: Pool, now: Date, maxAgeDays: number): Promise<Set<string>> {
+  const { rows } = await pg.query<{ placeId: string }>(
+    `SELECT place_id::text AS "placeId" FROM (
+       SELECT DISTINCT ON (place_id) place_id, kind, created_at FROM place_facts
+       WHERE kind = ANY($1::text[])
+       ORDER BY place_id, created_at DESC, id DESC) v
+     WHERE kind = ANY($2::text[]) AND created_at > $3::timestamptz - make_interval(days => $4)`,
+    [VERDICTS, HAND_CHECKED, now, maxAgeDays],
   );
   return new Set(rows.map((r) => r.placeId));
 }
