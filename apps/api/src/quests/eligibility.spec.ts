@@ -1,6 +1,7 @@
 import type { Schedule } from '../hours/schedule';
 import {
   applyStaticGate,
+  isBlockedPlace,
   isEventPlace,
   CATEGORY_EXCEPTION_IDS,
   BLOCKED_CATEGORIES,
@@ -21,6 +22,7 @@ import {
   arrivalGateFromEnv,
   openOnArrival,
 } from './eligibility';
+import { CLOSED_PLACES, NOT_PLACES } from './blocked-places';
 import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
 import { haversineM } from './geo';
 
@@ -585,6 +587,57 @@ describe('events (rule f)', () => {
 
   it('lists each place once, by a well-formed id', () => {
     const ids = [...YEARLY_EVENTS, ...HOLIDAY_MARKETS, ...NOT_EVENTS].map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+});
+
+describe('closed places, labels and services by name (rule g)', () => {
+  const at = { id: '1', lat: 40.73, lng: -73.99, confidence: 0.95 };
+  const blocked = (name: string, categories: string[], overtureId = 'unlisted') => isBlockedPlace({ name, categories, overtureId });
+  const TEA = ['food_and_drink', 'casual_eatery', 'tea_room'];
+  const FRAGRANCE = ['shopping', 'specialty_store', 'cosmetics_and_fragrance_store'];
+  const BAR = ['food_and_drink', 'alcoholic_beverage_venue', 'bar'];
+
+  it('is applied by applyStaticGate: Club Empire goes, a real tea room stays', () => {
+    const out = applyStaticGate([
+      { ...at, name: 'Club Empire Nutrition Herbalife', categories: TEA, overtureId: 'a' },
+      { ...at, id: '2', name: 'The Tea Factory', categories: TEA, overtureId: 'b' },
+    ]);
+    expect(out.map((p) => p.name)).toEqual(['The Tea Factory']);
+  });
+
+  it("drops Bleecker Bob's and Life Cafe by id, and not another place with the name", () => {
+    for (const p of CLOSED_PLACES) {
+      expect(blocked(p.name, ['shopping'], p.id)).toBe(true);
+      expect(blocked(p.name, ['shopping'])).toBe(false);
+    }
+  });
+
+  it.each([
+    ['Lexington Nutrición', ['food_and_drink', 'smoothie_juice_bar']],
+    ['California Massage', ['food_and_drink', 'restaurant', 'italian_restaurant']],
+    ['Nuru Massage NYC', ['lifestyle_services', 'spa', 'sauna']],
+    ['Yaso Virtual Kitchen In Soba Mama', ['food_and_drink', 'restaurant', 'dumpling_restaurant']],
+    ['Mochi Nail', ['lifestyle_services', 'nail_salon']],
+    ['Candy Beauty Salon', FRAGRANCE],
+    ['Vintage Barber Shop', FRAGRANCE],
+    ['Harlem Smoke Shop', ['shopping', 'candy_store']],
+    ['5 Star Wine & Liquor', [...BAR, 'wine_bar']],
+  ])('drops %s', (name, categories) => expect(blocked(name, categories)).toBe(true));
+
+  it.each([
+    ['The Rusty Nail', BAR],
+    ['The Barber Shop Lounge', ['food_and_drink', 'restaurant']],
+    ['Snails Bistro', ['food_and_drink', 'restaurant']], // not "nails": whole words only
+    ['Mount Sinai Greenmarket', ['shopping', 'farmers_market']],
+    ["Doctor's Cave Cafe", ['food_and_drink', 'cafe']],
+    ['Corner Deli Beer & Liquor', ['food_and_drink', 'delicatessen']],
+    ['99 Cent Pizza', ['food_and_drink', 'restaurant', 'pizza_restaurant']],
+  ])('leaves %s alone', (name, categories) => expect(blocked(name, categories)).toBe(false));
+
+  it('lists each place once, by a well-formed id', () => {
+    const ids = [...CLOSED_PLACES, ...NOT_PLACES].map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });

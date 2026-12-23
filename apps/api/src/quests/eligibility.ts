@@ -11,11 +11,14 @@
 //   e) Not a place whose hand-verified hours say it will be closed when the walk there ends
 //      (behind a flag). Unverified and unknown hours are still offered.
 //   f) Not a one-off or yearly event: on the reviewed list (event-places.ts), or named like one.
+//   g) Not closed for good, not a label, and not a service whose name gives it away, such as a
+//      nutrition club filed as a tea room (blocked-places.ts).
 //
 // The gate never revokes a quest the user already has: it decides what gets offered next.
 
 import { createHash } from 'node:crypto';
 import { stateAt, type Schedule } from '../hours/schedule';
+import { CLOSED_PLACES, JUNK_NAME_TERMS, JUNK_NAME_TERMS_UNLESS_VENUE, NOT_PLACES } from './blocked-places';
 import { HOLIDAY_MARKETS, NOT_EVENTS, YEARLY_EVENTS } from './event-places';
 import { haversineM } from './geo';
 
@@ -345,6 +348,13 @@ export function tradeTermIn(name: string): string | null {
   return null;
 }
 
+/** Its category or its own name says it is a venue, so another word in the name is branding. */
+function isVenueByName(p: { name: string; categories: readonly string[] }): boolean {
+  if (p.categories.some((c) => NAME_PLAY_CATEGORIES.includes(c.toLowerCase()))) return true;
+  const n = padded(p.name);
+  return VENUE_NAME_WORDS.some((w) => n.includes(padded(w)));
+}
+
 /**
  * True when the name says trade or service and the category says leisure, and nothing says
  * the name is a venue's branding. Such a place is not eligible.
@@ -354,9 +364,8 @@ export function nameContradictsCategory(p: { name: string; categories: readonly 
   const cats = p.categories.map((c) => c.toLowerCase());
   if (!cats.some((c) => LEISURE_ROOT_CATEGORIES.includes(c))) return false;
   if (tradeTermIn(p.name) === null) return false;
-  if (cats.some((c) => NAME_PLAY_CATEGORIES.includes(c))) return false;
+  if (isVenueByName(p)) return false;
   const n = padded(p.name);
-  if (VENUE_NAME_WORDS.some((w) => n.includes(padded(w)))) return false;
   if (TRADE_NAME_PHRASE_EXCEPTIONS.some((e) => n.includes(padded(e.phrase)))) return false;
   return true;
 }
@@ -378,12 +387,6 @@ export const EVENT_NAME_PHRASES: readonly string[] = [
 const EVENT_IDS = new Set([...YEARLY_EVENTS, ...HOLIDAY_MARKETS].map((p) => p.id));
 const NOT_EVENT_IDS = new Set(NOT_EVENTS.map((p) => p.id));
 
-/** Changes whenever the list or the phrases do: part of the deck cache key (quests.service). */
-export const EVENT_RULES_HASH = createHash('sha256')
-  .update(JSON.stringify([[...EVENT_IDS], [...NOT_EVENT_IDS], EVENT_NAME_PHRASES]))
-  .digest('hex')
-  .slice(0, 8);
-
 export function isEventPlace(p: { name: string; categories: readonly string[]; overtureId: string }): boolean {
   if (NOT_EVENT_IDS.has(p.overtureId)) return false;
   if (EVENT_IDS.has(p.overtureId)) return true;
@@ -392,6 +395,30 @@ export function isEventPlace(p: { name: string; categories: readonly string[]; o
   return EVENT_NAME_PHRASES.some((phrase) => n.includes(` ${phrase} `));
 }
 
+// --- g) closed, not a place, or a service by name -----------------------------------
+
+const BLOCKED_IDS = new Set([...CLOSED_PLACES, ...NOT_PLACES].map((p) => p.id));
+
+export function isBlockedPlace(p: { name: string; categories: readonly string[]; overtureId: string }): boolean {
+  if (BLOCKED_IDS.has(p.overtureId)) return true;
+  const n = padded(p.name);
+  const named = (terms: readonly { term: string }[]) => terms.some(({ term }) => n.includes(padded(term)));
+  if (named(JUNK_NAME_TERMS)) return true;
+  // Liquor stores are blocked by category, but some are filed as wine bars. Only under wine_bar:
+  // delis and restaurants sell liquor too.
+  if (p.categories.some((c) => c.toLowerCase() === 'wine_bar') && (n.includes(' liquor ') || n.includes(' liquors '))) return true;
+  return named(JUNK_NAME_TERMS_UNLESS_VENUE) && !isVenueByName(p);
+}
+
+/** Changes whenever a reviewed list or its phrases do: part of the deck cache key (quests.service). */
+export const GATE_LISTS_HASH = createHash('sha256')
+  .update(JSON.stringify([
+    [...EVENT_IDS], [...NOT_EVENT_IDS], EVENT_NAME_PHRASES,
+    [...BLOCKED_IDS], JUNK_NAME_TERMS.map((t) => t.term), JUNK_NAME_TERMS_UNLESS_VENUE.map((t) => t.term),
+  ]))
+  .digest('hex')
+  .slice(0, 8);
+
 // --- the static rules together ----------------------------------------------------
 
 export interface GateItem extends DedupeItem {
@@ -399,13 +426,14 @@ export interface GateItem extends DedupeItem {
   overtureId: string;
 }
 
-/** a), b), d), f), then c): what rank() runs on the candidates before scoring them. */
+/** a), b), d), f), g), then c): what rank() runs on the candidates before scoring them. */
 export function applyStaticGate<T extends GateItem>(items: readonly T[], minConfidence: number = MIN_CONFIDENCE): T[] {
   return dedupe(items.filter((p) =>
     meetsConfidence(p.confidence, minConfidence) &&
     (CATEGORY_EXCEPTIONS.has(p.overtureId) || !isBlockedCategory(p.categories)) &&
     !nameContradictsCategory(p) &&
-    !isEventPlace(p),
+    !isEventPlace(p) &&
+    !isBlockedPlace(p),
   ));
 }
 
