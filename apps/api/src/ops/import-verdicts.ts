@@ -8,6 +8,9 @@
 // what the page records: a place_facts row, and the report the reliability worker reads. The rows
 // carry no user. A place that already has the same verdict from the last 90 days is left alone, so
 // running it twice changes nothing.
+//
+// An old file must not undo what was said since: --apply refuses, and writes nothing, when a row
+// would replace a different verdict or renew one past its 90 days. --overwrite allows it.
 
 import { readFileSync } from 'fs';
 import { Pool, type PoolClient } from 'pg';
@@ -100,21 +103,24 @@ export async function writeCalls(tx: Pick<PoolClient, 'query'>, steps: readonly 
   }
 }
 
+/** The rows that change something already said: a different verdict, or one past its 90 days. */
+export const overwrites = (plan: Plan): Step[] => plan.write.filter((s) => s.was !== null);
+
 const label = (v: Verdict) => v.replace('_', ' ');
-export function describePlan({ write, same, missing }: Plan, blank: number): string {
+export function describePlan(plan: Plan, blank: number): string {
+  const { write, same, missing } = plan;
   const count = (v: Verdict) => write.filter((s) => s.verdict === v).length;
-  const changed = write.filter((s) => s.was && s.was.kind !== s.verdict);
   return [
     `${write.length} to write: ${VERDICTS.map((v) => `${count(v)} ${label(v)}`).join(', ')}`,
     `${same.length} already have that verdict; ${blank} left blank`,
-    ...changed.map((s) => `  replaces a verdict: ${s.name || s.overtureId}, ${label(s.was!.kind)} (${s.was!.at.toISOString().slice(0, 10)}) -> ${label(s.verdict)}`),
+    ...overwrites(plan).map((s) => `  ${s.was!.kind === s.verdict ? 'renews an expired verdict' : 'replaces a verdict'}: ${s.name || s.overtureId}, ${label(s.was!.kind)} (${s.was!.at.toISOString().slice(0, 10)}) -> ${label(s.verdict)}`),
     ...missing.map((c) => `  not in this database, skipped: ${c.name || c.overtureId}`),
   ].join('\n');
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.some((a) => a !== '--apply')) throw new Error('usage: import-verdicts [--apply] < places.csv');
+  if (args.some((a) => a !== '--apply' && a !== '--overwrite')) throw new Error('usage: import-verdicts [--apply [--overwrite]] < places.csv');
   const apply = args.includes('--apply');
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
@@ -126,6 +132,9 @@ async function main(): Promise<void> {
       await tx.query(apply ? 'BEGIN' : 'BEGIN TRANSACTION READ ONLY');
       const plan = await planCalls(tx, calls);
       console.log(describePlan(plan, blank));
+      if (apply && overwrites(plan).length && !args.includes('--overwrite')) {
+        throw new Error('nothing written: the places named above already have a verdict. Clear their your_call, or add --overwrite.');
+      }
       if (apply) await writeCalls(tx, plan.write);
       await tx.query(apply ? 'COMMIT' : 'ROLLBACK');
       console.log(apply ? `done: ${plan.write.length} written` : 'dry run: nothing written. Add --apply to write.');

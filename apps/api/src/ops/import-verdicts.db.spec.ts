@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 import { loadRejected } from '../curation/place-facts';
 import { createPool } from '../db/db.module';
 import { assertDisposableDatabase } from '../db/test-guard';
-import { type Call, describePlan, planCalls, writeCalls } from './import-verdicts';
+import { type Call, describePlan, overwrites, planCalls, writeCalls } from './import-verdicts';
 
 // As the API's role, which is how it runs in the pod; fixtures and cleanup as the owner.
 const URL = process.env.TEST_DATABASE_URL;
@@ -68,7 +68,7 @@ describeDb('importing verdicts (real database)', () => {
     expect([again.write.length, again.same.length]).toEqual([0, 3]);
   });
 
-  it('renews a verdict past 90 days, and says when it replaces another', async () => {
+  it('names a verdict past 90 days and one it would replace: both need --overwrite', async () => {
     const [old, changed] = [await place(), await place()];
     await owner.query(
       `INSERT INTO place_facts (place_id, kind, created_at) VALUES ($1, 'great', now() - interval '91 days'), ($2, 'closed', now() - interval '1 day')`,
@@ -76,6 +76,11 @@ describeDb('importing verdicts (real database)', () => {
     );
     const plan = await planCalls(pool, [call(old, 'great'), call(changed, 'verified')]);
     expect(plan.write).toHaveLength(2);
-    expect(describePlan(plan, 0)).toMatch(/2 to write: 1 great, 1 verified, 0 closed, 0 bad fit[^]*replaces a verdict: Import Spot, closed \(.*\) -> verified/);
+    expect(overwrites(plan)).toHaveLength(2);
+    const said = describePlan(plan, 0);
+    expect(said).toMatch(/2 to write: 1 great, 1 verified, 0 closed, 0 bad fit/);
+    expect(said).toMatch(/renews an expired verdict: Import Spot, great \(.*\) -> great/);
+    expect(said).toMatch(/replaces a verdict: Import Spot, closed \(.*\) -> verified/);
+    expect(overwrites(await planCalls(pool, [call(await place(), 'great')]))).toEqual([]);
   });
 });
