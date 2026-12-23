@@ -4,6 +4,7 @@ import type { CacheService } from '../cache/cache.service';
 import { createPool } from '../db/db.module';
 import { assertDisposableDatabase } from '../db/test-guard';
 import { loadPlaceHours, loadVerifiedSchedules } from '../hours/place-hours';
+import { VIBE_CARDS } from '../profile/cards';
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from '../quests/areas.service';
 import { QuestsService } from '../quests/quests.service';
@@ -17,6 +18,9 @@ const OWNER_URL = process.env.TEST_OWNER_DATABASE_URL ?? URL;
 const describeDb = URL ? describe : describe.skip;
 const NOW = new Date();
 const DAY_MS = 86_400_000;
+// Every card tag has a slot of its own.
+const SLOTS = new Map([...new Set(VIBE_CARDS.flatMap((c) => c.tags))].map((t, i) => [t, i]));
+const tags = { ready: async () => undefined, slotOf: (t: string) => SLOTS.get(t) } as unknown as TagsService;
 
 describeDb('curation facts (real database)', () => {
   let pool: Pool;
@@ -51,7 +55,7 @@ describeDb('curation facts (real database)', () => {
     pool = createPool(URL);
     owner = createPool(OWNER_URL);
     await assertDisposableDatabase(owner, 'curation.db.spec');
-    curation = new CurationService(pool);
+    curation = new CurationService(pool, tags);
     admin = await user();
   });
   afterAll(async () => {
@@ -173,6 +177,30 @@ describeDb('curation facts (real database)', () => {
     const found = list.places.find((p) => p.id === id);
     expect(found).toMatchObject({ name: 'East Village Test Cafe', address: null, verdict: { kind: 'verified' } });
     await expect(curation.list('midtown')).rejects.toThrow(BadRequestException);
+  });
+
+  it('lists by taste card: the places that match it, best first, across the three neighbourhoods', async () => {
+    const tagged = async (name: string, at: { lat: number; lng: number }, placeTags: string[]) => {
+      const id = await place(at, name);
+      const vec = Array.from({ length: 160 }, (_, i) => (placeTags.some((t) => SLOTS.get(t) === i) ? 1 : 0));
+      await owner.query('UPDATE places SET tags = $2::text[], tag_vec = $3::vector WHERE id = $1', [id, placeTags, `[${vec}]`]);
+      return id;
+    };
+    const records = await tagged('Card Records', { lat: 40.7265, lng: -73.984 }, ['vinyl']); // East Village
+    const comics = await tagged('Card Comics And Beer', { lat: 40.731, lng: -73.999 }, ['comics', 'pub', 'arcade']); // Greenwich Village
+    const pub = await tagged('Card Pub', { lat: 40.7265, lng: -73.9835 }, ['pub']);
+
+    const ours = async (area: string, card: string) => {
+      const l = await curation.list(area, card);
+      return l.places.map((p) => p.id).filter((id) => [records, comics, pub].includes(id));
+    };
+    expect(await ours('downtown', 'crate-digging')).toEqual([records, comics]);
+    expect(await ours('east-village', 'crate-digging')).toEqual([records]);
+    expect((await ours('downtown', '')).sort()).toEqual([records, comics, pub].sort());
+    const l = await curation.list('downtown', 'crate-digging');
+    expect(l.card).toBe('crate-digging');
+    expect(l.cards).toHaveLength(VIBE_CARDS.length);
+    await expect(curation.list('downtown', 'nope')).rejects.toThrow(BadRequestException);
   });
 
   it("keeps the facts when the curator's account goes, without the user id", async () => {

@@ -60,6 +60,21 @@ describe("CurationPage", () => {
     expect(screen.getAllByText(/no street address on file/)).toHaveLength(2);
   });
 
+  it("lists by taste card, and keeps the area", async () => {
+    api.mockImplementation(async () => ({ ...structuredClone(list), cards: [{ id: "matcha", title: "Matcha" }, { id: "boba", title: "A boba run" }] }));
+    await open();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("taste"), { target: { value: "boba" } });
+    });
+    expect(api).toHaveBeenLastCalledWith("/admin/places?area=east-village&card=boba");
+    expect((screen.getByLabelText("taste") as HTMLSelectElement).value).toBe("boba");
+  });
+
+  it("has no taste choice with an API that doesn't know the cards", async () => {
+    await open();
+    expect(screen.queryByLabelText("taste")).toBeNull();
+  });
+
   it("shows only not found to someone the API doesn't know as an admin", async () => {
     api.mockRejectedValue(new ApiError("Cannot GET /admin/places", 404));
     await open();

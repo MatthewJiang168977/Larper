@@ -85,9 +85,11 @@ describe('/admin/places', () => {
 
   it('lets an admin in by Larper id or Clerk id', async () => {
     expect((await call('/admin/places?area=union-square', '1')).status).toBe(200);
-    expect(list).toHaveBeenLastCalledWith('union-square');
+    expect(list).toHaveBeenLastCalledWith('union-square', '');
+    expect((await call('/admin/places?area=downtown&card=matcha', '1')).status).toBe(200);
+    expect(list).toHaveBeenLastCalledWith('downtown', 'matcha');
     expect((await call('/admin/places', '2')).status).toBe(200);
-    expect(list).toHaveBeenLastCalledWith('east-village');
+    expect(list).toHaveBeenLastCalledWith('east-village', '');
   });
 
   it("records with the caller's own id, and refuses a bad place id", async () => {

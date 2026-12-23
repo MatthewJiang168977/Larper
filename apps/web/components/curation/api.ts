@@ -24,6 +24,8 @@ export interface CurationPlace extends CurationFacts {
 export interface CurationList {
   areas: { slug: string; name: string }[];
   area: string;
+  /** The taste cards to list by. Missing from an API deployed before them. */
+  cards?: { id: string; title: string }[];
   total: number;
   places: CurationPlace[];
 }
