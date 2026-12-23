@@ -303,10 +303,10 @@ describe("QuestSheet on a phone: Skip at peek", () => {
 });
 
 describe("QuestSheet on a phone: full", () => {
-  it("says what a lead is for: a backup, and lead 1 moves up on a skip", () => {
+  it("says what a lead is for: a backup, with no promise about what a skip brings", () => {
     sheet("offered", { selectedId: "p2" });
-    expect(within(rest()).getByText("A backup nearby. If you skip today's quest, lead 1 moves up.")).toBeTruthy();
-    expect(screen.queryByText(/best remaining lead/)).toBeNull();
+    expect(within(rest()).getByText("A backup nearby, not today's quest.")).toBeTruthy();
+    expect(screen.queryByText(/moves up|best remaining lead/)).toBeNull();
   });
 
   it("shows no lead copy on the quest itself", () => {
@@ -390,7 +390,7 @@ describe("QuestSheet on a phone: full", () => {
     sheet("offered", { selectedId: "p2" });
     expect(screen.getByText("Lead 1")).toBeTruthy();
     expect(within(peekPart()).queryByRole("button", { name: "accept quest" })).toBeNull();
-    expect(rest().textContent).toContain("A backup nearby.");
+    expect(rest().textContent).toContain("A backup nearby, not today's quest.");
   });
 
   it("escapes names that would break the hours URL", () => {

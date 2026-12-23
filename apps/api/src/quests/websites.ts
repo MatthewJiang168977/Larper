@@ -1,9 +1,13 @@
-// Websites Overture lists for a place that now belong to someone else: the domain lapsed and a
-// gambling site took it. We don't link to them. The place itself stays. Opened 22 December 2026.
+// Websites Overture lists for a place that are not the place's: someone else has the domain now, or
+// it is parked for sale. We don't link to them. The place itself stays. Opened 22 December 2026.
 // Delete a line once the site is the place's again.
 export const TAKEN_OVER_HOSTS: readonly string[] = [
   'sundaescones.com', // Sundaes and Cones: an online casino
   'fabulousfannys.com', // Fabulous Fanny's: forwards to a betting and football streaming site
+  'a1recordshop.com', // A-1 Record Shop: a parked domain
+  'stockvintage.com', // Stock Vintage: for sale at a domain seller
+  'joejrrestaurantnewyork.placesforlunch.online', // Joe Jr.: a domain for sale page
+  'blueandgoldhomes.com', // Blue & Gold Tavern: a home builder
 ];
 
 /** The place's website, or null when it is no longer the place's. */
