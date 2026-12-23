@@ -240,6 +240,9 @@ flowchart LR
      old) say they will be closed at now plus the estimated walk; places without verified hours are still
      offered (off by default; applied after the cache).
      On the cluster both are Helm values: `api.questGate.minConfidence` and `api.questGate.closedOnArrival`.
+   - **Hand-checked quests** ([`hand-checked.ts`](apps/api/src/quests/hand-checked.ts)), off by default: with
+     `QUEST_HAND_CHECKED=downtown` (Helm `api.questGate.handChecked`), someone in a checked neighborhood only
+     gets a quest the curator marked great or verified in the last 90 days. Other places there are leads.
    - Candidates are scored in TypeScript, and the top 200 are cached for 10 min.
    - **Community gardens** ([`gardens.ts`](apps/api/src/quests/gardens.ts)) are not offered from November to
      March. In season they are leads, and the day's quest only with hours checked by hand. Applied after the cache.

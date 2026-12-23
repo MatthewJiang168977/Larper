@@ -17,7 +17,7 @@ export function rankCandidates(
   rows: readonly RankRow[],
   area: AreaStats,
   weightOf: (tag: string) => number, // from a unit-length taste vector, as stored
-  opts: { radiusM: number; minConfidence: number; weights: Weights; limit?: number },
+  opts: { radiusM: number; minConfidence: number; weights: Weights; limit?: number; keep?: ReadonlySet<string> },
 ): Scored[] {
   // The trust gate, before scoring, so the cached deck is already clean (the query filtered
   // confidence, the default score and categories too, so its LIMIT isn't spent on them; this is the rules'
@@ -38,5 +38,6 @@ export function rankCandidates(
   return candidates
     .map((c) => score(c, area, weightOf, ctx, opts.weights))
     .sort((a, b) => b.score - a.score)
-    .slice(0, opts.limit ?? CACHED_TOP_N);
+    // `keep`: places to hold on to however low they rank (hand-checked ones, hand-checked.ts).
+    .filter((c, i) => i < (opts.limit ?? CACHED_TOP_N) || opts.keep?.has(c.id));
 }
