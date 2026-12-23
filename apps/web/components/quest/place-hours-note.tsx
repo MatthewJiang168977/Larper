@@ -1,44 +1,9 @@
-import type { ConfirmationRecency, HoursSource, OpenConfirmations, PlaceHours, PlaceView } from "@/lib/api";
-import { ageDays, formatAge, formatClock, formatSpans } from "@/lib/format";
-import { type KnownHours, readConfirmations, readHours } from "@/lib/hours";
-import { telUrl, webUrl } from "@/lib/web-url";
+import type { OpenConfirmations, PlaceHours, PlaceView } from "@/lib/api";
+import { type KnownHours, readHours } from "@/lib/hours";
+import { telUrl } from "@/lib/web-url";
+import { confirmedBy, hoursWords, STALE, UNVERIFIED } from "./hours-words";
 
-/** Older than this, the hours get a "may be out of date" note. */
-export const STALE_DAYS = 180;
-
-const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 const LINK = "hit-target larper-place-hours-link";
-
-const SOURCES: Record<HoursSource, string> = {
-  osm: "OpenStreetMap",
-  website: "the venue's website",
-  nyc_open_data: "NYC Open Data",
-  alltheplaces: "AllThePlaces",
-  manual: "checked by Larper",
-  "hand-verified": "checked by Larper",
-};
-
-const RECENCY: Record<ConfirmationRecency, string> = {
-  this_week: "this week",
-  this_month: "this month",
-  a_while_ago: "a while ago",
-};
-
-function Source({ hours }: { hours: KnownHours }) {
-  const label = Object.hasOwn(SOURCES, hours.source) ? SOURCES[hours.source] : null;
-  const href = webUrl(hours.sourceUrl) ?? (hours.source === "osm" ? OSM_COPYRIGHT : null);
-  // OpenStreetMap's licence asks for the credit to link to its copyright page (or the
-  // object); the venue's website links to the page the hours came from.
-  const linked = hours.source === "osm" || hours.source === "website" ? href : null;
-  if (!label) return null;
-  return linked ? (
-    <a className={LINK} href={linked} target="_blank" rel="noreferrer">
-      {label}
-    </a>
-  ) : (
-    <>{label}</>
-  );
-}
 
 /**
  * What we know about when a place is open, as plain text and links (no live region:
@@ -57,16 +22,11 @@ export function PlaceHoursNote({
   now?: Date;
 }) {
   const safe = readHours(hours);
-  const confirmations = readConfirmations(openConfirmations);
+  const confirmed = confirmedBy(openConfirmations);
   return (
     <div className="larper-place-hours mt-4 space-y-1 text-sm" data-testid="place-hours">
       {safe.status === "known" ? <Known hours={safe} now={now} /> : <Unverified phone={phone} />}
-      {confirmations && (
-        <p>
-          confirmed open by {confirmations.count} people, most
-          recently {RECENCY[confirmations.last]}
-        </p>
-      )}
+      {confirmed && <p>{confirmed}</p>}
     </div>
   );
 }
@@ -75,7 +35,7 @@ function Unverified({ phone }: Pick<PlaceView, "phone">) {
   const tel = telUrl(phone);
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <p>hours unverified, check before you go</p>
+      <p>{UNVERIFIED}</p>
       {tel && (
         <a className={LINK} href={tel}>
           {phone}
@@ -86,35 +46,21 @@ function Unverified({ phone }: Pick<PlaceView, "phone">) {
 }
 
 function Known({ hours, now }: { hours: KnownHours; now: Date }) {
-  const { state, nextChange } = hours;
-  // Tomorrow's change says so: "opens tomorrow 9 am", never a bare clock that reads as today.
-  const clock = nextChange && formatClock(nextChange.at);
-  const at = clock && nextChange?.day === "tomorrow" ? `tomorrow ${clock}` : clock;
-  const right =
-    state === "open"
-      ? `open now${at && nextChange?.to === "closed" ? ` · closes ${at}` : ""}`
-      : state === "closed"
-        ? `closed now${at && nextChange?.to === "open" ? ` · opens ${at}` : ""}`
-        : "hours may differ today, check before you go";
-  const spans = formatSpans(hours.today);
-  const today = spans || (hours.today.length === 0 && state === "closed" ? "closed today" : null);
-  const age = hours.fetchedAt ? formatAge(hours.fetchedAt, now) : null;
-  const days = hours.fetchedAt ? ageDays(hours.fetchedAt, now) : null;
-  const manual = hours.source === "manual" || hours.source === "hand-verified";
-  const known = Object.hasOwn(SOURCES, hours.source);
+  const w = hoursWords(hours, now);
   return (
     <>
-      <p>{right}</p>
-      {spans ? <p>today: {today}</p> : today && <p>{today}</p>}
-      {hours.services.map((s) => {
-        const text = formatSpans(s.today) || (s.today.length === 0 && s.state === "closed" ? "closed today" : null);
-        return text && <p key={s.kind}>{s.kind}: {text}</p>;
-      })}
+      <p>{w.now}</p>
+      {w.today && <p>{w.closedToday ? w.today : `today: ${w.today}`}</p>}
+      {w.services.map((s) => <p key={s.kind}>{s.kind}: {s.text}</p>)}
       <p>
-        {known && !manual && "from "}
-        <Source hours={hours} />
-        {age && ` · ${manual && known ? "" : "checked "}${age}`}
-        {days !== null && days > STALE_DAYS && " · may be out of date"}
+        {w.source.from}
+        {w.source.href ? (
+          <a className={LINK} href={w.source.href} target="_blank" rel="noreferrer">{w.source.label}</a>
+        ) : (
+          w.source.label
+        )}
+        {w.source.age && ` · ${w.source.age}`}
+        {w.stale && ` · ${STALE}`}
       </p>
     </>
   );
