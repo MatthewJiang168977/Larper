@@ -1,0 +1,28 @@
+.sb-dock {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 32px;
+  background: var(--sb-milk);
+  box-shadow: 0 8px 20px rgb(8 16 38 / 0.36);
+  translate: -50%;
+}
+.sb-dock a {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  width: 82px;
+  height: 52px;
+  border-radius: 27px;
+  color: var(--sb-ink-quiet);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.sb-dock a[aria-current] { background: var(--sb-ballpoint); color: #fff; }
+.sb-dock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

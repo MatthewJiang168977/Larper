@@ -1,0 +1,91 @@
+.sb-quest { position: relative; isolation: isolate; width: 100%; height: 100dvh; overflow: hidden; background-color: var(--sb-denim); }
+
+/* A baked picture is a little bigger than its box, for its white edge: centered, it spills evenly. */
+.sb-mascot { position: relative; display: block; flex: none; }
+.sb-mascot img, .sb-hero img { position: absolute; left: 50%; top: 50%; max-width: none; translate: -50% -50%; }
+
+/* Behind the denim until it's asked for, but already laid out and drawn. */
+.sb-map { position: absolute; inset: 0; z-index: 0; }
+
+.sb-top {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(50px + env(safe-area-inset-top));
+  padding: calc(4px + env(safe-area-inset-top)) 20px 0;
+  color: var(--sb-milk);
+  pointer-events: none;
+}
+.sb-top b { font: 400 19px var(--sb-big); }
+
+/* The denim page. It scrolls, and the scraps stay in their corners. */
+.sb-page { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+.sb-scrap { position: absolute; max-width: none; pointer-events: none; }
+.sb-gingham { top: 28px; right: -35px; }
+.sb-plaid { left: -26px; bottom: -34px; }
+.sb-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(54px + env(safe-area-inset-top)) 14px calc(94px + env(safe-area-inset-bottom));
+}
+
+.sb-hi { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; height: 84px; margin-bottom: 8px; }
+
+.sb-card { position: relative; display: flex; flex-direction: column; border-radius: 24px; background: var(--sb-milk); box-shadow: 0 12px 26px rgb(8 16 38 / 0.4); }
+/* On top, but after the name in the page, so a screen reader hears the place first. */
+.sb-poster { order: -1; position: relative; min-height: 190px; padding: 18px; border-radius: 24px 24px 0 0; background: var(--sb-mango); }
+.sb-poster-bars { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 24px 24px 0 0; }
+.sb-poster-line { position: relative; width: 204px; font: 400 27px/1.16 var(--sb-big); text-wrap: balance; }
+.sb-hero { position: absolute; right: -2px; top: -44px; width: 160px; height: 222px; rotate: 7deg; transform-origin: 50% 90%; transition: transform 0.5s var(--sb-out); }
+.sb-card[data-asking] .sb-hero { transform: rotate(16deg) translateY(12px); }
+
+.sb-body { padding: 12px 18px 14px; }
+.sb-name { font: 700 19px/1.25 var(--sb-ui); overflow-wrap: anywhere; }
+.sb-sub { color: var(--sb-ink-quiet); font-size: 15px; }
+.sb-actions { display: flex; gap: 8px; }
+
+.sb-facts { margin: 10px 0 12px; padding: 4px 10px 5px; border: 2px solid var(--sb-ink); border-radius: 6px; }
+.sb-facts h2 { font: 400 21px/1.2 var(--sb-big); }
+.sb-facts p { padding-bottom: 3px; border-bottom: 7px solid var(--sb-ink); font-size: 13px; }
+.sb-facts dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 2px; border-top: 1px solid var(--sb-ink); font-size: 14.5px; line-height: 20px; }
+.sb-facts dl > div:first-child { border-top: 0; }
+.sb-facts dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.sb-warning { margin: -4px 0 12px; font-size: 14.5px; }
+
+.sb-why { padding: 8px 0 4px; }
+.sb-why h2 { font: 400 24px/1.2 var(--sb-big); }
+.sb-why ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.sb-why li button { min-height: 46px; padding: 0 16px; border-radius: 23px; background: var(--sb-sky); font-weight: 700; cursor: pointer; }
+.sb-why li button:disabled { opacity: 0.6; }
+.sb-back { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+.sb-under { position: relative; margin-top: 22px; text-align: center; }
+.sb-under button { min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--sb-milk); font-weight: 700; cursor: pointer; }
+
+/* With the map showing. */
+.sb-map-controls { position: absolute; z-index: 6; top: calc(58px + env(safe-area-inset-top)); right: 14px; display: flex; gap: 8px; }
+.sb-quest[data-side="map"] { background-color: #e5ebee; }
+.sb-quest[data-side="map"] .sb-top { color: var(--sb-ink); background: #e5ebee; border-radius: 0 0 20px 20px; }
+.sb-sheet {
+  position: absolute;
+  z-index: 5;
+  inset: auto 14px calc(90px + env(safe-area-inset-bottom));
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--sb-milk);
+  box-shadow: 0 10px 24px rgb(16 28 58 / 0.3);
+}
+.sb-sheet h1 { font: 400 21px/1.2 var(--sb-big); overflow-wrap: anywhere; }
+.sb-sheet .sb-sub { margin: 3px 0 10px; }
+
+.sb-state { padding: 18px; }
+.sb-state h1 { font: 400 24px/1.2 var(--sb-big); }
+.sb-state p { margin: 8px 0 14px; }
+
+.sb-preview { position: absolute; z-index: 20; top: calc(8px + env(safe-area-inset-top)); right: 10px; }
+.sb-preview select { width: 150px; height: 34px; padding: 0 8px; border: 1px solid var(--sb-ink); border-radius: 17px; background: #fff; color: var(--sb-ink); font-size: 13px; }
