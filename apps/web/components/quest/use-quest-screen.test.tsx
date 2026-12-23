@@ -20,6 +20,8 @@ const reasons = { liked: [], rarest: null, indie: false };
 let status: QuestStatus;
 let writes: { path: string; body: unknown }[];
 let refuse: ApiError | null;
+/** Only calls ending in this are refused. */
+let refuseOnly: string;
 const api = async <T,>(path: string, init?: RequestInit): Promise<T> => {
   if (path === "/me") return { id: "u1", onboarded: true, topTags: [] } as T;
   if (path.startsWith("/quests/today")) {
@@ -29,7 +31,7 @@ const api = async <T,>(path: string, init?: RequestInit): Promise<T> => {
     } satisfies Today as T;
   }
   writes.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null });
-  if (refuse) throw refuse;
+  if (refuse && path.endsWith(refuseOnly)) throw refuse;
   if (path.endsWith("/accept")) status = "accepted";
   if (path.endsWith("/complete")) status = "completed";
   return null as T;
@@ -39,6 +41,7 @@ beforeEach(() => {
   status = "offered";
   writes = [];
   refuse = null;
+  refuseOnly = "";
 });
 
 async function open() {
@@ -78,6 +81,47 @@ describe("useQuestScreen, without a view", () => {
     expect(screen.current.banner?.text).toBe("Something went wrong on our end.");
     act(() => screen.current.banner!.dismiss());
     expect(screen.current.banner).toBeNull();
+  });
+
+  it.each(["offered", "accepted"] as const)("sets a quest that is %s aside with its reason, in that order", async (from) => {
+    status = from;
+    const screen = await open();
+    let done;
+    await act(async () => { done = await screen.current.setAsideBecause("too_far"); });
+    expect(done).toBe(true);
+    expect(writes).toEqual([
+      { path: "/quests/q1/not-today", body: null },
+      { path: "/quests/q1/reason", body: { reason: "too_far" } },
+    ]);
+    expect(screen.current.whyNot).toBeNull();
+    expect(screen.current.banner).toBeNull();
+    expect(screen.current.busy).toBe(false);
+  });
+
+  it("offers to send the reason again when only the reason failed", async () => {
+    const screen = await open();
+    refuse = new ApiError("boom", 500);
+    refuseOnly = "/reason";
+    let done;
+    await act(async () => { done = await screen.current.setAsideBecause("closed"); });
+    expect(done).toBe(true);
+    expect(screen.current.banner?.text).toBe("Set aside for today, but your reason wasn't saved. Something went wrong on our end.");
+    refuse = null;
+    await act(async () => screen.current.banner!.retry!());
+    expect(writes.map((w) => w.path)).toEqual(["/quests/q1/not-today", "/quests/q1/reason", "/quests/q1/reason"]);
+    expect(writes.at(-1)!.body).toEqual({ reason: "closed" });
+    expect(screen.current.banner).toBeNull();
+  });
+
+  it("sends no reason when setting it aside failed", async () => {
+    const screen = await open();
+    refuse = new ApiError("boom", 500);
+    let done;
+    await act(async () => { done = await screen.current.setAsideBecause("closed"); });
+    expect(done).toBe(false);
+    expect(writes.map((w) => w.path)).toEqual(["/quests/q1/not-today"]);
+    expect(screen.current.banner?.text).toBe("Something went wrong on our end.");
+    expect(screen.current.busy).toBe(false);
   });
 
   it("gives a state to show, in words, when there's no location yet", () => {
