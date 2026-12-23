@@ -11,15 +11,19 @@ import "./larper-transitions.css";
 import { larperOsClassName } from "./larper-os";
 import "@/components/auth/larper-os-clerk.css";
 
+// Not preloaded: the pages people use are in Larper OS's own faces, and a preload here holds
+// up every page. Text that does use these shows first in a fallback of the same size.
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
+  preload: false,
   axes: ["opsz", "SOFT"],
 });
 
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {

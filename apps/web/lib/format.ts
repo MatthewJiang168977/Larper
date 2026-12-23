@@ -1,9 +1,14 @@
-// "120 m", "2.8 km", "306 km": metres near the door, kilometres for the long misses, as
-// the API writes them (apps/api/src/quests/checkin.ts formatDistance).
+const FEET_PER_M = 3.28084;
+const M_PER_MILE = 1609.344;
+
+// "390 ft", "1.8 mi", "190 mi": feet, to the nearest ten, up to 1,000, then miles. Data is in
+// metres everywhere; only words for people are converted, and the API writes them the same way
+// (apps/api/src/quests/checkin.ts formatDistance).
 export function formatDistance(m: number) {
-  if (m < 1000) return `${Math.round(m)} m`;
-  if (m < 100_000) return `${(m / 1000).toFixed(1)} km`;
-  return `${Math.round(m / 1000)} km`;
+  const feet = Math.max(10, Math.round((m * FEET_PER_M) / 10) * 10);
+  if (feet < 1000) return `${feet} ft`;
+  const miles = m / M_PER_MILE;
+  return `${miles < 100 ? Number(miles.toFixed(1)) : Math.round(miles)} mi`;
 }
 
 // --- opening hours, for people ---------------------------------------------------

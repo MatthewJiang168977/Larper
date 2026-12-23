@@ -4,7 +4,13 @@ import { seedTasteVector } from '../profile/taste';
 import { cellOf, cellsCovering, haversineM } from '../quests/geo';
 import { DECK_SIZE, MAX_CANDIDATES, rankCandidates, type RankRow } from '../quests/ranker';
 import { AreaStats, DEFAULT_WEIGHTS, mmr, Weights } from '../quests/scoring';
-import { CATEGORY_EXCEPTION_IDS, DEFAULT_MIN_CONFIDENCE, isBlockedCategory, meetsConfidence } from '../quests/eligibility';
+import {
+  CATEGORY_EXCEPTION_IDS,
+  DEFAULT_MIN_CONFIDENCE,
+  isBlockedCategory,
+  isUnvouchedListing,
+  meetsConfidence,
+} from '../quests/eligibility';
 import type { Rating } from './golden';
 
 // The offline eval: replays the ranker for synthetic taste profiles at fixed points and counts
@@ -99,11 +105,12 @@ export function deckFor(
     for (const t of p.tags) area.tagCounts[t] = (area.tagCounts[t] ?? 0) + 1;
   }
   const rows: RankRow[] = places
-    // As the service's query: confidence and categories are filtered BEFORE the limit, so places
+    // As the service's query: confidence, the default score and categories are filtered BEFORE the limit, so places
     // that can never be offered don't use it up.
     .filter(
       (p) =>
         meetsConfidence(p.confidence, DEFAULT_MIN_CONFIDENCE) &&
+        !isUnvouchedListing(p) &&
         (CATEGORY_EXCEPTION_IDS.includes(p.overtureId) || !isBlockedCategory(p.categories)),
     )
     .map((p) => ({ p, distanceM: haversineM(center.lat, center.lng, p.lat, p.lng) }))

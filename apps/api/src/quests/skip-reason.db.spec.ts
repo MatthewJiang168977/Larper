@@ -79,8 +79,8 @@ describeDb('Not today and skip reasons (real database)', () => {
       (r) => fromBinary(QuestEventSchema, r.payload),
     );
 
-  it('sets an accepted quest aside, neutral: no SKIPPED event, reason unstated', async () => {
-    await newQuest('accepted');
+  it.each(['offered', 'accepted'] as const)('sets a quest that is %s aside, neutral: no SKIPPED event, reason unstated', async (status) => {
+    await newQuest(status);
     await expect(quests.act(userId, questId, 'not-today')).resolves.toEqual({ id: questId, status: 'skipped' });
     expect(await row()).toEqual({ status: 'skipped', reason: 'unstated' });
     const [evt, ...rest] = await events();
@@ -113,6 +113,23 @@ describeDb('Not today and skip reasons (real database)', () => {
     expect((await events()).at(-1)).toMatchObject({ action: QuestAction.SKIPPED, skipReason: SkipReason.NOT_MY_THING });
   });
 
+  // Before accepting, a plain skip counts as a dislike whatever the person meant.
+  it.each([
+    { reason: 'too_far', action: QuestAction.NOT_TODAY, skipReason: SkipReason.TOO_FAR },
+    { reason: 'not_today', action: QuestAction.NOT_TODAY, skipReason: SkipReason.NOT_TODAY },
+    { reason: 'closed', action: QuestAction.NOT_TODAY, skipReason: SkipReason.CLOSED },
+    { reason: 'not_my_thing', action: QuestAction.SKIPPED, skipReason: SkipReason.NOT_MY_THING },
+  ] as const)('keeps "$reason" for a quest that was only offered', async ({ reason, action, skipReason }) => {
+    await newQuest('offered');
+    await quests.act(userId, questId, 'not-today');
+    await quests.giveReason(userId, questId, reason);
+    expect(await row()).toEqual({ status: 'skipped', reason });
+    expect((await events()).map((e) => [e.action, e.skipReason])).toEqual([
+      [QuestAction.NOT_TODAY, SkipReason.UNSPECIFIED],
+      [action, skipReason],
+    ]);
+  });
+
   it('takes one reason only', async () => {
     await newQuest('accepted');
     await quests.act(userId, questId, 'not-today');
@@ -132,14 +149,6 @@ describeDb('Not today and skip reasons (real database)', () => {
     await expect(quests.giveReason(userId, questId, 'too_far')).rejects.toThrow(
       new ConflictException('only a quest set aside with Not today takes a reason'),
     );
-  });
-
-  it('refuses a reason for a quest that is still live, and Not today on an offer', async () => {
-    await newQuest('accepted');
-    await expect(quests.giveReason(userId, questId, 'closed')).rejects.toThrow(ConflictException);
-    await newQuest('offered');
-    await expect(quests.act(userId, questId, 'not-today')).rejects.toThrow('cannot set aside a quest that is offered');
-    expect(await events()).toHaveLength(0);
   });
 
   it("refuses a reason for someone else's quest as not found", async () => {
@@ -204,6 +213,7 @@ describeDb('Not today and skip reasons (real database)', () => {
       { first: 'accept', second: 'accept', from: 'offered' },
       { first: 'skip', second: 'skip', from: 'offered' },
       { first: 'skip', second: 'not-today', from: 'accepted' },
+      { first: 'not-today', second: 'not-today', from: 'offered' },
     ] as const)('$first and $second: one wins, the other is a conflict, one event', async ({ first, second, from }) => {
       await newQuest(from);
       const results = await together(
@@ -245,6 +255,7 @@ describeDb('Not today and skip reasons (real database)', () => {
     it.each([
       { action: 'accept', from: 'offered' },
       { action: 'skip', from: 'offered' },
+      { action: 'not-today', from: 'offered' },
       { action: 'not-today', from: 'accepted' },
     ] as const)('$action leaves the quest $from', async ({ action, from }) => {
       await newQuest(from);

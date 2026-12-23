@@ -3,17 +3,17 @@
 // The last-resort error page, for an error the root layout itself couldn't render
 // past. It replaces the root layout, so it brings its own <html> and <body>. Reports
 // the error to Sentry (scrubbed, lib/sentry-scrub.ts).
-import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect } from "react";
 import { LarperOsPageShell } from "@/components/larper-os/page-shell";
 import { OSButton } from "@/components/larper-os/primitives";
+import { reportError } from "@/lib/errors";
 import "./globals.css";
 import { larperOsClassName } from "./larper-os";
 
 export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    reportError(error);
   }, [error]);
 
   return (

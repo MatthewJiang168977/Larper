@@ -5,7 +5,7 @@ import type { CacheService } from '../cache/cache.service';
 import { createPool } from '../db/db.module';
 import { TagsService } from '../profile/tags.service';
 import type { AreasService } from './areas.service';
-import { BLOCKED_CATEGORIES, MIN_CONFIDENCE } from './eligibility';
+import { BLOCKED_CATEGORIES, CHECKED_OPEN_IDS, DEFAULT_SCORE, MIN_CONFIDENCE } from './eligibility';
 import { cellOf } from './geo';
 import { QuestsService } from './quests.service';
 import { Candidate, mmr, Scored } from './scoring';
@@ -49,16 +49,17 @@ const OLD_SQL = readFileSync(join(BENCH, 'archive/current.sql'), 'utf8')
   .replace(CHAIN_STATS_JOIN, LIVE_CHAIN_JOIN);
 if (OLD_SQL.includes('chain_stats')) throw new Error('archive/current.sql: chain_stats join not replaced');
 // The query has since gained filters in its WHERE (the location check of migration 0015,
-// the trust gate's confidence and categories: eligibility.ts); the replaced query gets
-// them too, as $5 and $6 (GATE_PARAMS), so the two still select from the same places.
+// the trust gate's confidence, categories and default score: eligibility.ts); the replaced
+// query gets them too, as $5 to $8 (GATE_PARAMS), so the two still select from the same places.
 const OLD_WHERE = 'WHERE ST_DWithin(p.geom, o.g, $4)';
 if (!OLD_SQL.includes(OLD_WHERE)) throw new Error('archive/current.sql: WHERE clause not found');
 const GATED_SQL = OLD_SQL.replace(
   OLD_WHERE,
   `${OLD_WHERE} AND p.location_suspect IS NULL AND p.confidence >= $5::real
+     AND (p.confidence <> $7::real OR p.overture_id = ANY($8::text[]))
      AND NOT EXISTS (SELECT FROM unnest(p.categories) c WHERE lower(c) = ANY($6::text[]))`,
 );
-const GATE_PARAMS = [MIN_CONFIDENCE, BLOCKED_CATEGORIES];
+const GATE_PARAMS = [MIN_CONFIDENCE, BLOCKED_CATEGORIES, DEFAULT_SCORE, CHECKED_OPEN_IDS];
 const OLD_SQL_TIEBREAK = GATED_SQL.replace('ORDER BY taste DESC', 'ORDER BY taste DESC, p.id');
 const DECK_SIZE = 10;
 

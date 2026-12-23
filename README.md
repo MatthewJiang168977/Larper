@@ -222,18 +222,20 @@ flowchart LR
    user row is created on first sight.
 3. **Expire stale offers.** An offer older than 20 h, or more than 5 km from where it was made,
    becomes `expired`.
-4. **Cache-aside.** The deck key is `deck:v4:{user}:{tasteVersion}:{geohash6}:{radius}c{minConfidence}`. Ranking
+4. **Cache-aside.** The deck key is `deck:{version}:{user}:{tasteVersion}:{geohash6}:{radius}c{minConfidence}`. Ranking
    runs from the **geohash6 cell center**, so a cached deck is exact for anyone in that cell.
    Because the key contains the taste profile's version, a taste update can never serve a stale
-   deck, and nothing has to be deleted.
+   deck, and nothing has to be deleted. `{version}` changes with the ranking code and the reviewed lists.
 5. **On a miss, rank:**
    - PostGIS `ST_DWithin` on a GiST index finds candidates in the radius, and pgvector `<=>`
      computes taste similarity in the same query.
    - Area tag counts for the surrounding cells come from their own shared cache (1 h).
    - The **trust gate** ([`eligibility.ts`](apps/api/src/quests/eligibility.ts)) keeps out places below
      `QUEST_MIN_CONFIDENCE` (default 0.7), in a blocked category (medical, adult, worship, schools,
-     government, residential, day care, funeral homes, courts and jails, casinos and other gambling venues)
-     and duplicates (same name within 50 m), before anything is scored.
+     government, residential, day care, funeral homes, courts and jails, casinos and other gambling venues),
+     duplicates (same name within 50 m), and reviewed closures and junk such as nutrition clubs
+     ([`blocked-places.ts`](apps/api/src/quests/blocked-places.ts)), and listings with only Overture's
+     default score unless they were checked by hand, before anything is scored.
      `QUEST_GATE_CLOSED_ON_ARRIVAL=on` also leaves out places whose hand-verified hours (under 90 days
      old) say they will be closed at now plus the estimated walk; places without verified hours are still
      offered (off by default; applied after the cache).
@@ -252,7 +254,9 @@ flowchart LR
    - 1 day for "Not today", with or without a reason
 
    Then **MMR** (λ = 0.7, tag Jaccard) picks a deck of 10 that isn't all one kind of place.
-7. **Offer.** The top pick is inserted as today's quest. A **partial unique index** (one
+7. **Offer.** The top place becomes today's quest, unless its kind (noodles, tea, records) was a quest
+   in the last 3 days: then the best place of another kind the person likes
+   ([`variety.ts`](apps/api/src/quests/variety.ts)). The leads don't change. A **partial unique index** (one
    `offered|accepted` quest per user) means two replicas racing to create one can't both succeed;
    the loser re-reads the winner's row.
 
@@ -277,7 +281,7 @@ flowchart LR
      transaction**. A redelivered event finds its id and is skipped (**idempotent consumer**).
    - Updates taste as an EWMA, `new = normalize((1-|b|)·old + b·place)`, with b = +0.20 for a
      check-in, +0.10 for accept and −0.05 for skip.
-   - Ignores "Not today" (`not-today` on an accepted quest, event `NOT_TODAY`). After it, the
+   - Ignores "Not today" (`not-today` on an offered or accepted quest, event `NOT_TODAY`). After it, the
      web app offers one optional reason (`POST /quests/:id/reason`), stored in
      `quests.skip_reason` and on a second event's `skip_reason`. Only "Not my thing" is sent as a
      `SKIPPED` event, which carries the −0.05. "Too far", "Not today" and "Closed" are only recorded.
@@ -317,7 +321,7 @@ score = (0.7·fit + 0.3·rarity) · (1 − 0.4·(1 − indie)) · (1 − 0.25·(
 
 | Term | Meaning |
 |---|---|
-| `fit` | Taste cosine ÷ the best cosine among nearby candidates. Relative fit, so broad profiles still discriminate. |
+| `fit` | Taste match ÷ the best match among nearby candidates. The match is a cosine that counts tags for one interest once (`kinds.ts`). Relative fit, so broad profiles still discriminate. |
 | `rarity` | `log(N / n_tag) / log(N)` for the place's rarest tag, over the geohash6 cells around you |
 | `indie` | `1 / (1 + ln(locations))`: 1 for a one-off, about 0.13 for a 900-location chain |
 | `confidence` | Overture's confidence that the place exists as described |

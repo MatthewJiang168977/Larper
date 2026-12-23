@@ -27,7 +27,7 @@ test("too far: refused with the distance, then accepted at the door", async ({ p
   const quest = questScreen(page);
   await quest.accept.click();
   await quest.checkIn.click();
-  await expect(quest.refusal).toContainText("378 m away");
+  await expect(quest.refusal).toContainText("0.2 mi away");
   await expect(quest.done).toBeHidden();
 
   await standAt(page, AT_THE_DOOR);

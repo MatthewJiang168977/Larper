@@ -6,10 +6,7 @@ import { QuestSheet } from "./quest-sheet";
 // The peek's change of place: a short blur-and-slide fade, and a distance that counts
 // up. Under reduced motion it just fades: no blur, no slide, and the number is still.
 let reduce = false;
-vi.mock("motion/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("motion/react")>()),
-  useReducedMotion: () => reduce,
-}));
+vi.mock("@/lib/use-reduced-motion", () => ({ useReducedMotion: () => reduce }));
 
 const quest: QuestView = {
   id: "q1",
@@ -46,7 +43,7 @@ describe("QuestSheet: the peek's motion", () => {
     sheet();
     expect(fade().style.filter).toBe("");
     expect(fade().style.transform).toBe("");
-    expect(distance().textContent).toContain("· 1,742 m"); // the count shows its final value at once
+    expect(distance().textContent).toContain("· 1.1 mi"); // the count shows its final value at once
   });
 
   it("with reduced motion: no blur, no slide, and the distance as a plain number", () => {
@@ -54,6 +51,6 @@ describe("QuestSheet: the peek's motion", () => {
     sheet();
     expect(fade().style.filter).toBe("");
     expect(fade().style.transform).not.toContain("translateY(-4px)");
-    expect(distance().textContent).toContain("cafe · 1,742 m, about 22 min walk, estimated");
+    expect(distance().textContent).toContain("cafe · 1.1 mi, about 22 min walk, estimated");
   });
 });

@@ -4,7 +4,7 @@ import { createPool } from '../db/db.module';
 import { assertDisposableDatabase } from '../db/test-guard';
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from './areas.service';
-import { BLOCKED_CATEGORIES } from './eligibility';
+import { BLOCKED_CATEGORIES, CHECKED_OPEN_IDS, DEFAULT_SCORE } from './eligibility';
 import { QuestsService } from './quests.service';
 
 // The trust gate against a real database (eligibility.spec.ts has the rules' own tests):
@@ -155,6 +155,18 @@ describeDb('the trust gate (real database)', () => {
     );
   });
 
+  it("leaves out a listing with only Overture's default score, in the query too, unless it was checked", async () => {
+    const northM = SALVAGE_M + 10_000;
+    const at = [HERE.lat + northM / M_PER_DEG_LAT, HERE.lng, RADIUS] as const;
+    await place('Unvouched Tea', ['food_and_drink', 'casual_eatery', 'tea_room'], DEFAULT_SCORE, northM);
+    await place('Checked Tea', ['food_and_drink', 'casual_eatery', 'tea_room'], DEFAULT_SCORE, northM + 100, CHECKED_OPEN_IDS[0]);
+    const { candidates } = quests as unknown as {
+      candidates(u: string, lat: number, lng: number, r: number): Promise<{ name: string }[]>;
+    };
+    expect((await candidates.call(quests, await user(), ...at)).map((c) => c.name)).toEqual(['Checked Tea']);
+    expect(offered(await quests.today(await user(), ...at))).toEqual(['Checked Tea']);
+  });
+
   it('the SQL blocklist is the exported constant, matched case-insensitively', async () => {
     const { rows } = await owner.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM places p WHERE p.id = ANY($1::bigint[])
@@ -174,7 +186,7 @@ describeDb('the trust gate (real database)', () => {
     expect(offered(r)).toEqual(['Alpha Cafe', 'Bill Rainey Park', 'Library Branch', 'Twin Cafe Best']);
   });
 
-  it('decks are cached under the v10 key, so decks cached before the current gate rules are not served', async () => {
+  it('decks are cached under the v12 key, so decks cached before the current gate rules are not served', async () => {
     const keys: string[] = [];
     const spy = {
       getOrSet: async (k: string, _t: number, fn: () => Promise<unknown>) => {
@@ -183,7 +195,7 @@ describeDb('the trust gate (real database)', () => {
       },
     };
     await service(undefined, spy).today(await user(), HERE.lat, HERE.lng, RADIUS);
-    expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v10-[0-9a-f]{8}:/)]);
+    expect(keys.filter((k) => k.startsWith('deck:'))).toEqual([expect.stringMatching(/^deck:v12-[0-9a-f]{8}:/)]);
   });
 
   it('closed on arrival (QUEST_GATE_CLOSED_ON_ARRIVAL): places with no verified hours are still offered in the evening', async () => {

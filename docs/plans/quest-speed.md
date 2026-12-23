@@ -1,7 +1,7 @@
 # Quest screen speed
 
-Status: direction approved (2026-12-22). PR 2 waits until the owner has read this plan. No product code is
-written. This is the "speed
+Status: approved (2026-12-22). PR 1 is merged (#209). PR 3 is merged (#211). PR 2 is open, then 4, then 5. PRs 6 to 8 wait for
+scrapbook's quest card. This is the "speed
 work" that [real-screens.md](real-screens.md) puts before any scrapbook screen.
 
 ## Short version
@@ -81,27 +81,33 @@ JS loaded before React's card on a first visit: 336 KB today, 242 KB in both pro
 
 ## Why reopening was slower with the cuts
 
-**Not proven. The slowdown is real but comes and goes.** It showed up in the original run and again in the
-full rerun, where the early build (which contains the cuts) called `/me` at about 1.37 s instead of 0.95 s.
-It was absent when cuts and current were compared directly on a quieter machine: buttons at 1.68 s and
-1.69 s.
+**Cause found, and offset in PR 2 (2026-12-22).** React sends the home page in two parts: the static shell, then what
+depends on who's asking. If the shell paints before the second part arrives, React holds the second part back
+for 300 ms.
 
-| Suspect | Verdict |
+Preloading fonts happened to delay the first paint just enough for both parts to arrive together. Without the
+preloads the shell painted about 100 ms sooner, React held the rest back, and `/me` started about 300 ms later.
+
+| Build, reopening (median of 10) | Good | Slow |
+|---|---|---|
+| `main` | 1.30 s | 1.23 s |
+| Font preloads dropped, nothing else | 1.51 s | 1.48 s |
+| All the cuts | 1.37 s | 1.41 s |
+
+**The fix:** the browser is told to wait with its first paint until the second part is there, for half a second
+at most (`rel="expect"`, in `app/page.tsx`). This makes up for the slowdown; it doesn't make reopening faster
+than `main`. On a quiet machine, 16 runs each, none left out, slow connection:
+
+| Build | Card shows (middle half of the runs) |
 |---|---|
-| Test order | No. The builds tied in balanced order and in the original order (2.51 s and 2.56 s) |
-| More work for the CPU | No. Both builds used about the same CPU time |
-| Compiled code not cached | No. Both loaded all but one script from the cache |
-| One particular cut (fonts, Sentry, motion) | Unknown. That run was too disturbed to tell |
-| **React holding back the signed-in part** | **Most likely** |
+| `main` | 1.27 s (1.15–1.38) |
+| All the cuts, no fix | 1.44 s (1.39–1.51) |
+| All the cuts, with the fix (PR 2) | 1.28 s (1.18–1.32) |
 
-React sends the page in two parts. If the first part paints before the second arrives, React holds the
-second back for about 300 ms. The cuts make the first part paint sooner (0.31 s instead of 0.42 s in the
-rerun), so they can trigger the hold. The size and direction fit. But turning the hold off didn't bring the
-time back in the one direct test, which ran on a busy machine.
-
-**What the plan does about it:** handover doesn't wait for `/me`, so its buttons were faster than today's on
-reopening either way. PR 2 has to show that reopening didn't get slower. If it did, that PR also makes the
-two parts arrive together, or doesn't merge.
+It doesn't remove the hold: about half the visits still get it, on `main` too, because the browser can paint
+between the end of the second part and React's script that shows it. The early card gets around that, since it
+doesn't wait for React. Two other runs disagreed with each other (PR 2 faster in one, 0.3 s slower in a noisier
+one), so read this as "no slower", not as a gain. In a browser without `rel="expect"` reopening stays slower.
 
 ## What handover does
 
@@ -174,7 +180,7 @@ PR 6 repeats them on the drawn card, before React is ready.
 ## Today's quest, saved on the phone
 
 **Saved** in `localStorage`, one entry: the user ID, the New York day, when it was saved, the quest's ID and
-status, and the place's ID, name, category, tags and map position, plus the "liked" and "indie" reasons.
+status, the day it was accepted, and the place's ID, name, category, tags and map position, plus the "liked" and "indie" reasons.
 
 **Never saved:**
 
@@ -185,8 +191,22 @@ status, and the place's ID, name, category, tags and map position, plus the "lik
 
 The place itself still suggests the part of the city someone was in. The privacy page will say so.
 
-**Shown only if** the saved user matches the signed-in session cookie, the New York day matches, and the
-quest is still offered, accepted or completed. Never for the demo account or a `?at=` link.
+**Shown only if** the saved user matches the signed-in session cookie and the quest's time isn't up. Never for
+the demo account or a `?at=` link.
+
+**When its time is up** (New York time, so clock changes move it too):
+
+| Saved quest | Good until | At 1 am |
+|---|---|---|
+| Offered | midnight | cleared |
+| Completed | midnight | cleared |
+| Accepted | 4 am on the day after it was accepted | **still shown** |
+
+The accepted rule is the server's (`ACCEPTED_EXPIRES_AT_HOUR` in `quests.service.ts`), and it counts from the day
+the quest was *accepted*. One accepted at 11 pm on Monday ends at 4 am on Tuesday. One accepted at 1 am on
+Tuesday ends at 4 am on Wednesday. So the phone saves the day it was accepted. If it was accepted on another
+device, the phone only knows the day it was offered and uses that: at worst it clears early and loads as it does
+today, and it never outlives the server's.
 
 **Cleared when:**
 
@@ -196,18 +216,19 @@ quest is still offered, accepted or completed. Never for the demo account or a `
 | A different user signs in | the same watcher, plus the user check before showing |
 | History deleted | after the API confirms |
 | Account deleted | after the API confirms, or says the account is already gone |
-| The day changes | on load, on returning to the tab, and at midnight while open |
+| Its time is up (midnight, or 4 am if accepted) | on load, on returning to the tab, and at that moment while open |
 | The API says the session or account is invalid | on that answer |
 
 Clearing also leaves a time mark, so an answer already on its way can't save the old quest again. An expired
 session cookie can't prove who is there, so the card then waits for sign-in.
 
 If storage is full, blocked or damaged, the page works as it does today. Every row in the table gets a
-browser test, along with the "already on its way" case and a check that no location or distance is saved.
+browser test, along with the "already on its way" case and a check that no location or distance is saved. The
+time rule is tested at 1 am for an offered, a completed and an accepted quest, and for one accepted after midnight.
 
 **Privacy page and "your data":** add a line like "today's quest is kept in this browser so it opens faster.
 It doesn't include your location, but the place can suggest the area you were in. It's removed when you sign
-out, delete your data, or the day ends." The owner approves the final wording.
+out, delete your data, or the quest's time is up." **The owner sees the wording before PR 5 merges.**
 
 ## PRs
 
@@ -217,15 +238,24 @@ the saved benchmark, keeps the Playwright suite green, and changes nothing visib
 | # | PR | Done when |
 |---|---|---|
 | 1 | **This plan and the benchmark.** No app changes | The benchmark runs on current `main` |
-| 2 | **Load less first, with a JS size limit.** First commit: a browser test that adds up the JS loaded before the card and fails over 345 KB, in the existing CI browser job. It compares sizes, not times, so busy CI machines don't matter. Then stop preloading about 230 KB of fonts, load Sentry after the card, and take the animation library out of the first load | About 245 KB before the card, limit lowered to match; fallback font size-matched, with no layout shift when the real font arrives; early errors still reach Sentry; reopening no slower; dragging and the stamp unchanged |
-| 3 | **`useQuestScreen`.** Moves state and actions out of `quest-home.tsx` | A pure move: same tests, same screenshots |
+| 2 | **Load less first, with a JS size limit.** A browser test adds up the JS loaded before the card, in the existing CI browser job. It compares sizes, not times, so busy CI machines don't matter. Then stop preloading about 230 KB of fonts, load Sentry after the card, and move the sheet without the animation library | About 250 KB before the card (357 before, counted the same way), and the limit just above it; early errors still reach Sentry; reopening no slower; dragging and the stamp unchanged |
+| 3 | **`useQuestScreen`.** One hook owns the screen's state and actions, and gives every look the same data and words. Views only draw. Layout stays in each view: sizes, what covers the map, focus, animation | A pure move: same tests, same screenshots. **Scrapbook's first screen can start once it's merged** |
 | 4 | **Taps.** The pressed look in CSS, the three tap measures, one action at a time, the 409 and lost-answer rules, and less work per tap. Remove the map's 3-second timer and start the map when the screen is idle | Looks pressed in under 50 ms, both early and 3 s later; action sent no later than today; one request per tap |
 | 5 | **Saved quest and handover.** Saving, clearing, privacy text, and React starting from the saved quest | Every clearing test passes; buttons on reopening work sooner than today |
-| 6 | **Early card on reopening.** The small script, and passing taps to React | Card at about 0.5 s; the drawn and React cards match in screenshots, names and roles; early taps look pressed in under 50 ms and send one request |
-| 7 | **Early card on a first visit.** The script asks the API itself | Under 1.8 s on the slow connection; each API call made once |
-| 8 | **Service worker for the page shell,** only if reopening is still over 0.3 s | Under 0.3 s on both connections; signed-in content never stored; a new deploy replaces the old shell |
+| 6 (held) | **Early card on reopening.** The small script, and passing taps to React | Card at about 0.5 s; the drawn and React cards match in screenshots, names and roles; early taps look pressed in under 50 ms and send one request |
+| 7 (held) | **Early card on a first visit.** The script asks the API itself | Under 1.8 s on the slow connection; each API call made once |
+| 8 (held) | **Service worker for the page shell,** only if reopening is still over 0.3 s | Under 0.3 s on both connections; signed-in content never stored; a new deploy replaces the old shell |
 
-PR 1 comes first. PRs 2 and 3 can run side by side. After that, 4 to 8 go in order.
+**Order (owner, 2026-12-22):** PRs 2 and 3 side by side, then 4, then 5. PRs 4 and 5 stay in the hook and shared
+code where they can, because scrapbook is being built on the same hook at the same time.
+
+**PRs 6, 7 and 8 are held.** The early card has to match the real card exactly, and scrapbook is about to replace
+that card. So it gets built once, against scrapbook's.
+
+**What holding them means:** the card keeps waiting for React until then. PRs 2 to 5 make both visits faster, but
+the 1.8 s and 0.3 s targets, and the 0.5 to 0.7 s in the table above, all need the early card. After PR 5 the
+card on reopening should show when handover's buttons worked: about 0.9 s on a good connection and 1.4 s on a
+slow one.
 
 ### Risks
 
@@ -241,7 +271,9 @@ PR 1 comes first. PRs 2 and 3 can run side by side. After that, 4 to 8 go in ord
 ## Decided by the owner (2026-12-22)
 
 - **Handover is the direction.**
-- **Reopening at 0.5 to 0.7 s is fine for now.** The service worker is decided after PRs 1 to 7.
+- **The early card waits for scrapbook,** so it's built once. PRs 6 to 8 are held.
+- **Reopening at 0.5 to 0.7 s is fine for now.** The service worker is decided after PR 7.
+- **A saved accepted quest lasts until 4 am, like the server's.** Offered and completed ones end at midnight.
 - **A brief fallback font is fine if it's size-matched,** so nothing jumps when the real font arrives.
 - **Sentry can load after the card,** keeping early errors. If the page dies before Sentry loads, that error is
   lost.
