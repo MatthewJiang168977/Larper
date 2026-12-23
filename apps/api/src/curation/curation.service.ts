@@ -21,7 +21,8 @@ export const LIST_LIMIT = 150;
 const REPORTS_PER_PLACE = 5;
 /** The list of suspended places, wherever they are: not a neighbourhood. */
 export const SUSPENDED = 'suspended';
-const HAND_REPORT: Partial<Record<FactKind, PlaceReportKind>> = {
+/** What a verdict tells the reliability worker. */
+export const HAND_REPORT: Partial<Record<FactKind, PlaceReportKind>> = {
   great: PlaceReportKind.HAND_VERIFIED,
   verified: PlaceReportKind.HAND_VERIFIED,
   closed: PlaceReportKind.HAND_CLOSED,

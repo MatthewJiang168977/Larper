@@ -27,7 +27,7 @@ export function toGoldenCsv(rows: readonly GoldenRow[]): string {
 }
 
 // RFC 4180 fields: quoted ones may hold commas, newlines and doubled quotes.
-function records(csv: string): string[][] {
+export function csvRecords(csv: string): string[][] {
   const out: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -59,7 +59,7 @@ function records(csv: string): string[][] {
 
 /** The ratings by overture id. A malformed file throws: a half-read golden set would mislead. */
 export function parseGoldenCsv(csv: string): Map<string, Rating> {
-  const [head, ...rows] = records(csv);
+  const [head, ...rows] = csvRecords(csv);
   if (head?.join(',') !== GOLDEN_COLUMNS.join(',')) throw new Error(`golden set: the header must be ${GOLDEN_COLUMNS.join(',')}`);
   const out = new Map<string, Rating>();
   for (const [i, r] of rows.entries()) {
