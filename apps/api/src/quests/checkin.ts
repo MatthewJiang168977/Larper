@@ -29,11 +29,18 @@ export function judgeCheckIn(distanceM: number, accuracyM?: number): Geofence {
   return { outcome: couldBeThere ? 'too_rough' : 'too_far', ...base };
 }
 
-/** "120 m", "2.8 km", "306 km": metres near the door, kilometres for the long misses. */
+const FEET_PER_M = 3.28084;
+const M_PER_MILE = 1609.344;
+
+/**
+ * "390 ft", "1.8 mi", "190 mi": feet, to the nearest ten, up to 1,000, then miles. Only for words
+ * people read (the rule and the log stay in metres), and the same as apps/web/lib/format.ts.
+ */
 export function formatDistance(m: number): string {
-  if (m < 1000) return `${Math.round(m)} m`;
-  if (m < 100_000) return `${(m / 1000).toFixed(1)} km`;
-  return `${Math.round(m / 1000)} km`;
+  const feet = Math.max(10, Math.round((m * FEET_PER_M) / 10) * 10);
+  if (feet < 1000) return `${feet} ft`;
+  const miles = m / M_PER_MILE;
+  return `${miles < 100 ? Number(miles.toFixed(1)) : Math.round(miles)} mi`;
 }
 
 /** The 422 body for a rejected check-in: a message for people, a code for the client. */
@@ -43,7 +50,7 @@ export function rejection(g: Geofence) {
       code: 'too_rough' as const,
       accuracyM: Math.round(g.accuracyM ?? 0),
       message:
-        `Your location is too rough to tell (±${Math.round(g.accuracyM ?? 0)} m). ` +
+        `Your location is too rough to tell (±${formatDistance(g.accuracyM ?? 0)}). ` +
         'Turn on precise location or step outside, then try again.',
     };
   }

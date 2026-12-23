@@ -59,8 +59,6 @@ export interface Covered {
   right: number;
 }
 
-// Whole metres, as the count-up shows them when it lands.
-const DISTANCE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const HANDLE_HINT_KEY = "larper:quest-handle-hint-seen";
 const SPRING = { type: "spring", stiffness: 420, damping: 40 } as const;
 /** Peek's share of the screen, at most. */
@@ -390,8 +388,7 @@ function Peek({
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="min-w-[8rem] flex-1 text-ink-soft">
           {humanize(place.category)} ·{" "}
-          <span className="tabular-nums">{DISTANCE.format(walk.distanceM)}</span>{" "}
-          m, {walkLabel(walk)}
+          <span className="tabular-nums">{formatDistance(walk.distanceM)}</span>, {walkLabel(walk)}
         </p>
         {isQuest && quest && (
           <div className="flex shrink-0 gap-2">

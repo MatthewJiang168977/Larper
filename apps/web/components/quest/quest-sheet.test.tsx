@@ -500,7 +500,7 @@ describe("QuestSheet on a wide screen", () => {
     const row = screen.getByRole("button", { name: "1. A Very Long Lead Name That Truncates" });
     expect(row.getAttribute("aria-pressed")).toBe("true");
     expect(row.textContent).toContain("A Very Long Lead Name That Truncates");
-    expect(row.textContent).toContain("ramen restaurant · 130 m");
+    expect(row.textContent).toContain("ramen restaurant · 430 ft");
     const questRow = screen.getByRole("button", { name: "Quest" });
     expect(questRow.textContent).toContain("Cafe Uno");
     expect(questRow.querySelector("svg")).toBeTruthy(); // its flag
@@ -509,10 +509,9 @@ describe("QuestSheet on a wide screen", () => {
   });
 
   it("formats distances", () => {
-    expect(formatDistance(66)).toBe("66 m");
-    expect(formatDistance(999.6)).toBe("1000 m");
-    expect(formatDistance(1234)).toBe("1.2 km");
-    expect(formatDistance(306_412)).toBe("306 km");
+    // The API's words use the same cases (apps/api/src/quests/checkin.spec.ts).
+    const cases: [number, string][] = [[2, "10 ft"], [66, "220 ft"], [303, "990 ft"], [304, "0.2 mi"], [1609, "1 mi"], [2840, "1.8 mi"], [160_000, "99.4 mi"], [160_900, "100 mi"], [306_412, "190 mi"]];
+    for (const [m, text] of cases) expect(formatDistance(m)).toBe(text);
   });
 });
 
@@ -535,9 +534,9 @@ describe("QuestSheet: the check-in note", () => {
 
   it("shows a rejection beside I went, as an alert, with Check again", () => {
     const again = vi.fn();
-    withNote({ tone: "rejected", label: "Not checked in", text: "You're 2.8 km away.", action: { label: "check again", onClick: again } });
+    withNote({ tone: "rejected", label: "Not checked in", text: "You're 1.8 mi away.", action: { label: "check again", onClick: again } });
     const alert = within(peekPart()).getByRole("alert");
-    expect(alert.textContent).toContain("You're 2.8 km away.");
+    expect(alert.textContent).toContain("You're 1.8 mi away.");
     fireEvent.click(within(alert).getByRole("button", { name: "check again" }));
     expect(again).toHaveBeenCalled();
     expect(within(peekPart()).getByRole("button", { name: "i went" })).toBeTruthy(); // same place as the action

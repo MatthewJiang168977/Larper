@@ -384,13 +384,13 @@ describe("QuestHome: never stuck on 'Surveying…'", () => {
 
   it("shows an action's error with Dismiss and clears it on the next action", async () => {
     routes["/quests/today"] = ok(withQuest);
-    routes["/quests/q1/complete"] = fail(new ApiError("You're 110 m away", 422));
+    routes["/quests/q1/complete"] = fail(new ApiError("You're 360 ft away", 422));
     render(<QuestHome />);
     await settle();
 
     fireEvent.click(screen.getByText("I went"));
     await settle();
-    expect(screen.getByRole("alert").textContent).toContain("You're 110 m away");
+    expect(screen.getByRole("alert").textContent).toContain("You're 360 ft away");
     fireEvent.click(screen.getByLabelText("Dismiss"));
     expect(screen.queryByRole("alert")).toBeNull();
 
@@ -605,7 +605,7 @@ describe("QuestHome: the map's stand-in area is labelled as such", () => {
 describe("QuestHome: touch targets", () => {
   it("applies the menu item styling to the Clerk trigger and Journal link", async () => {
     routes["/quests/today"] = ok(withQuest);
-    routes["/quests/q1/complete"] = fail(new ApiError("You're 110 m away", 422));
+    routes["/quests/q1/complete"] = fail(new ApiError("You're 360 ft away", 422));
     render(<QuestHome />);
     await settle();
     expect(userButton).toHaveBeenLastCalledWith({
@@ -728,7 +728,7 @@ describe("QuestHome: checking in", () => {
 
   it("explains a fix too rough to tell, and Try again takes a new reading", async () => {
     routes["/quests/today"] = ok(withQuest);
-    const rough = "Your location is too rough to tell (±900 m). Turn on precise location or step outside, then try again.";
+    const rough = "Your location is too rough to tell (±0.6 mi). Turn on precise location or step outside, then try again.";
     routes["/quests/q1/complete"] = fail(new ApiError(rough, 422, "http", "too_rough"));
     render(<QuestHome />);
     await settle();
@@ -748,7 +748,7 @@ describe("QuestHome: checking in", () => {
 
   it("offers Check again for 'too far' too, but not for other failures", async () => {
     routes["/quests/today"] = ok(withQuest);
-    routes["/quests/q1/complete"] = fail(new ApiError("You're 300 m away. Check in when you're there.", 422, "http", "too_far"));
+    routes["/quests/q1/complete"] = fail(new ApiError("You're 980 ft away. Check in when you're there.", 422, "http", "too_far"));
     const { unmount } = render(<QuestHome />);
     await settle();
     fireEvent.click(screen.getByText("I went"));
@@ -789,7 +789,7 @@ describe("QuestHome: checking in", () => {
     const note = document.querySelector('[data-tone="simulated"]')!;
     expect(note.getAttribute("role")).toBe("status");
     expect(note.textContent).toContain("Simulated check-in · demo account");
-    expect(note.textContent).toContain("You're 306 km from Cafe Uno, so the demo pretended you arrived.");
+    expect(note.textContent).toContain("You're 190 mi from Cafe Uno, so the demo pretended you arrived.");
     expect(screen.queryByRole("alert")).toBeNull();
     // The demo account's stand-in spot is sent: the API is what simulates the arrival.
     expect(bodies).toEqual([{ path: "/quests/q1/complete", body: { lat: 40.7549, lng: -73.984 } }]);
@@ -1025,7 +1025,7 @@ describe("checkedIn", () => {
   it("words a real check-in, and a simulated one with or without the distance", () => {
     expect(checkedIn("Cafe Uno", { })).toEqual({ tone: "done", label: "Checked in", text: "Cafe Uno is in your journal." });
     expect(checkedIn("Cafe Uno", null).tone).toBe("done");
-    expect(checkedIn("Cafe Uno", { simulated: true, distanceM: 2840 }).text).toMatch(/^You're 2\.8 km from Cafe Uno, so the demo pretended you arrived\./);
+    expect(checkedIn("Cafe Uno", { simulated: true, distanceM: 2840 }).text).toMatch(/^You're 1\.8 mi from Cafe Uno, so the demo pretended you arrived\./);
     expect(checkedIn("Cafe Uno", { simulated: true }).text).toMatch(/^You're not at the door, so/);
   });
 });
@@ -1410,7 +1410,7 @@ describe("QuestHome: analytics", () => {
   it.each([
     ["a check-in", ok({}), { result: "checked_in", simulated: false }],
     ["a simulated (demo) check-in", ok({ simulated: true, distanceM: 4000 }), { result: "checked_in", simulated: true }],
-    ["too far", fail(new ApiError("You're 110 m away", 422, "http", "too_far")), { result: "too_far", simulated: false }],
+    ["too far", fail(new ApiError("You're 360 ft away", 422, "http", "too_far")), { result: "too_far", simulated: false }],
     ["too rough a fix", fail(new ApiError("Too rough", 422, "http", "too_rough")), { result: "too_rough", simulated: false }],
     ["a server error", fail(new ApiError("Internal server error", 500)), { result: "failed", simulated: false }],
   ])("records %s", async (_name, answer, props) => {

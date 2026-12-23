@@ -22,8 +22,8 @@ describe("useApi", () => {
   });
 
   it("throws an ApiError with the API's message and status", async () => {
-    fetchMock.mockResolvedValue(json(422, { message: "You're 110 m away" }));
-    await expect(call()).rejects.toMatchObject({ name: "ApiError", status: 422, message: "You're 110 m away" });
+    fetchMock.mockResolvedValue(json(422, { message: "You're 360 ft away" }));
+    await expect(call()).rejects.toMatchObject({ name: "ApiError", status: 422, message: "You're 360 ft away" });
   });
 
   it("passes a 401's code through, so account_gone can be told from a bare 401", async () => {
@@ -93,7 +93,7 @@ describe("useApi", () => {
 
 describe("describeError", () => {
   it("keeps the API's words for 4xx, and uses plain copy otherwise", () => {
-    expect(describeError(new ApiError("You're 110 m away", 422))).toBe("You're 110 m away");
+    expect(describeError(new ApiError("You're 360 ft away", 422))).toBe("You're 360 ft away");
     expect(describeError(new ApiError("Internal server error", 500))).toBe("Something went wrong on our end.");
     expect(describeError(new ApiError("x", 0, "network"))).toBe("Can't reach the server. Check your connection.");
     expect(describeError(new ApiError("x", 0, "timeout"))).toBe("The server is taking too long to answer.");

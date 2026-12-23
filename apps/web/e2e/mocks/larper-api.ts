@@ -1,5 +1,6 @@
 import type { Route } from "@playwright/test";
 import type { DeckItem, JournalEntry, Me, PlaceView, QuestStatus, QuestView, Today, VibeCard } from "@/lib/api";
+import { formatDistance } from "@/lib/format";
 import { straightLineM } from "@/lib/walk";
 import { corsHeaders } from "./cors";
 
@@ -150,7 +151,7 @@ export class LarperApi {
       const away = distanceM > CHECKIN_RADIUS_M + Math.min(at.accuracy ?? 0, MAX_ACCURACY_BONUS_M);
       if (away && this.me.demo) simulated = { simulated: true, distanceM };
       else if (away) {
-        throw new Refusal(422, { code: "too_far", distanceM, message: `You're ${distanceM} m away. Check in when you're there.` });
+        throw new Refusal(422, { code: "too_far", distanceM, message: `You're ${formatDistance(distanceM)} away. Check in when you're there.` });
       }
       this.me = { ...this.me, everCheckedIn: true };
     }
