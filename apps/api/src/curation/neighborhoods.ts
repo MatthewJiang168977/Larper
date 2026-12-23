@@ -26,4 +26,8 @@ export const NEIGHBORHOODS: readonly Neighborhood[] = [
   },
 ];
 
-export const polygonGeoJson = (n: Neighborhood): string => JSON.stringify({ type: 'Polygon', coordinates: [n.ring] });
+/** The pilot area: the three together, so a place near a border is listed once. */
+export const DOWNTOWN = { slug: 'downtown', name: 'all three' } as const;
+
+export const areaGeoJson = (rings: readonly Neighborhood[]): string =>
+  JSON.stringify({ type: 'MultiPolygon', coordinates: rings.map((n) => [n.ring]) });

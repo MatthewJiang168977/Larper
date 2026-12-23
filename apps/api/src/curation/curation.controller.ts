@@ -15,10 +15,10 @@ import { CurationService } from './curation.service';
 export class CurationController {
   constructor(private readonly curation: CurationService) {}
 
-  // GET /admin/places?area=east-village
+  // GET /admin/places?area=downtown&card=matcha
   @Get()
-  list(@Query('area') area = 'east-village') {
-    return this.curation.list(String(area));
+  list(@Query('area') area = 'east-village', @Query('card') card = '') {
+    return this.curation.list(String(area), String(card));
   }
 
   // POST /admin/places/:id/facts { kind, note?, hours? }
