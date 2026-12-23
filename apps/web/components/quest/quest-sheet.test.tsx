@@ -510,7 +510,7 @@ describe("QuestSheet on a wide screen", () => {
 
   it("formats distances", () => {
     // The API's words use the same cases (apps/api/src/quests/checkin.spec.ts).
-    const cases: [number, string][] = [[2, "10 ft"], [66, "220 ft"], [303, "990 ft"], [304, "0.2 mi"], [1609, "1 mi"], [2840, "1.8 mi"], [306_412, "190 mi"]];
+    const cases: [number, string][] = [[2, "10 ft"], [66, "220 ft"], [303, "990 ft"], [304, "0.2 mi"], [1609, "1 mi"], [2840, "1.8 mi"], [160_000, "99.4 mi"], [160_900, "100 mi"], [306_412, "190 mi"]];
     for (const [m, text] of cases) expect(formatDistance(m)).toBe(text);
   });
 });

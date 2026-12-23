@@ -32,6 +32,7 @@ export const VIBES: VibeCard[] = [
 const reasons = { liked: ["vinyl"], rarest: { tag: "underground", nearby: 2 }, indie: true };
 const deckItem = (p: PlaceView): DeckItem => ({ place: p, score: 0.5, reasons });
 
+// The check-in rule in apps/api/src/quests/checkin.ts, so a test sets where the phone is
 // rather than what the API answers.
 const CHECKIN_RADIUS_M = 75;
 const MAX_ACCURACY_BONUS_M = 50;

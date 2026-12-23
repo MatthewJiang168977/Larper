@@ -102,7 +102,7 @@ describe('attemptParams', () => {
 });
 
 describe('formatDistance', () => {
-  it.each([[2, '10 ft'], [66, '220 ft'], [303, '990 ft'], [304, '0.2 mi'], [1609, '1 mi'], [2840, '1.8 mi'], [306_412, '190 mi']])(
+  it.each([[2, '10 ft'], [66, '220 ft'], [303, '990 ft'], [304, '0.2 mi'], [1609, '1 mi'], [2840, '1.8 mi'], [160_000, '99.4 mi'], [160_900, '100 mi'], [306_412, '190 mi']])(
     'writes %s m as %s', (m, text) => expect(formatDistance(m)).toBe(text));
 
   it('writes a long miss in miles in the rejection', () => {
