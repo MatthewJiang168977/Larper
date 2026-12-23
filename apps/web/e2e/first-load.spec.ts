@@ -8,7 +8,7 @@ import { questScreen } from "./screens";
 //
 // Over the limit? Load the new code after the card, or raise the limit in the same PR and say
 // what it buys. docs/plans/quest-speed.md has the background.
-const LIMIT_KB = 360;
+const LIMIT_KB = 255;
 
 test("the quest card doesn't wait for more JavaScript than it should", async ({ page }) => {
   test.skip(test.info().project.name !== "phone", "the same files at every width");

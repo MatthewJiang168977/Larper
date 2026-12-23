@@ -7,8 +7,8 @@ import PageError from "./error";
 import GlobalError from "./global-error";
 import NotFound from "./not-found";
 
-const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
-vi.mock("@sentry/nextjs", () => ({ captureException }));
+const { reportError } = vi.hoisted(() => ({ reportError: vi.fn() }));
+vi.mock("@/lib/errors", () => ({ reportError }));
 vi.mock("@/app/larper-os", () => ({ larperOsClassName: "larper-os" }));
 
 const failure = () => Object.assign(new Error("private error message"), { digest: "private-digest" });
@@ -35,7 +35,7 @@ it("reports a page error without exposing its details and lets the user retry", 
   const error = failure();
   const retry = vi.fn();
   render(<PageError error={error} retry={retry} />);
-  expect(captureException).toHaveBeenCalledWith(error);
+  expect(reportError).toHaveBeenCalledWith(error);
   expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["something went wrong."]);
   expect(screen.getByRole("main").textContent).not.toMatch(/private error message|private-digest/);
   expect(screen.getByRole("link", { name: "back to the map" }).getAttribute("href")).toBe("/");
@@ -55,7 +55,7 @@ it("provides its own OS document, reports the global error and supports retry", 
     const body = within(doc.body);
     expect(doc.documentElement.lang).toBe("en");
     expect(doc.body.classList.contains("larper-os")).toBe(true);
-    expect(captureException).toHaveBeenCalledWith(error);
+    expect(reportError).toHaveBeenCalledWith(error);
     expect(body.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["something went wrong."]);
     expect(doc.body.textContent).not.toMatch(/private error message|private-digest/);
     expect(body.getByRole("link", { name: "back to the map" }).getAttribute("href")).toBe("/");

@@ -16,6 +16,7 @@ import { type DemoReason, useLocation, type Located } from "@/hooks/use-location
 import { type CheckinResult, questProps, setDemo, track } from "@/lib/analytics";
 import { ApiError, describeError, postWasOpen, useApi, type DeckItem, type Me, type QuestView, type SkipReason, type Today, type WasOpenAnswer, type WorthItAnswer, postWorthIt } from "@/lib/api";
 import { DEMO_MIDTOWN, DEMO_SPOT } from "@/lib/demo-spot";
+import { startErrorReportsWhenIdle } from "@/lib/errors";
 import { getPreciseFix } from "@/lib/precise-fix";
 import { formatDistance } from "@/lib/format";
 import { DOCK_MIN_WIDTH_PX, DOCK_RESERVED_PX } from "./dock";
@@ -258,6 +259,11 @@ export function QuestScreen({ api, location, renderAccountControl, previewContro
       clearTimeout(t);
     };
   }, [mapOn, hasLoc, firstAnswer]);
+
+  // Error reports start after the first answer too (lib/errors.ts).
+  useEffect(() => {
+    if (firstAnswer) startErrorReportsWhenIdle();
+  }, [firstAnswer]);
 
   // While areas are being surveyed, check back until the ingest-worker finishes. Every
   // finished request, failed or not, schedules the next check, up to SURVEY_MAX_MS.
