@@ -1,4 +1,5 @@
 import { applyStaticGate, type GateItem } from './eligibility';
+import { matchByKind } from './kinds';
 import { AreaStats, Candidate, score, Scored, Weights } from './scoring';
 
 // The pure part of ranking, shared by the service (quests.service rank()) and the offline eval
@@ -14,7 +15,7 @@ export type RankRow = Candidate & GateItem;
 export function rankCandidates(
   rows: readonly RankRow[],
   area: AreaStats,
-  weightOf: (tag: string) => number,
+  weightOf: (tag: string) => number, // from a unit-length taste vector, as stored
   opts: { radiusM: number; minConfidence: number; weights: Weights },
 ): Scored[] {
   // The trust gate, before scoring, so the cached deck is already clean (the query filtered
@@ -24,6 +25,10 @@ export function rankCandidates(
     const c: Candidate & { categories?: readonly string[]; overtureId?: string } = { ...row };
     delete c.categories;
     delete c.overtureId;
+    // One interest counts once: three noodle tags are not three reasons to go. Never more than
+    // the plain cosine, or a pizza place (pizza-slice, italian, european) would be a full match
+    // for "natural wine, small plates", whose card lists european.
+    c.taste = Math.min(row.taste, matchByKind(row.tags, weightOf));
     return c;
   });
   // A great match at the edge of the radius keeps ~37% of its score: worth the walk.

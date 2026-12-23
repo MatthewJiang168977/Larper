@@ -55,7 +55,7 @@ export const ACCEPTED_EXPIRES_AT_HOUR = 4;
 // Bumped from v3 when the trust gate (eligibility.ts) began filtering before ranking:
 // decks cached by older pods hold places the gate now refuses.
 // The gate lists' hash is part of it, so editing one never serves a deck ranked before.
-const DECK_CACHE_VERSION = `v11-${GATE_LISTS_HASH}`; // v11: closed and junk places (rule g).
+const DECK_CACHE_VERSION = `v12-${GATE_LISTS_HASH}`; // v12: one interest counts once (kinds.ts).
 /** Where a quest was offered is only needed while the offer is open (the stale-offer check). */
 export const SCRUB_ORIGINS_SQL = `UPDATE quests SET origin = NULL WHERE origin IS NOT NULL AND status IN ('expired', 'completed', 'skipped')`;
 const PRUNE_ATTEMPTS_EVERY_MS = 6 * 3600_000; // retention is 90 days; this only bounds the overshoot
