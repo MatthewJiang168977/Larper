@@ -49,6 +49,8 @@ export interface Candidate {
   website: string | null;
   instagram: string | null;
   phone: string | null;
+  /** A community garden (gardens.ts): the season decides whether it is offered. Set only when true. */
+  garden?: true;
 }
 
 export interface Reasons {

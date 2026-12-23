@@ -26,6 +26,9 @@ const reviewed = (p: CurationPlace) => p.verdict !== null && !p.verdict.expired 
 export function CurationPage() {
   const api = useApi();
   const [area, setArea] = useState("east-village");
+  const [card, setCard] = useState("");
+  // Kept while another list loads, so the choice stays on screen.
+  const [cards, setCards] = useState<NonNullable<CurationList["cards"]>>([]);
   const [list, setList] = useState<CurationList | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,10 +41,12 @@ export function CurationPage() {
 
   useEffect(() => {
     let live = true;
-    api<CurationList>(`/admin/places?area=${encodeURIComponent(area)}`).then(
+    const query = new URLSearchParams({ area, ...(card && { card }) });
+    api<CurationList>(`/admin/places?${query}`).then(
       (l) => {
         if (!live) return;
         setList(l);
+        setCards(l.cards ?? []);
         setCurrent((l.places.find((p) => !reviewed(p)) ?? l.places[0])?.id ?? null);
       },
       (e) => {
@@ -53,7 +58,7 @@ export function CurationPage() {
     return () => {
       live = false;
     };
-  }, [api, area, tries]);
+  }, [api, area, card, tries]);
 
   // Back to "loading" before another area, or another try, is fetched.
   const clear = () => {
@@ -158,6 +163,26 @@ export function CurationPage() {
             ))}
           </select>
         </label>
+        {cards.length > 0 && (
+          <label>
+            taste{" "}
+            <select
+              value={card}
+              onChange={(e) => {
+                clear();
+                setCard(e.target.value);
+                e.target.blur();
+              }}
+            >
+              <option value="">any</option>
+              {cards.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           <input type="checkbox" checked={todoOnly} onChange={(e) => setTodoOnly(e.target.checked)} /> to do only
         </label>

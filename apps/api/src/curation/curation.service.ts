@@ -1,22 +1,28 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG } from '../db/db.module';
+import { VIBE_CARDS } from '../profile/cards';
+import { TAG_DIMS, TagsService } from '../profile/tags.service';
+import { seedTasteVector, toVectorLiteral } from '../profile/taste';
 import { enqueuePlaceReport } from '../events/outbox';
 import { PlaceReportKind } from '../gen/larper/events/v1/events_pb';
 import { rankPilotCandidates, type PilotPlace } from '../hours-pilot/candidates';
 import { HoursTextError, parseHoursText } from '../hours/parse';
 import { HAND_HOURS_MAX_AGE_DAYS } from '../hours/place-hours';
 import { BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS, MIN_CONFIDENCE } from '../quests/eligibility';
+import { ownWebsite } from '../quests/websites';
 import { loadReliability, reliabilityScore } from '../quests/reliability';
+import { rankForCard } from './by-card';
 import { FACT_KINDS, MAX_NOTE_LENGTH, VERDICTS, type FactKind, type Verdict } from './place-facts';
-import { NEIGHBORHOODS, polygonGeoJson, type Neighborhood } from './neighborhoods';
+import { areaGeoJson, DOWNTOWN, NEIGHBORHOODS, type Neighborhood } from './neighborhoods';
 
 /** The most places one neighbourhood lists, most likely to be offered first. */
 export const LIST_LIMIT = 150;
 const REPORTS_PER_PLACE = 5;
 /** The list of suspended places, wherever they are: not a neighbourhood. */
 export const SUSPENDED = 'suspended';
-const HAND_REPORT: Partial<Record<FactKind, PlaceReportKind>> = {
+/** What a verdict tells the reliability worker. */
+export const HAND_REPORT: Partial<Record<FactKind, PlaceReportKind>> = {
   great: PlaceReportKind.HAND_VERIFIED,
   verified: PlaceReportKind.HAND_VERIFIED,
   closed: PlaceReportKind.HAND_CLOSED,
@@ -56,13 +62,13 @@ export interface CurationPlace extends CurationFacts {
   instagram: string | null;
 }
 
-// The static pre-filter the quest ranking uses (quests.service candidates()), for one polygon.
-// The gate and its dedupe are re-applied in rankPilotCandidates.
+// The static pre-filter the quest ranking uses (quests.service candidates()), for one area. `taste`
+// is the match with a taste card ($5; NULL: none). The gate and its dedupe are re-applied after it.
 const PLACES_SQL = `
   SELECT p.id::text, p.name, p.overture_id AS "overtureId", ST_Y(p.geom::geometry) AS lat, ST_X(p.geom::geometry) AS lng,
          p.categories, p.categories[array_length(p.categories, 1)] AS category, p.tags,
          p.confidence::float8 AS confidence, p.chain_locations AS "chainLocations",
-         p.website, p.phone, p.instagram
+         p.website, p.phone, p.instagram, coalesce(1 - (p.tag_vec <=> $5::vector), 0)::float8 AS taste
   FROM places p
   WHERE ST_Intersects(p.geom::geometry, ST_SetSRID(ST_GeomFromGeoJSON($1), 4326))
     AND p.location_suspect IS NULL
@@ -70,24 +76,34 @@ const PLACES_SQL = `
     AND (p.overture_id = ANY($4::text[]) OR
          NOT EXISTS (SELECT FROM unnest(p.categories) c WHERE lower(c) = ANY($3::text[])))`;
 
-type PlaceRow = Omit<PilotPlace, 'address' | 'neighborhood'> & { instagram: string | null };
+type PlaceRow = Omit<PilotPlace, 'address' | 'neighborhood'> & { instagram: string | null; taste: number };
 
 const olderThan = (at: Date, days: number, now: Date) => now.getTime() - at.getTime() > days * 86_400_000;
 
 @Injectable()
 export class CurationService {
-  constructor(@Inject(PG) private readonly pg: Pool) {}
+  constructor(
+    @Inject(PG) private readonly pg: Pool,
+    private readonly tags: TagsService,
+  ) {}
 
-  async list(slug: string, now = new Date()) {
-    const areas = [...NEIGHBORHOODS.map(({ slug, name }) => ({ slug, name })), { slug: SUSPENDED, name: 'suspended (everywhere)' }];
-    const area = NEIGHBORHOODS.find((n) => n.slug === slug);
-    if (!area && slug !== SUSPENDED) throw new BadRequestException(`area must be one of ${areas.map((a) => a.slug).join(', ')}`);
-    const ranked = area ? await this.ranked(area) : await this.suspended();
+  /** `card`: a taste card's id, to list what someone who liked only that card is offered. */
+  async list(slug: string, card = '', now = new Date()) {
+    const areas = [...NEIGHBORHOODS.map(({ slug, name }) => ({ slug, name })), DOWNTOWN, { slug: SUSPENDED, name: 'suspended (everywhere)' }];
+    const area = slug === DOWNTOWN.slug ? NEIGHBORHOODS : NEIGHBORHOODS.filter((n) => n.slug === slug);
+    if (!area.length && slug !== SUSPENDED) throw new BadRequestException(`area must be one of ${areas.map((a) => a.slug).join(', ')}`);
+    if (card && !VIBE_CARDS.some((c) => c.id === card)) {
+      throw new BadRequestException(`card must be one of ${VIBE_CARDS.map((c) => c.id).join(', ')}`);
+    }
+    // The suspended list is short and is all to be checked: a card doesn't narrow it.
+    const ranked = area.length ? await this.ranked(area, card) : await this.suspended();
     const top = ranked.slice(0, LIST_LIMIT);
     const facts = await this.facts(top.map((p) => p.id), now);
     return {
       areas,
       area: slug,
+      cards: VIBE_CARDS.map(({ id, title }) => ({ id, title })),
+      card,
       total: ranked.length,
       places: top.map(
         (p): CurationPlace => ({
@@ -97,7 +113,7 @@ export class CurationService {
           lat: p.lat,
           lng: p.lng,
           address: null,
-          website: p.website,
+          website: ownWebsite(p.website),
           instagram: p.instagram,
           ...facts.get(p.id)!,
         }),
@@ -116,17 +132,23 @@ export class CurationService {
     return rows;
   }
 
-  // "How likely to be offered": the quest score without anyone's taste or distance.
-  private async ranked(area: Neighborhood) {
+  // "How likely to be offered": the quest score without distance, for someone who liked only this
+  // card, or without anyone's taste.
+  private async ranked(area: readonly Neighborhood[], cardId: string) {
+    const card = VIBE_CARDS.find((c) => c.id === cardId);
+    if (card) await this.tags.ready();
+    const taste = card ? seedTasteVector([card], [], this.tags.slotOf, TAG_DIMS)! : null;
     const { rows } = await this.pg.query<PlaceRow>(PLACES_SQL, [
-      polygonGeoJson(area),
+      areaGeoJson(area),
       MIN_CONFIDENCE,
       BLOCKED_CATEGORIES,
       CATEGORY_EXCEPTION_IDS,
+      taste && toVectorLiteral(taste),
     ]);
+    if (taste) return rankForCard(rows, taste, this.tags.slotOf);
     const instagram = new Map(rows.map((r) => [r.id, r.instagram]));
     return rankPilotCandidates(
-      rows.map((r) => ({ ...r, address: null, neighborhood: area.name })),
+      rows.map((r) => ({ ...r, address: null, neighborhood: 'any' })),
       Number.MAX_SAFE_INTEGER,
     ).map((p) => ({ ...p, instagram: instagram.get(p.id) ?? null }));
   }

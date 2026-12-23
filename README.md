@@ -240,12 +240,20 @@ flowchart LR
      old) say they will be closed at now plus the estimated walk; places without verified hours are still
      offered (off by default; applied after the cache).
      On the cluster both are Helm values: `api.questGate.minConfidence` and `api.questGate.closedOnArrival`.
+   - **Hand-checked quests** ([`hand-checked.ts`](apps/api/src/quests/hand-checked.ts)), off by default: with
+     `QUEST_HAND_CHECKED=downtown` (Helm `api.questGate.handChecked`), someone in a checked neighborhood only
+     gets a quest the curator marked great or verified in the last 90 days. Other places there are leads.
    - Candidates are scored in TypeScript, and the top 200 are cached for 10 min.
+   - **Community gardens** ([`gardens.ts`](apps/api/src/quests/gardens.ts)) are not offered from November to
+     March. In season they are leads, and the day's quest only with hours checked by hand. Applied after the cache.
    - The curator's "closed" and "bad fit" (`place_facts`, migration 0023) are applied after the cache.
-     Curators are named in `ADMIN_USER_IDS` (Helm `api.adminUserIds`; on Oracle, `ADMIN_USER_IDS` in `~/.oci/larper-public.env`) and use `/admin/places`.
+     Curators are named in `ADMIN_USER_IDS` (Helm `api.adminUserIds`; on Oracle, `ADMIN_USER_IDS` in `~/.oci/larper-public.env`) and use `/admin/places`,
+     by neighborhood and, to cover every taste, by onboarding card.
    - What people report (wasn't open, skipped as closed, check-ins) feeds `reliability-worker`, which keeps
      `place_reliability` (migration 0024): doubtful places drop down, suspended ones are not offered until
      hand-verified ([design](docs/plans/quality-engine.md)).
+   - `node dist/ops/import-verdicts.js` loads many of the curator's verdicts from a CSV at once: a dry run
+     unless given `--apply`.
 6. **Re-rank.** Places finished recently are dropped, for a window that depends on how the
    quest ended (`REOFFER_AFTER_DAYS` in `quests/transitions.ts`):
    - 30 days for a completed quest, a plain Skip, or "Not my thing"

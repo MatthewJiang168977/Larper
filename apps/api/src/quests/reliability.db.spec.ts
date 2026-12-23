@@ -122,7 +122,7 @@ describeDb('place reliability (real database)', () => {
 
   it("reports the curator's verdicts without a user, keyed by the place", async () => {
     const id = await place(spot(), 'Curated Spot');
-    const curation = new CurationService(pool);
+    const curation = new CurationService(pool, {} as TagsService);
     const admin = await user();
     for (const kind of ['great', 'closed', 'bad_fit']) await curation.record(admin, id, { kind });
     await curation.record(admin, id, { kind: 'note', note: 'x' });
@@ -145,7 +145,7 @@ describeDb('place reliability (real database)', () => {
     // The doubtful one is still offered (its scaled-down score is covered in reliability.spec.ts,
     // and that it loses the quest in variety.db.spec.ts).
     expect([res.quest!.place.id, ...res.deck.map((d) => d.place.id)].sort()).toEqual([doubtful, fine].sort());
-    const list = await new CurationService(pool).list('suspended');
+    const list = await new CurationService(pool, {} as TagsService).list('suspended');
     expect(list.places.find((p) => p.id === gone)).toMatchObject({ reliability: { suspended: true } });
   });
 

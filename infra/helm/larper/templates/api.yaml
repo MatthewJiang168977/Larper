@@ -70,6 +70,9 @@ spec:
             {{- $arrival = ternary "off" $arrival (eq $arrival "false") }}
             - { name: QUEST_GATE_CLOSED_ON_ARRIVAL, value: {{ $arrival | quote }} }
             {{- end }}
+            {{- with .handChecked }}
+            - { name: QUEST_HAND_CHECKED, value: {{ . | quote }} }
+            {{- end }}
             {{- end }}
             {{- $deletes := include "larper.privacyDeletes" . }}
             {{- if .Values.demo.enabled }}

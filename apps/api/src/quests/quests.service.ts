@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { CacheService } from '../cache/cache.service';
-import { loadInsiderNotes, loadRejected, type InsiderNote } from '../curation/place-facts';
+import { loadHandChecked, loadInsiderNotes, loadRejected, type InsiderNote } from '../curation/place-facts';
 import { PG } from '../db/db.module';
 import { enqueuePlaceReport, enqueueQuestEvent } from '../events/outbox';
 import { PlaceReportKind, QuestAction as EventAction, SkipReason as EventSkipReason } from '../gen/larper/events/v1/events_pb';
@@ -20,7 +20,7 @@ import { TagsService } from '../profile/tags.service';
 import { AreasService } from './areas.service';
 import { TodayTiming } from './today-timing';
 import { attemptParams, CheckInAttempt, checkInLogLine, judgeCheckIn, RECORD_ATTEMPT_SQL, rejection } from './checkin';
-import { loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
+import { HAND_HOURS_MAX_AGE_DAYS, loadPlaceHours, requireObserver, loadVerifiedSchedules, NO_HOURS, type PlaceHours, type OpenConfirmations } from '../hours/place-hours';
 import {
   BLOCKED_CATEGORIES,
   CATEGORY_EXCEPTION_IDS,
@@ -32,9 +32,12 @@ import {
   isEventPlace,
   openOnArrival,
 } from './eligibility';
+import { gardenSeason } from './gardens';
+import { checkedKey, handCheckedAreasFromEnv, isInside } from './hand-checked';
 import { cellOf, cellsCovering, haversineM } from './geo';
 import { KIND_REST_DAYS, pickVaried, type RecentQuest } from './variety';
 import { estimateWalk } from './walk';
+import { ownWebsite } from './websites';
 import { applyReliability, loadReliability } from './reliability';
 import { DECK_SIZE, MAX_CANDIDATES, rankCandidates } from './ranker';
 import { AreaStats, Candidate, mmr, Reasons, Scored, weightsFromEnv } from './scoring';
@@ -169,6 +172,9 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // The trust gate's settings (eligibility.ts). Not readonly: the database specs set it.
   gate: GateConfig = gateConfigFromEnv();
 
+  // Where only a place checked by hand can be the day's quest (QUEST_HAND_CHECKED). Off: nowhere.
+  handCheckedAreas = handCheckedAreasFromEnv();
+
   private readonly logger = new Logger(QuestsService.name);
 
   constructor(
@@ -212,7 +218,11 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     const surveyed = survey.pending.length === 0;
 
     const taste = await timing.time('taste', () => this.loadTaste(userId));
-    const rank = () => this.rank(userId, taste.vec, center.lat, center.lng, center.cell, radiusM, surveyed, timing);
+    // Null: not in a checked neighborhood, so any place can be the quest.
+    const checked = isInside(this.handCheckedAreas, { lat, lng })
+      ? await timing.time('filters', () => loadHandChecked(this.pg, now, HAND_HOURS_MAX_AGE_DAYS))
+      : null;
+    const rank = () => this.rank(userId, taste.vec, center.lat, center.lng, center.cell, radiusM, surveyed, timing, checked);
     const { value: ranked, hit } = await timing.time('deck', async () => surveyed
       ? // The confidence floor is in the key, so changing QUEST_MIN_CONFIDENCE never serves a
         // deck ranked under the old floor. A blocklist change still needs DECK_CACHE_VERSION bumped.
@@ -220,7 +230,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
         // CacheService.forgetUser matches deck:*:<id>:*, and Redis's * spans colons, so a
         // segment after the radius would let user 1500's delete match everyone's 1500 m decks.
         await this.cache.getOrSet(
-          `deck:${DECK_CACHE_VERSION}:${userId}:${taste.version}:${center.cell}:${radiusM}c${this.gate.minConfidence}`,
+          `deck:${DECK_CACHE_VERSION}:${userId}:${taste.version}:${center.cell}:${radiusM}c${this.gate.minConfidence}${checked ? `h${checkedKey(checked)}` : ''}`,
           DECK_TTL_S,
           rank,
         )
@@ -233,7 +243,8 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     // already has stays. Its hours are looked up only when the flag is on, in one query.
     const reachable = await timing.time('filters', async () => {
       const excluded = await this.recentlyDone(userId);
-      const unseen = ranked.filter((p) => !excluded.has(p.id));
+      const season = gardenSeason(now); // community gardens are not offered in winter (gardens.ts)
+      const unseen = ranked.filter((p) => !excluded.has(p.id) && (season || !p.garden));
       // The curator's "closed" and "bad fit", applied after the cache like the exclusions, so a
       // tap takes effect on the next request.
       const rejected = await loadRejected(this.pg, unseen.map((p) => p.id));
@@ -266,14 +277,11 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       (await this.active(userId, lat, lng)) ?? (demo ? null : await this.doneToday(userId, lat, lng)),
     );
     if (!quest && deck.length && surveyed) {
-      // The quest is not the kind of place the last days' quests were (variety.ts). The leads stay
-      // as they are. Not when everything is resting: then the place resting longest goes first.
-      // Not for the demo account, for the same reason nothing rests for it.
-      const pick = demo || !fresh.length
-        ? deck[0]
-        : pickVaried(fresh, await timing.time('filters', () => this.recentQuests(userId, now)));
-      quest = await timing.time('offer_write', () => this.offer(userId, pick, lat, lng, now));
-      timing.offered = true;
+      const pick = await timing.time('filters', () => this.pickQuest(userId, reachable, resting, checked, { lat, lng }, demo, now));
+      if (pick) {
+        quest = await timing.time('offer_write', () => this.offer(userId, pick, lat, lng, now));
+        timing.offered = true;
+      }
     }
     const done = quest?.status === 'completed';
     const leads = done ? [] : deck.filter((p) => p.id !== quest?.place.id).slice(0, DECK_SIZE - 1);
@@ -296,6 +304,32 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       cache: hit ? 'hit' : 'miss',
       surveying: survey.pending.length || survey.failed.length || survey.outside.length ? survey : null,
     };
+  }
+
+  // The day's quest, from everything that may be shown. Some places are leads only: in a checked
+  // neighborhood, any not checked by hand (hand-checked.ts); anywhere, a community garden with
+  // no hours checked by hand, or with hours that say it will be closed. The rest:
+  // not the kind of place the last days' quests were (variety.ts), unless all of them are
+  // resting after an expired offer: then the one resting longest. Not varied for the demo
+  // account, for the same reason nothing rests for it. Null when only leads are left.
+  private async pickQuest(
+    userId: string,
+    reachable: readonly Scored[],
+    resting: ReadonlyMap<string, number>,
+    checked: ReadonlySet<string> | null,
+    from: { lat: number; lng: number },
+    demo: boolean,
+    now: Date,
+  ): Promise<Scored | null> {
+    const places = checked ? reachable.filter((p) => checked.has(p.id)) : reachable;
+    const hours = await loadVerifiedSchedules(this.pg, places.filter((p) => p.garden).map((p) => p.id), now);
+    const allowed = places.filter(
+      (p) => !p.garden || (hours.has(p.id) && openOnArrival(hours.get(p.id), now, estimateWalk(from, p).minutes)),
+    );
+    const fresh = allowed.filter((p) => !resting.has(p.id));
+    if (!fresh.length) return [...allowed].sort((a, b) => resting.get(a.id)! - resting.get(b.id)!)[0] ?? null;
+    if (demo) return [...fresh].sort((a, b) => b.score - a.score)[0];
+    return pickVaried(fresh, await this.recentQuests(userId, now));
   }
 
   // Moves a quest through its state machine and records the event, atomically:
@@ -640,11 +674,12 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     radiusM: number,
     cacheAreaStats: boolean,
     timing = new TodayTiming(),
+    checked: ReadonlySet<string> | null = null,
   ): Promise<Scored[]> {
     await this.tags.ready();
     const [area, rows] = await Promise.all([
       timing.time('area_stats', () => this.areaStats(cell, lat, lng, radiusM, cacheAreaStats)),
-      timing.time('candidates', () => this.candidates(userId, lat, lng, radiusM)),
+      timing.time('candidates', () => this.candidates(userId, lat, lng, radiusM, checked)),
     ]);
     const weightOf = (tag: string) => {
       const slot = this.tags.slotOf(tag);
@@ -652,7 +687,9 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     };
     // The pure part (gate, score, order) is shared with the offline eval (ranker.ts).
     return timing.time('score', () =>
-      rankCandidates(rows, area, weightOf, { radiusM, minConfidence: this.gate.minConfidence, weights: this.weights }),
+      rankCandidates(rows, area, weightOf, {
+        radiusM, minConfidence: this.gate.minConfidence, weights: this.weights, keep: checked ?? undefined,
+      }),
     );
   }
 
@@ -698,11 +735,14 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
   // is the source of truth; the blocked names are passed in from its constant), so the
   // limit is spent on places that can be offered. confidence is compared as a float4,
   // the column's type, as meetsConfidence() does.
+  //
+  // `checked`: places that must not fall to the limit, because only they can be the quest.
   private async candidates(
     userId: string,
     lat: number,
     lng: number,
     radiusM: number,
+    checked: ReadonlySet<string> | null = null,
   ): Promise<(Candidate & { categories: string[]; overtureId: string })[]> {
     const { rows } = await this.pg.query<Candidate & { categories: string[]; overtureId: string }>(
       `WITH o AS (SELECT ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography AS g),
@@ -717,7 +757,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
            AND (p.confidence <> $8::real OR p.overture_id = ANY($9::text[]))
            AND (p.overture_id = ANY($7::text[]) OR
                 NOT EXISTS (SELECT FROM unnest(p.categories) c WHERE lower(c) = ANY($6::text[])))
-         ORDER BY taste DESC, p.id
+         ORDER BY ${checked ? '(p.id = ANY($10::bigint[])) DESC, ' : ''}taste DESC, p.id
          LIMIT ${MAX_CANDIDATES}
        )
        SELECT p.id::text, p.name, p.overture_id AS "overtureId",
@@ -734,7 +774,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
        ORDER BY top.taste DESC, top.id`,
       [
         userId, lng, lat, radiusM, this.gate.minConfidence, BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS,
-        DEFAULT_SCORE, CHECKED_OPEN_IDS,
+        DEFAULT_SCORE, CHECKED_OPEN_IDS, ...(checked ? [[...checked]] : []),
       ],
     );
     return rows;
@@ -956,7 +996,7 @@ function toPlaceView(
     category: p.category,
     tags: p.tags,
     distanceM: Math.round(haversineM(lat, lng, p.lat, p.lng)),
-    website: p.website,
+    website: ownWebsite(p.website),
     instagram: p.instagram,
     phone: p.phone,
     ...NO_HOURS, // today() fills the real ones in, for the places it returns
