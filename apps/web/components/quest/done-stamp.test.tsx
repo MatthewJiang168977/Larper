@@ -6,10 +6,7 @@ import { QuestSheet } from "./quest-sheet";
 // The check-in stamp: it slams down once after "I went", never for a quest that loads
 // already done, and under reduced motion it's simply there (no buzz either).
 let reduce = false;
-vi.mock("motion/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("motion/react")>()),
-  useReducedMotion: () => reduce,
-}));
+vi.mock("@/lib/use-reduced-motion", () => ({ useReducedMotion: () => reduce }));
 
 const done: QuestView = {
   id: "q1",

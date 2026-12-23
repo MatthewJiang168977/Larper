@@ -134,6 +134,14 @@
 .larper-quest-sheet [inert], .larper-quest-sheet [id] { scrollbar-width: thin; scrollbar-color: var(--larper-os-ink) transparent; }
 .larper-quest-sheet .larper-os-button { text-transform: lowercase; }
 .larper-quest-screen .larper-quest-done { border: 2px solid var(--larper-os-ink); background: var(--larper-os-mint); color: var(--larper-os-ink); border-radius: 4px; padding: 4px 8px; font: 400 25px/1 var(--larper-os-font-pixel), system-ui, sans-serif; text-transform: lowercase; }
+/* The Done stamp slams down once: from 130% and 8 degrees further round, past its size and
+   back. The ink sharpens as it lands. (quest-sheet.tsx times the impact to 75%.) */
+.larper-quest-done[data-slam] { animation: larper-quest-slam 300ms both; }
+@keyframes larper-quest-slam {
+  0% { scale: 1.3; rotate: -11deg; opacity: 0; filter: blur(1.5px); animation-timing-function: ease-in; }
+  75% { scale: 0.94; rotate: -2.5deg; opacity: 1; filter: blur(0); animation-timing-function: ease-out; }
+  100% { scale: 1; rotate: -3deg; opacity: 1; filter: blur(0); }
+}
 .larper-quest-rest { display: flex; flex-direction: column; gap: 12px; }
 .larper-quest-facts { order: -1; background: var(--larper-os-paper); padding: 10px; border: 1px solid var(--larper-os-ink); border-radius: 6px; }
 .larper-quest-why { display: grid; gap: 6px; font-size: 16px; }

@@ -6,10 +6,7 @@ import { QuestSheet } from "./quest-sheet";
 // The peek's change of place: a short blur-and-slide fade, and a distance that counts
 // up. Under reduced motion it just fades: no blur, no slide, and the number is still.
 let reduce = false;
-vi.mock("motion/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("motion/react")>()),
-  useReducedMotion: () => reduce,
-}));
+vi.mock("@/lib/use-reduced-motion", () => ({ useReducedMotion: () => reduce }));
 
 const quest: QuestView = {
   id: "q1",
