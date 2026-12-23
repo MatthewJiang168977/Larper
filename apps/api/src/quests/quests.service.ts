@@ -31,6 +31,7 @@ import {
   openOnArrival,
 } from './eligibility';
 import { cellOf, cellsCovering, haversineM } from './geo';
+import { KIND_REST_DAYS, pickVaried, type RecentQuest } from './variety';
 import { estimateWalk } from './walk';
 import { applyReliability, loadReliability } from './reliability';
 import { DECK_SIZE, MAX_CANDIDATES, rankCandidates } from './ranker';
@@ -262,7 +263,13 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       (await this.active(userId, lat, lng)) ?? (demo ? null : await this.doneToday(userId, lat, lng)),
     );
     if (!quest && deck.length && surveyed) {
-      quest = await timing.time('offer_write', () => this.offer(userId, deck[0], lat, lng, now));
+      // The quest is not the kind of place the last days' quests were (variety.ts). The leads stay
+      // as they are. Not when everything is resting: then the place resting longest goes first.
+      // Not for the demo account, for the same reason nothing rests for it.
+      const pick = demo || !fresh.length
+        ? deck[0]
+        : pickVaried(fresh, await timing.time('filters', () => this.recentQuests(userId, now)));
+      quest = await timing.time('offer_write', () => this.offer(userId, pick, lat, lng, now));
       timing.offered = true;
     }
     const done = quest?.status === 'completed';
@@ -778,6 +785,27 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       [userId, now, EXPIRED_OFFER_REST_DAYS, DAY_TIME_ZONE],
     );
     return new Map(rows.map((r) => [r.placeId, r.since.getTime()]));
+  }
+
+  // The quests offered in the last KIND_REST_DAYS New York days, however they ended, for
+  // pickVaried(). Two that restingAfterExpiry() doesn't count either: an offer onboarding dropped
+  // ('reseeded'), and one from today that expired because the person moved, so a commuter can
+  // get the same quest back that evening.
+  private async recentQuests(userId: string, now: Date): Promise<RecentQuest[]> {
+    const { rows } = await this.pg.query<RecentQuest>(
+      `SELECT d.days AS "daysAgo", p.tags, coalesce(q.reasons->'liked', '[]'::jsonb) AS liked
+       FROM quests q
+       JOIN places p ON p.id = q.place_id
+       CROSS JOIN LATERAL (
+         SELECT ($2::timestamptz AT TIME ZONE $4)::date - (q.created_at AT TIME ZONE $4)::date AS days
+       ) d
+       WHERE q.user_id = $1
+         AND d.days BETWEEN 0 AND $3
+         AND q.reasons->>'expired' IS DISTINCT FROM 'reseeded'
+         AND NOT (d.days = 0 AND q.reasons->>'expired' IS NOT DISTINCT FROM 'moved')`,
+      [userId, now, KIND_REST_DAYS, DAY_TIME_ZONE],
+    );
+    return rows;
   }
 
   // An offer goes stale if it's old or the user is now far from where it was made.
