@@ -277,7 +277,7 @@ flowchart LR
      transaction**. A redelivered event finds its id and is skipped (**idempotent consumer**).
    - Updates taste as an EWMA, `new = normalize((1-|b|)·old + b·place)`, with b = +0.20 for a
      check-in, +0.10 for accept and −0.05 for skip.
-   - Ignores "Not today" (`not-today` on an accepted quest, event `NOT_TODAY`). After it, the
+   - Ignores "Not today" (`not-today` on an offered or accepted quest, event `NOT_TODAY`). After it, the
      web app offers one optional reason (`POST /quests/:id/reason`), stored in
      `quests.skip_reason` and on a second event's `skip_reason`. Only "Not my thing" is sent as a
      `SKIPPED` event, which carries the −0.05. "Too far", "Not today" and "Closed" are only recorded.

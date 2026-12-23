@@ -6,8 +6,9 @@ export type QuestAction = 'accept' | 'skip' | 'not-today' | 'complete';
 export const TRANSITIONS: Record<QuestAction, { from: QuestStatus[]; to: QuestStatus }> = {
   accept: { from: ['offered'], to: 'accepted' },
   skip: { from: ['offered', 'accepted'], to: 'skipped' },
-  // "Not today": skipped too, but neutral for taste until the user says why.
-  'not-today': { from: ['accepted'], to: 'skipped' },
+  // "Not today", before or after accepting: skipped too, but neutral for taste until the
+  // user says why.
+  'not-today': { from: ['offered', 'accepted'], to: 'skipped' },
   // Completing is a geofenced check-in (checkin.ts).
   complete: { from: ['accepted'], to: 'completed' },
 };
