@@ -4,10 +4,13 @@ import type { Page } from "@playwright/test";
 // the screen. These names are the contract a redesign keeps. When a name changes on purpose,
 // it changes here, once.
 
+/** The look the app under test is built in (`NEXT_PUBLIC_LOOK`). Only some names differ. */
+export const SCRAPBOOK = process.env.NEXT_PUBLIC_LOOK === "scrapbook";
+
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 export function questScreen(page: Page) {
-  const card = page.getByRole("region", { name: "Quest details" });
+  const card = page.getByRole("region", { name: SCRAPBOOK ? /^(quest|backup) details$/i : "Quest details" });
   const details = card.getByRole("button", { name: /^quest details/i });
   const map = page.getByRole("region", { name: "Map of nearby quests" });
   return {
@@ -15,19 +18,21 @@ export function questScreen(page: Page) {
     place: (name: string) => card.getByRole("heading", { name, exact: true }),
     accept: button(page, "accept quest"),
     skip: button(page, "skip"),
-    checkIn: button(page, "i went"),
-    notToday: button(page, "not today"),
+    checkIn: button(page, SCRAPBOOK ? "i'm here" : "i went"),
+    /** Sets the quest aside. Scrapbook asks why first, and calls it "drop it" once accepted. */
+    notToday: SCRAPBOOK ? page.getByRole("button", { name: /^(not today|drop it)$/ }) : button(page, "not today"),
     checkAgain: button(page, "check again"),
     tryAgain: button(page, "try again"),
     refusal: card.getByRole("alert"),
     done: card.getByText("Done for today."),
-    whyNot: page.getByRole("region", { name: "Why not today?" }),
+    whyNot: SCRAPBOOK ? card.getByRole("list", { name: "why not?" }) : page.getByRole("region", { name: "Why not today?" }),
     /** Says the map is somewhere the person isn't. */
     standIn: page.getByRole("region", { name: "Map area" }),
-    leads: card.getByRole("navigation", { name: "Leads" }),
+    leads: card.getByRole("navigation", { name: SCRAPBOOK ? "Backups nearby" : "Leads" }),
     pin: (name: string) => map.getByRole("button", { name, exact: true }),
     /** Opens the details, unless they already are (a wide screen starts with them open). */
     async openDetails() {
+      if (SCRAPBOOK) return; // on the card already
       if ((await details.getAttribute("aria-expanded")) === "false") await details.click();
     },
   };

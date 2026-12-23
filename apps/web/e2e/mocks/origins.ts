@@ -1,6 +1,7 @@
 // Where everything lives in a run. The .invalid hosts can't resolve: the browser's requests
 // to them are answered in e2e/fixtures.ts, and an unanswered one fails.
-export const APP_ORIGIN = "http://localhost:3101";
+// Two runs on one machine need their own: E2E_PORT=3151 CLERK_BACKEND_PORT=3152 pnpm test:e2e
+export const APP_ORIGIN = `http://localhost:${process.env.E2E_PORT ?? 3101}`;
 // http, so a test can point it at a real server on this machine (e2e/api-server.ts).
 export const API_ORIGIN = "http://api.e2e.invalid";
 export const CLERK_FRONTEND_HOST = "clerk.e2e.invalid";

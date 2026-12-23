@@ -73,7 +73,7 @@ function watchCard(name: string) {
   });
   let seen = false;
   const look = () => {
-    for (const h of document.querySelectorAll("h2")) {
+    for (const h of document.querySelectorAll("h1, h2")) {
       if (h.textContent?.trim() !== name || !h.getClientRects().length) continue;
       if (!seen) {
         seen = true;
@@ -340,7 +340,8 @@ for (const network of ["good", "slow"] as const) {
   });
 }
 
-const TAPS = { details: /^quest details/i, accept: "accept quest", skip: "skip" } as const;
+// Each look's own names, so two builds in different looks can be compared.
+const TAPS = { details: /^(quest details|see it on the map)/i, accept: "accept quest", "no thanks": /^(skip|not today)$/ } as const;
 for (const when of ["early", "settled"] as const) {
   for (const [name, label] of Object.entries(TAPS)) {
     test(`tap ${name}, ${when}`, async ({}, info) => {

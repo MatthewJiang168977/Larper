@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { DEMO_REASONS } from "@/components/quest/demo-notice";
 import type { QuestScreenModel, StateMessage } from "@/components/quest/use-quest-screen";
+import { useProgress } from "@/components/quest/use-progress";
 import { humanize } from "@/components/quest/why-lines";
 import type { DeckItem, QuestView, SkipReason } from "@/lib/api";
 import { fit, STATE_ART } from "./art";
@@ -12,7 +13,9 @@ import gingham from "./art/gingham.webp";
 import plaid from "./art/plaid.webp";
 import { BLOB_LINES, type BlobLine } from "./blob-lines";
 import { Dock } from "./dock";
+import { FinishedCard } from "./finished-card";
 import { Mascot } from "./mascot";
+import { Progress } from "./progress";
 import { distanceWords, Note, PosterFrame, QuestActions, QuestCard } from "./quest-card";
 import "./fonts.css";
 import "./tokens.css";
@@ -61,6 +64,22 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   // The map gets ready behind the card, after it, so turning to it shows it at once.
   const onQuest = shown.kind === "quest";
   const idle = useIdleAfter(screen.showMap && onQuest);
+  const progress = useProgress(screen);
+  const main = useRef<HTMLElement>(null);
+
+  const backup = deck.find((d) => d.place.id === selectedId && d.place.id !== quest?.place.id);
+  const item = backup ?? quest ?? deck[0];
+  const asking = askingAt === stage && !backup;
+  const side: Side = wide || !onQuest || !item ? "card" : turned?.stage === stage ? turned.side : quest?.status === "accepted" ? "map" : "card";
+  // What they tapped often goes away with the card it was on. Then focus moves to the new card's
+  // name, so a keyboard or screen reader carries on from there.
+  const showing = `${stage} ${side} ${item?.place.id}`;
+  const before = useRef(showing);
+  useEffect(() => {
+    if (before.current === showing) return;
+    before.current = showing;
+    if (document.activeElement === document.body) main.current?.querySelector("h1")?.focus({ preventScroll: true });
+  }, [showing]);
 
   if (shown.kind === "onboarding") {
     return (
@@ -71,17 +90,16 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
               <p>Swipe through a few vibes so the quests fit you.</p>
               <div className="sb-actions"><Link href="/onboarding" className="sb-button" data-main>set your vibes</Link></div>
             </div>
-            <PosterFrame line={<h1>First, what are you into?</h1>} />
+            <PosterFrame line={<h1>first, what are you into?</h1>}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already baked small */}
+              <img src={STATE_ART.onboarding!.src} alt="" {...fit(STATE_ART.onboarding!, 160, 222)} />
+            </PosterFrame>
           </section>
         </Page>
       </Frame>
     );
   }
 
-  const backup = deck.find((d) => d.place.id === selectedId && d.place.id !== quest?.place.id);
-  const item = backup ?? quest ?? deck[0];
-  const asking = askingAt === stage && !backup;
-  const side: Side = wide || !onQuest || !item ? "card" : turned?.stage === stage ? turned.side : quest?.status === "accepted" ? "map" : "card";
   const turn = (to: Side) => setTurned({ stage, side: to });
   const ask = (on: boolean) => {
     setAskingAt(on ? stage : null);
@@ -93,10 +111,12 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   const line = lineFor(screen, { asking, backup: item !== quest, dropped, side });
 
   return (
-    <Frame side={wide && onQuest ? "both" : side} previewControls={previewControls} onHome={() => turn("card")}>
+    <Frame side={wide && onQuest ? "both" : side} waiting={shown.kind !== "quest" && shown.placeholder} previewControls={previewControls} onHome={() => turn("card")} ref={main}>
       {side === "card" ? (
         <Page line={line} notice={<Notices screen={screen} />}>
-          {onQuest && item ? (
+          {onQuest && item && item === quest && quest.status === "completed" ? (
+            <FinishedCard key={quest.id} screen={screen} quest={quest} />
+          ) : onQuest && item ? (
             <>
               <QuestCard key={item.place.id} screen={screen} item={item} asking={asking} onAsk={ask} onReason={(r) => void giveReason(r)} onMap={wide ? undefined : () => turn("map")} />
               {!wide && <p className="sb-under"><button onClick={() => turn("map")}>see it on the map</button></p>}
@@ -108,7 +128,7 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
       ) : (
         <>
           <Top notice={<Notices screen={screen} />} />
-          {item && <MapSheet screen={screen} item={item} line={line} onCard={() => turn("card")} onNo={() => ask(true)} />}
+          {item && <MapSheet screen={screen} item={item} line={line} progress={progress} onCard={() => turn("card")} onNo={() => ask(true)} />}
         </>
       )}
       {loc && screen.showMap && (idle || side === "map") && (
@@ -145,14 +165,17 @@ function lineFor({ shown, quest, checkIn, banner, fixing }: QuestScreenModel, { 
   return dropped && dropped !== quest?.id ? "another" : "offered";
 }
 
-function Frame({ side, children, previewControls, onHome }: {
+function Frame({ side, waiting, children, previewControls, onHome, ref }: {
   side: Side | "both";
+  /** A quest is probably coming: on a wide screen the card waits where the quest's will be. */
+  waiting?: boolean;
   children: React.ReactNode;
   previewControls?: React.ReactNode;
   onHome?: () => void;
+  ref?: React.Ref<HTMLElement>;
 }) {
   return (
-    <main className="scrapbook sb-quest" data-side={side}>
+    <main ref={ref} className="scrapbook sb-quest" data-side={side} data-waiting={waiting || undefined}>
       {previewControls && <div className="sb-preview">{previewControls}</div>}
       {children}
       <Dock at="quest" onHere={onHome} />
@@ -219,10 +242,11 @@ function StateCard({ state }: { state: StateMessage }) {
   );
 }
 
-function MapSheet({ screen, item, line, onCard, onNo }: {
+function MapSheet({ screen, item, line, progress, onCard, onNo }: {
   screen: QuestScreenModel;
   item: QuestView | DeckItem;
   line: BlobLine;
+  progress: number | null;
   onCard: () => void;
   onNo: () => void;
 }) {
@@ -232,11 +256,12 @@ function MapSheet({ screen, item, line, onCard, onNo }: {
     <>
       <div className="sb-talk"><Blob line={line} /></div>
       <section className="sb-sheet" aria-label={quest ? "Quest details" : "Backup details"}>
-        <h1>{place.name}</h1>
+        <h1 tabIndex={-1}>{place.name}</h1>
         <p className="sb-sub">
           <span>{distanceWords(screen, place) ?? humanize(place.category)}</span>
           <button className="sb-link" onClick={onCard}>back to the card</button>
         </p>
+        {quest && progress !== null && <Progress share={progress} />}
         {quest && <Note screen={screen} />}
         <div className="sb-actions">
           {quest
@@ -260,7 +285,7 @@ function Notices({ screen }: { screen: QuestScreenModel }) {
   const spot = away?.spot ?? "Washington Square";
   const reason = away?.reason ?? "unavailable";
   return (
-    <div className="sb-notice">
+    <section className="sb-notice" aria-label={away ? "Map area" : "Mapping"}>
       <button className="sb-tag" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         {away ? (demo ? `demo · ${spot}` : `showing ${spot}`) : survey!.overdue ? "still mapping" : "mapping nearby…"}
         <span aria-hidden="true">{open ? " ▴" : " ▾"}</span>
@@ -276,6 +301,6 @@ function Notices({ screen }: { screen: QuestScreenModel }) {
         )}
         {survey && <p>{survey.overdue ? "Still surveying" : "Surveying the area…"} mapping {survey.count} new {survey.count === 1 ? "district" : "districts"}</p>}
       </div>
-    </div>
+    </section>
   );
 }

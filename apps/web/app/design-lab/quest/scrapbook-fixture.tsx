@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PLACE_TYPE_TAGS } from "@/components/quest/place-types";
 import { ScrapbookQuest } from "@/components/quest/scrapbook-home";
 import type { LocationState } from "@/hooks/use-location";
@@ -39,6 +39,8 @@ interface State {
   nothing?: true;
   location?: LocationState["loc"];
   demo?: true;
+  /** Accepting starts a walk there, for the wavy line. */
+  walk?: true;
   onboarded?: false;
   /** Calls that never answer, or fail with this. */
   hang?: string;
@@ -55,7 +57,11 @@ const states: Record<string, State> = {
   demo: { demo: true, location: { ...center, source: "demo", reason: "outside" } },
   "still mapping": { survey: { pending: ["a", "b"] } },
   "accept fails": { fail: { "/accept": down } },
-  "too far": { status: "accepted", fail: { "/complete": new ApiError("You're about 640 m away. Get within 150 m to check in.", 422, "http", "too_far") } },
+  "too far": { status: "accepted", fail: { "/complete": new ApiError("You're 0.4 mi away. Check in when you're there.", 422, "http", "too_far") } },
+  "on the way": { walk: true },
+  finished: { status: "completed" },
+  "finished, demo": { status: "completed", demo: true, location: { ...center, source: "demo", reason: "outside" } },
+  "answer fails": { status: "completed", fail: { "/was-open": down, "/worth-it": down } },
   locating: { location: null },
   loading: { hang: "/quests/today" },
   "account error": { fail: { "/me": down } },
@@ -71,10 +77,20 @@ const states: Record<string, State> = {
 
 function Fixture({ state, controls }: { state: State; controls: React.ReactNode }) {
   const current = useRef<QuestView>({
-    ...quest, place: state.place ?? tea, status: state.status ?? "offered",
+    ...quest, place: state.place ?? tea, status: state.status ?? "offered", wasOpen: null, worthIt: null,
     reasons: { liked: ["matcha"], rarest: { tag: "hojicha", nearby: 2 }, indie: true },
   });
-  const [location] = useState<LocationState>({ loc: state.location === undefined ? here : state.location, retry: () => {}, retrying: false });
+  const [loc, setLoc] = useState(state.location === undefined ? here : state.location);
+  const location: LocationState = { loc, retry: () => {}, retrying: false };
+  const [walking, setWalking] = useState(false);
+  useEffect(() => {
+    if (!walking) return;
+    const steps = [0.2, 0.45, 0.7].map((share, i) => setTimeout(() => {
+      const to = current.current.place;
+      setLoc({ ...here!, lat: center.lat + (to.lat - center.lat) * share, lng: center.lng + (to.lng - center.lng) * share });
+    }, 1500 * (i + 1)));
+    return () => steps.forEach(clearTimeout);
+  }, [walking]);
   const api: ReturnType<typeof useApi> = useCallback(async <T,>(path: string) => {
     if (state.hang && path.startsWith(state.hang)) return new Promise<T>(() => {});
     for (const [call, error] of Object.entries(state.fail ?? {})) if (path.startsWith(call) || path.endsWith(call)) throw error;
@@ -84,7 +100,10 @@ function Fixture({ state, controls }: { state: State; controls: React.ReactNode 
       const surveying = state.survey ? { pending: [], failed: [], outside: [], ...state.survey } as Survey : null;
       return { quest: state.nothing ? null : now, deck: state.nothing ? [] : backups, cache: "hit", surveying } satisfies Today as T;
     }
-    if (path.endsWith("/accept")) current.current = { ...now, status: "accepted" };
+    if (path.endsWith("/accept")) {
+      current.current = { ...now, status: "accepted" };
+      if (state.walk) setWalking(true);
+    }
     if (path.endsWith("/complete")) current.current = { ...now, status: "completed" };
     if (path.endsWith("/not-today")) current.current = { ...now, id: "next", status: "offered", place: backups[0].place };
     return null as T;

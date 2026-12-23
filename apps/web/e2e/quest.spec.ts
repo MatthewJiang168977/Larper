@@ -1,6 +1,6 @@
 import { expect, standAt, test } from "./fixtures";
 import { BLOCKS_AWAY, PHOTO_BOOTH, RECORD_SHOP, TEA_COUNTER } from "./mocks/larper-api";
-import { questScreen } from "./screens";
+import { questScreen, SCRAPBOOK } from "./screens";
 
 test.beforeEach(({ page }) => standAt(page, BLOCKS_AWAY));
 
@@ -19,7 +19,7 @@ test("today's quest says what, how far, why and how to get there", async ({ page
   const quest = questScreen(page);
   await expect(quest.place(RECORD_SHOP.name)).toBeVisible();
   await expect(quest.card).toContainText(/record store/i);
-  await expect(quest.card).toContainText(/about \d+ min walk/);
+  await expect(quest.card).toContainText(/about \d+ min/);
 
   await quest.openDetails();
   await expect(quest.card.getByRole("list", { name: "Why this place" }).getByRole("listitem").first()).toBeVisible();
@@ -28,6 +28,7 @@ test("today's quest says what, how far, why and how to get there", async ({ page
 });
 
 test("a lead can be looked at from the list and from the map", async ({ page }) => {
+  test.skip(SCRAPBOOK, "its map is on another side: scrapbook.spec.ts");
   await page.goto("/");
   const quest = questScreen(page);
   await quest.openDetails();
@@ -68,6 +69,7 @@ test("a failed accept says so and leaves the quest on offer", async ({ api, page
 });
 
 test("skip brings the next quest", async ({ api, page }) => {
+  test.skip(SCRAPBOOK, "it has no skip: scrapbook.spec.ts");
   await page.goto("/");
   const quest = questScreen(page);
   await expect(quest.place(RECORD_SHOP.name)).toBeVisible();
@@ -78,6 +80,7 @@ test("skip brings the next quest", async ({ api, page }) => {
 });
 
 test("not today sets an accepted quest aside, with an optional reason", async ({ api, page }) => {
+  test.skip(SCRAPBOOK, "it asks why first: scrapbook.spec.ts");
   await page.goto("/");
   const quest = questScreen(page);
   await quest.accept.click();

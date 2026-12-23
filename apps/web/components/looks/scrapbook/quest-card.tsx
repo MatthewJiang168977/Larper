@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CopyQuestLink } from "@/components/quest/copy-quest-link";
 import { STALE, UNVERIFIED } from "@/components/quest/hours-words";
-import { type PlaceType, placeTypeOf } from "@/components/quest/place-types";
+import { placeTypeOf } from "@/components/quest/place-types";
 import { POSTER_LINES } from "@/components/quest/poster-lines";
 import { questFacts } from "@/components/quest/quest-facts";
 import { type QuestScreenModel, SKIP_REASONS } from "@/components/quest/use-quest-screen";
@@ -37,54 +37,70 @@ interface Props {
 }
 
 /**
- * The poster, the facts and the actions. Only the middle scrolls: the place's name and the
- * actions are always on screen.
+ * The poster, the facts and the actions. As the facts scroll, the poster slides away to a thin
+ * strip with the place's name under it. The name and the actions are always on screen.
  */
 export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Props) {
   const { place } = item;
   const quest = item === screen.quest ? screen.quest : null;
-  const status = quest?.status;
+  const type = placeTypeOf(place.tags);
+  const art = stickerFor(type);
   const no = useRef<HTMLButtonElement>(null);
-  const firstReason = useRef<HTMLButtonElement>(null);
+  const whyNot = useRef<HTMLHeadingElement>(null);
   const asked = useRef(false);
   useEffect(() => {
-    if (asking) firstReason.current?.focus({ preventScroll: true });
+    // The question, not an answer: a focused answer looks already picked.
+    if (asking) whyNot.current?.focus({ preventScroll: true });
     else if (asked.current) no.current?.focus({ preventScroll: true });
     asked.current = asking;
   }, [asking]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const { moved, more } = useScrolled(scroller);
 
   return (
-    <section className="sb-card" aria-label={quest ? "Quest details" : "Backup details"} data-asking={asking || undefined} data-backup={!quest || undefined}>
-      <div className="sb-title">
-        <h1 className="sb-name">{place.name}</h1>
-        <p className="sb-sub">
-          <span>{humanize(place.category)}</span>
-          {onMap && <button className="sb-link sb-map-link" onClick={onMap}>see it on the map</button>}
-        </p>
+    <section className="sb-card" aria-label={quest ? "Quest details" : "Backup details"} data-asking={asking || undefined} data-backup={!quest || undefined} data-moved={moved || undefined}>
+      <div className="sb-view">
+        {/* Focusable so arrow keys can scroll it. */}
+        <div ref={scroller} className="sb-scroller" tabIndex={0} role="group" aria-label="Place details">
+          <div className="sb-scrolled">
+            <div className="sb-title">
+              <h1 className="sb-name" tabIndex={-1}>{place.name}</h1>
+              <p className="sb-sub">
+                <span>{humanize(place.category)}</span>
+                {onMap && <button className="sb-link sb-map-link" onClick={onMap}>see it on the map</button>}
+              </p>
+            </div>
+            {asking ? (
+              <div className="sb-inside sb-why-not">
+                <h2 ref={whyNot} id="why-not" tabIndex={-1}>why not?</h2>
+                <ul aria-labelledby="why-not">
+                  {SKIP_REASONS.map(({ reason, label }) => (
+                    <li key={reason}>
+                      <button disabled={screen.busy} onClick={() => onReason(reason)}>
+                        {/* They got here by tapping "not today", so here it's the reason why. */}
+                        {reason === "not_today" ? "busy" : label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="sb-inside">
+                <Facts place={place} screen={screen} />
+                <Why place={place} item={item} />
+                <Links place={place} shareable={!!quest} />
+                <Backups screen={screen} current={place.id} />
+              </div>
+            )}
+            <PosterFrame type={type} line={POSTER_LINES[type]} />
+          </div>
+        </div>
+        {more && !asking && (
+          <button className="sb-more" onClick={() => scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.6, behavior: "smooth" })}>
+            more <span aria-hidden="true">↓</span>
+          </button>
+        )}
       </div>
-      {asking ? (
-        <div className="sb-scroller sb-why-not">
-          <h2 id="why-not">why not?</h2>
-          <ul aria-labelledby="why-not">
-            {SKIP_REASONS.map(({ reason, label }, i) => (
-              <li key={reason}>
-                <button ref={i === 0 ? firstReason : undefined} disabled={screen.busy} onClick={() => onReason(reason)}>
-                  {/* They got here by tapping "not today", so here it's the reason why. */}
-                  {reason === "not_today" ? "busy" : label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        // Focusable so arrow keys can scroll it.
-        <div className="sb-scroller" tabIndex={0} role="group" aria-label="Facts and links">
-          <Facts place={place} screen={screen} />
-          <Why place={place} item={item} />
-          <Links place={place} shareable={!!quest} />
-          <Backups screen={screen} current={place.id} />
-        </div>
-      )}
       <div className="sb-foot">
         {quest && <Note screen={screen} />}
         <div className="sb-actions">
@@ -93,13 +109,38 @@ export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Prop
           ) : !quest ? (
             screen.quest && <button className="sb-button" data-wide onClick={() => screen.select(screen.quest!.place.id)}>back to today&apos;s quest</button>
           ) : (
-            <QuestActions screen={screen} status={status} noRef={no} onNo={() => onAsk(true)} />
+            <QuestActions screen={screen} status={quest.status} noRef={no} onNo={() => onAsk(true)} />
           )}
         </div>
       </div>
-      <Poster type={placeTypeOf(place.tags)} />
+      {/* Outside the part that scrolls, which would cut it off at the card's edge. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- already baked small */}
+      <span className="sb-hero"><img src={art.src} alt="" {...fit(art, 160, 222)} /></span>
     </section>
   );
+}
+
+/** Whether it has been scrolled, and whether there's enough below to be worth saying so. */
+function useScrolled(ref: React.RefObject<HTMLDivElement | null>) {
+  const [state, setState] = useState({ moved: false, more: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const moved = el.scrollTop > 8;
+      const more = !moved && el.scrollHeight - el.clientHeight > 40;
+      setState((s) => (s.moved === moved && s.more === more ? s : { moved, more }));
+    };
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    ro.observe(el.firstElementChild!);
+    el.addEventListener("scroll", read, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", read);
+    };
+  }, [ref]);
+  return state;
 }
 
 /** Yes and no, for wherever the quest is up to. */
@@ -118,16 +159,6 @@ export function QuestActions({ screen, status, noRef, onNo }: {
         {offered ? "accept quest" : "i'm here"}
       </button>
     </>
-  );
-}
-
-function Poster({ type }: { type: PlaceType }) {
-  const art = stickerFor(type);
-  return (
-    <PosterFrame type={type} line={POSTER_LINES[type]}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- already baked small */}
-      <img src={art.src} alt="" {...fit(art, 160, 222)} />
-    </PosterFrame>
   );
 }
 
@@ -187,7 +218,7 @@ function Why({ place, item }: { place: PlaceView; item: QuestView | DeckItem }) 
       {lines.length > 0 && (
         <>
           <h2>why this place</h2>
-          <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+          <ul aria-label="Why this place">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
         </>
       )}
       {tags && <p className="sb-small"><span className="sr-only">Tags: </span>{tags}</p>}

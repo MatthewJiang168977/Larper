@@ -16,9 +16,9 @@
   --sb-button: #dbe2e6;
 
   /* Big moments, the blob talking, and everything you read while walking. */
-  --sb-big: "Dela Gothic One", system-ui, sans-serif;
-  --sb-hand: "Darumadrop One", system-ui, sans-serif;
-  --sb-ui: "Zen Maru Gothic", system-ui, sans-serif;
+  --sb-big: "Dela Gothic One", "sb-big-wait", system-ui, sans-serif;
+  --sb-hand: "Darumadrop One", "sb-hand-wait", system-ui, sans-serif;
+  --sb-ui: "Zen Maru Gothic", "sb-ui-wait", system-ui, sans-serif;
   --sb-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   color: var(--sb-ink);

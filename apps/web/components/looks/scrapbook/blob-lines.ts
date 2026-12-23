@@ -7,7 +7,7 @@ export const BLOB_LINES = {
   whyNot: ["no", "fine."],
   another: ["smug", "noted. here's another one."],
   noneLeft: ["sleepy", "noted. that's all for today."],
-  accepted: ["happy", "on it!"],
+  accepted: ["happy", "ok go. i'll wait here."],
   walking: ["happy", "this way. i'm fairly sure."],
   backup: ["idle", "a backup. i like it too."],
   done: ["happy", "you went. you actually went."],

@@ -2,12 +2,7 @@
 
 import type { WorthItAnswer } from "@/lib/api";
 import { OneTapQuestion } from "./one-tap-question";
-
-const CHOICES: { answer: WorthItAnswer; label: string }[] = [
-  { answer: "yes", label: "yes" },
-  { answer: "meh", label: "meh" },
-  { answer: "no", label: "no" },
-];
+import { WORTH_IT } from "./use-one-tap";
 
 /** Under "was it open?": worth the walk? Optional, and skippable. */
 export function WorthItQuestion(props: {
@@ -15,5 +10,5 @@ export function WorthItQuestion(props: {
   onAnswer: (answer: WorthItAnswer) => Promise<void>;
   onSkip: () => void;
 }) {
-  return <OneTapQuestion label="worth it?" choices={CHOICES} {...props} />;
+  return <OneTapQuestion label="worth it?" choices={WORTH_IT} {...props} />;
 }

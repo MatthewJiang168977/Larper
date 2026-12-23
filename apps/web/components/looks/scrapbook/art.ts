@@ -47,5 +47,5 @@ export function fit(art: { width: number; height: number }, boxW: number, boxH: 
 /** What's stuck on the poster when there's no quest. Loading has none: nothing to swap out. */
 export const STATE_ART: Partial<Record<string, typeof serve>> = {
   "me-error": tape, "today-error": tape, surveying: pigeon, "survey-overdue": coffee,
-  "outside-city": stamp, "outside-demo": stamp, empty: fish,
+  "outside-city": stamp, "outside-demo": stamp, empty: fish, onboarding: rstar,
 };
