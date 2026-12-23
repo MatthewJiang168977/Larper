@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, standAt, test } from "./fixtures";
 import { BLOCKS_AWAY, RECORD_SHOP } from "./mocks/larper-api";
 import { questScreen } from "./screens";
@@ -53,4 +55,48 @@ test("the quest card doesn't wait for more JavaScript than it should", async ({ 
   console.log(`JavaScript before the quest card: ${total.toFixed(0)} KB (limit ${LIMIT_KB})`);
   expect(files.length, "no scripts found: is this still measuring anything?").toBeGreaterThan(3);
   expect(total, list).toBeLessThanOrEqual(LIMIT_KB);
+});
+
+for (const signedIn of [true, false]) {
+  test.describe(signedIn ? "signed in" : "signed out", () => {
+    test.use({ signedIn });
+    // app/page.tsx: the first paint waits for an element by its ID. A wrong ID would only show
+    // as a slower page, so it's checked here.
+    test("the first paint waits for something that's there", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await standAt(page, BLOCKS_AWAY);
+      const html = await (await page.goto("/"))!.text();
+      const waitsFor = html.match(/<link[^>]*rel="expect"[^>]*href="#([^"]+)"[^>]*blocking="render"/)?.[1];
+      expect(waitsFor).toBeTruthy();
+      await expect(page.locator(`[id="${waitsFor}"]`)).toBeAttached();
+      await expect(page.locator('link[rel="expect"][blocking]'), "given up waiting by now").toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+// The real page's own wait, on a server whose second part takes three seconds: a slow server
+// must not mean a blank screen.
+test("a slow second part doesn't leave the page blank", async ({ page, browser }) => {
+  const html = await (await page.goto("/"))!.text();
+  const link = html.match(/<link[^>]*rel="expect"[^>]*>/)![0];
+  const giveUp = html.match(/<script>(setTimeout[^<]*home-wait[^<]*)<\/script>/)![0];
+  const server = createServer((_, res) => {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.write(`<!doctype html><html><head>${link}</head><body>${giveUp}<p>loading</p>${" ".repeat(2048)}`);
+    setTimeout(() => res.end(`<p id="home-ready">here</p></body></html>`), 3000);
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const context = await browser.newContext(); // away from the mocks, which allow only the app
+  try {
+    const slow = await context.newPage();
+    await slow.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+    const paintedAt = await slow.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0].startTime);
+    expect(paintedAt).toBeGreaterThan(400); // it did wait
+    expect(paintedAt).toBeLessThan(2500); // but not for the second part
+  } finally {
+    await context.close();
+    server.close();
+  }
 });
