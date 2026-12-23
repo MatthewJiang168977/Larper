@@ -11,6 +11,7 @@ runs in the product. `fixes.cjs` and `kinds.cjs` are drafts, for measuring only.
 | `week.cjs` | how often a kind repeats over 7 days |
 | `verified.cjs` | how many hand-checked places an area needs |
 | `closed.py` | how well each closed-place signal matches city inspections |
+| `rescue.cjs` | placeholder listings to look at before they are dropped |
 
 To run them, load an extract into a **local** database (as the CI database job sets one up), build
 `apps/api`, then:

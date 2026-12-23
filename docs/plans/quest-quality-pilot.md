@@ -1,6 +1,6 @@
 # Quest quality for the pilot
 
-Written 2026-12-22. **Plan and measurements only: nothing here is built.** Goal: pilot quests that
+Written 2026-12-22. **Plan and measurements only.** The decisions are at the end. Goal: pilot quests that
 are varied, still open, and somewhere you'd want to go.
 
 This continues [destination-quality.md](destination-quality.md) and doesn't redo it. Its fixes A, B,
@@ -14,7 +14,7 @@ lead, and so was a Herbalife club.
 |---|---|---|---|
 | Noodles keep winning | 14 of 180 quests; the winners' tags count one interest up to three times | count one interest once | 3 of 180 |
 | Same kind day after day | 47% of days repeat yesterday's kind | rest a kind for 3 days | 2% |
-| Closed places | 200 of 720 picks carry a placeholder confidence; 6% of such food places match a city inspection, against 75% of the best-evidenced | don't offer them | 0 of 720 |
+| Listings with no evidence they're open | 200 of 720 picks carry a placeholder confidence; 6% of such food places match a city inspection, against 75% of the best-evidenced | don't offer them | none of that value left; **closed places with another value remain** |
 | Junk | 17 of 720 picks | block by name | 0 of 720 |
 | Nothing is hand-checked | 0 places have a verdict in production | check about 104 places downtown first | 93% of days could have a checked quest |
 
@@ -155,6 +155,19 @@ Even the best group only reaches 75%.
 Dead websites do mean something. In a sample of 900 food places, those whose site no longer resolves
 matched an inspection 19% of the time, against 64% for working sites.
 
+**This does not remove every closed place.** The rule only drops listings with the placeholder value.
+Two leads that survive it have been closed for more than ten years:
+
+| | Closed | Confidence | Evidence behind it |
+|---|---|---|---|
+| Bleecker Bob's Golden Oldies, 118 W 3rd St | 2013 | 0.896 (0.437 a month earlier) | one Meta page, which Meta itself scores 0.55; no open or closed signal |
+| Life Cafe - East Village, 343 E 10th St | 2011 | 0.857 | one Meta page, scored 0.38 by Meta; Overture's own signal says "open" |
+
+Both are old Facebook pages nobody took down. A rule on Meta's own score, below 0.6 and with no other
+source, would catch both. It would also drop 4,324 places and 3.9% of the inspected food places, which
+is worse than the placeholder rule for a quarter of the listings. So both are blocked by id, and only
+hand checks find the rest.
+
 **Cost.** For shops, museums and parks the loss can't be measured this way, and some real places will
 go. An exception list, and later a hand check, brings them back. Decks stay full at all 30 spots, but
 some tastes get thin: secondhand and records in Washington Heights drops from 5 matches to 1.
@@ -255,11 +268,18 @@ Small PRs, each with tests and each waiting for your review. Every deploy or rel
 - #186 (inspections) is worth reviving after 2: a recent inspection could bring a placeholder listing
   back. Its migration is numbered 0027, which `main` has since used, so it needs a new number.
 
-## Decisions needed
+## Decisions
 
-1. **Placeholder listings:** drop them from quests and leads (recommended), or only from quests?
-   Obscura was a lead, so quests alone would not have stopped it.
-2. **Variety:** 3 days, for the quest only (recommended)?
-3. **Outside the checked area:** a normal unchecked quest (recommended: testers still get a day), or
-   leads only?
-4. **Pilot area:** is downtown (East Village, Union Square, Greenwich Village) where testers will be?
+Made on 2026-12-22:
+
+1. **Placeholder listings** go from quests and leads. First, the good ones are rescued into an exception
+   list. That list comes from every placeholder place that reached a top 4 in the grid, or a top 8 for
+   any card downtown (`rescue.cjs`): 221 places.
+2. **Variety** is 3 days, for the quest only.
+3. **Outside the checked area** people get a normal unchecked quest.
+4. **The pilot starts downtown:** East Village, Union Square, Greenwich Village.
+
+**A cost of counting once.** Tannen's Magic, an open magic shop, was the Digger quest at Bryant Park and
+falls out of the top 4. The placeholder rule didn't do that: its confidence is 0.990. It matched on two
+tags of one kind (art-supply and hobby-shop). Counted once, it ties with places that have one of them,
+and a slightly closer fabric listing wins by 0.006. The deck then skips Tannen's as too similar.
