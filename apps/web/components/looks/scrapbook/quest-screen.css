@@ -96,6 +96,8 @@
 .sb-card:has(.sb-foot .sb-note) .sb-view { min-height: 0; }
 @media (max-height: 600px) {
   .sb-column:has(.sb-foot .sb-note) .sb-hi { display: none; }
+  /* Over the label, not the closing time across from it. */
+  .sb-more { right: auto; left: 14px; }
   .sb-facts { display: flow-root; }
   .scrapbook .sb-facts h2 { float: left; font-size: 17px; }
   .scrapbook .sb-facts > p { padding-top: 3px; font-size: 12px; text-align: right; }
