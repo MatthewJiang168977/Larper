@@ -1,4 +1,5 @@
 import { applyStaticGate, type GateItem } from './eligibility';
+import { isCommunityGarden } from './gardens';
 import { matchByKind } from './kinds';
 import { AreaStats, Candidate, score, Scored, Weights } from './scoring';
 
@@ -25,6 +26,7 @@ export function rankCandidates(
     const c: Candidate & { categories?: readonly string[]; overtureId?: string } = { ...row };
     delete c.categories;
     delete c.overtureId;
+    if (isCommunityGarden(row.overtureId)) c.garden = true; // the season is applied after the cache
     // One interest counts once: three noodle tags are not three reasons to go. Never more than
     // the plain cosine, or a pizza place (pizza-slice, italian, european) would be a full match
     // for "natural wine, small plates", whose card lists european.

@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import type { CacheService } from '../cache/cache.service';
 import { createPool } from '../db/db.module';
 import { assertDisposableDatabase } from '../db/test-guard';
+import { parseHoursText } from '../hours/parse';
 import type { TagsService } from '../profile/tags.service';
 import type { AreasService } from './areas.service';
 import { QuestsService } from './quests.service';
@@ -132,6 +133,69 @@ describeDb('variety of the day\'s quest (real database)', () => {
     } finally {
       await owner.query('DELETE FROM place_reliability WHERE place_id = $1', [noodles1]);
     }
+  });
+
+  // Community gardens (gardens.ts). ranker.ts marks them; here they rank first.
+  describe('community gardens', () => {
+    let gardens: string[];
+    let withGardens: Scored[];
+    const hours = (id: string, text: string, on: string) =>
+      owner.query(
+        `INSERT INTO place_facts (place_id, kind, hours_raw, schedule, created_at)
+         VALUES ($1, 'hours', $2, $3::jsonb, $4::timestamp AT TIME ZONE 'America/New_York')`,
+        [id, text, JSON.stringify(parseHoursText(text)), on],
+      );
+    const names = (r: Awaited<ReturnType<typeof today>>) => ({ quest: r.quest?.place.name, leads: r.deck.map((d) => d.place.name) });
+
+    beforeAll(async () => {
+      const made = [await place('Garden 1', ['park'], 0.99), await place('Garden 2', ['botanical'], 0.98)];
+      gardens = made.map((p) => p.id);
+      withGardens = [...made.map((p) => ({ ...p, garden: true as const })), ...ranked];
+    });
+    beforeEach(async () => {
+      await owner.query('DELETE FROM place_facts WHERE place_id = ANY($1::bigint[])', [gardens]);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      jest.spyOn(quests as any, 'rank').mockImplementation((async () => withGardens) as never);
+    });
+
+    it.each([false, true])('in winter: neither quest nor lead, even with hours on file (demo: %s)', async (demo) => {
+      await hours(gardens[0], '24/7', '2026-01-04 09:00');
+      const r = names(await today('2026-01-05 09:00', demo));
+      expect(r.quest).toBe('Noodles 1');
+      expect(r.leads.filter((n) => n.startsWith('Garden'))).toEqual([]);
+    });
+
+    it.each([false, true])('in season: a lead, never the quest, without hours checked by hand (demo: %s)', async (demo) => {
+      const r = names(await today('2026-05-05 09:00', demo));
+      expect(r.quest).toBe('Noodles 1');
+      expect(r.leads).toEqual(expect.arrayContaining(['Garden 1', 'Garden 2']));
+    });
+
+    it('in season: can be the quest once its hours are checked by hand', async () => {
+      await hours(gardens[1], '24/7', '2026-05-01 09:00');
+      expect(names(await today('2026-05-05 09:00')).quest).toBe('Garden 2');
+    });
+
+    it('in season: not the quest when those hours say it is closed', async () => {
+      await hours(gardens[0], 'Mo-Su 09:00-17:00', '2026-05-01 09:00');
+      expect(names(await today('2026-05-05 20:00')).quest).toBe('Noodles 1');
+    });
+
+    it('gives leads and no quest when only gardens are left', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      jest.spyOn(quests as any, 'rank').mockImplementation((async () => withGardens.slice(0, 2)) as never);
+      expect(names(await today('2026-05-05 09:00'))).toEqual({ quest: undefined, leads: ['Garden 1', 'Garden 2'] });
+    });
+  });
+
+  it('does not link to a website that is not the place\'s any more', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    jest.spyOn(quests as any, 'rank').mockImplementation((async () =>
+      ranked.map((p) => ({ ...p, website: p.name === 'Tea 1' ? 'http://www.sundaescones.com/' : 'https://example.com' }))) as never);
+    const { deck } = await today('2026-01-05 09:00');
+    const site = new Map(deck.map((d) => [d.place.name, d.place.website]));
+    expect(site.get('Tea 1')).toBeNull();
+    expect(site.get('Records 1')).toBe('https://example.com');
   });
 
   it('does not vary the shared demo account', async () => {

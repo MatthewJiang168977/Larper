@@ -32,9 +32,11 @@ import {
   isEventPlace,
   openOnArrival,
 } from './eligibility';
+import { gardenSeason } from './gardens';
 import { cellOf, cellsCovering, haversineM } from './geo';
 import { KIND_REST_DAYS, pickVaried, type RecentQuest } from './variety';
 import { estimateWalk } from './walk';
+import { ownWebsite } from './websites';
 import { applyReliability, loadReliability } from './reliability';
 import { DECK_SIZE, MAX_CANDIDATES, rankCandidates } from './ranker';
 import { AreaStats, Candidate, mmr, Reasons, Scored, weightsFromEnv } from './scoring';
@@ -233,7 +235,8 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
     // already has stays. Its hours are looked up only when the flag is on, in one query.
     const reachable = await timing.time('filters', async () => {
       const excluded = await this.recentlyDone(userId);
-      const unseen = ranked.filter((p) => !excluded.has(p.id));
+      const season = gardenSeason(now); // community gardens are not offered in winter (gardens.ts)
+      const unseen = ranked.filter((p) => !excluded.has(p.id) && (season || !p.garden));
       // The curator's "closed" and "bad fit", applied after the cache like the exclusions, so a
       // tap takes effect on the next request.
       const rejected = await loadRejected(this.pg, unseen.map((p) => p.id));
@@ -266,14 +269,11 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       (await this.active(userId, lat, lng)) ?? (demo ? null : await this.doneToday(userId, lat, lng)),
     );
     if (!quest && deck.length && surveyed) {
-      // The quest is not the kind of place the last days' quests were (variety.ts). The leads stay
-      // as they are. Not when everything is resting: then the place resting longest goes first.
-      // Not for the demo account, for the same reason nothing rests for it.
-      const pick = demo || !fresh.length
-        ? deck[0]
-        : pickVaried(fresh, await timing.time('filters', () => this.recentQuests(userId, now)));
-      quest = await timing.time('offer_write', () => this.offer(userId, pick, lat, lng, now));
-      timing.offered = true;
+      const pick = await timing.time('filters', () => this.pickQuest(userId, reachable, resting, { lat, lng }, demo, now));
+      if (pick) {
+        quest = await timing.time('offer_write', () => this.offer(userId, pick, lat, lng, now));
+        timing.offered = true;
+      }
     }
     const done = quest?.status === 'completed';
     const leads = done ? [] : deck.filter((p) => p.id !== quest?.place.id).slice(0, DECK_SIZE - 1);
@@ -296,6 +296,29 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
       cache: hit ? 'hit' : 'miss',
       surveying: survey.pending.length || survey.failed.length || survey.outside.length ? survey : null,
     };
+  }
+
+  // The day's quest, from everything that may be shown. Some places are leads only: a community
+  // garden with no hours checked by hand, or with hours that say it will be closed. The rest:
+  // not the kind of place the last days' quests were (variety.ts), unless all of them are
+  // resting after an expired offer: then the one resting longest. Not varied for the demo
+  // account, for the same reason nothing rests for it. Null when only leads are left.
+  private async pickQuest(
+    userId: string,
+    reachable: readonly Scored[],
+    resting: ReadonlyMap<string, number>,
+    from: { lat: number; lng: number },
+    demo: boolean,
+    now: Date,
+  ): Promise<Scored | null> {
+    const hours = await loadVerifiedSchedules(this.pg, reachable.filter((p) => p.garden).map((p) => p.id), now);
+    const allowed = reachable.filter(
+      (p) => !p.garden || (hours.has(p.id) && openOnArrival(hours.get(p.id), now, estimateWalk(from, p).minutes)),
+    );
+    const fresh = allowed.filter((p) => !resting.has(p.id));
+    if (!fresh.length) return [...allowed].sort((a, b) => resting.get(a.id)! - resting.get(b.id)!)[0] ?? null;
+    if (demo) return [...fresh].sort((a, b) => b.score - a.score)[0];
+    return pickVaried(fresh, await this.recentQuests(userId, now));
   }
 
   // Moves a quest through its state machine and records the event, atomically:
@@ -956,7 +979,7 @@ function toPlaceView(
     category: p.category,
     tags: p.tags,
     distanceM: Math.round(haversineM(lat, lng, p.lat, p.lng)),
-    website: p.website,
+    website: ownWebsite(p.website),
     instagram: p.instagram,
     phone: p.phone,
     ...NO_HOURS, // today() fills the real ones in, for the places it returns

@@ -49,6 +49,58 @@ export const CLOSED_PLACES: readonly ReviewedPlace[] = [
   { id: '79a80326-027d-48a5-ab8c-43327f091b24', name: 'The Braised Shop' },
   { id: 'dfae9cf1-7879-4384-a90b-c6dcc2ac455a', name: 'Kindred' },
   { id: '169298ca-b10b-4fbb-869c-2021c44928c9', name: 'Karaoke NEMO' },
+  // From the rescue research, 22 December 2026. Overture's default score alone was keeping these out
+  // (rule h), and a new release could change it. "Marked" means a listing site says so, nothing dated.
+  { id: 'a353ad1d-b2b9-43f9-95d6-b8e2850377d0', name: 'Ayios' }, // closed end of 2017
+  { id: 'e56300ac-b3c4-4a2e-ae38-1a243f0ed465', name: 'Bahr che' }, // reported closed
+  { id: 'e7c7e2a5-5483-4e84-b240-27b9faa7fd21', name: 'Dinosaur Hill Toys' }, // closed November 2020
+  { id: '1a246dc9-1226-49bc-b223-c03d4709112d', name: 'Far Eastern Antiques & Arts' }, // now a showroom in Yonkers
+  { id: '51c55966-2a66-4f03-be31-0416cbed1375', name: "Finnerty's" }, // closed December 2020
+  { id: 'ee78038a-6662-4301-899c-fc26926d61c8', name: 'Hifi' }, // closed October 2017
+  { id: '70a3ec70-1b4d-4748-abe2-abda81fb2b57', name: "Hip's Road Inc" }, // The Stone, now at the New School
+  { id: 'df0008a2-20b8-4dae-90c1-1fd80c346a10', name: 'Jammyland' }, // closed 2008
+  { id: '839562ba-4dbe-4dd9-9b2c-7f2904bc10b3', name: 'Just Sweet Dessert House' }, // marked closed
+  { id: 'e484be79-9701-47a8-8cfb-a2a2b616b6ed', name: 'La Paella' }, // replaced by February 2015
+  { id: 'cd38ee04-13d8-4b06-ae17-750ed01490ec', name: 'Roland Auctions' }, // moved to Glen Cove, 2018
+  { id: 'fe123b68-140c-4a38-a530-f54e9bc64199', name: "Two-Bit's Retro Arcade" }, // marked permanently closed
+  { id: 'ab04afb6-1fbf-47eb-86d9-90a228090b46', name: 'Zirzamin' }, // marked closed
+  { id: '0f4a3b5e-bb7b-4bbf-babb-3255b527ce73', name: 'Abigail Cafe & Wine Bar' }, // marked closed
+  { id: '5be7fb23-885b-4810-b61c-cc9d0c2b43d3', name: 'Academy Restaurant' }, // closed mid-2019
+  { id: '4de7d76f-4de1-4f29-b09e-4a4d6b3de288', name: 'BLK MKT Vintage' }, // shop closed July 2024; online only
+  { id: 'a8afc251-2eed-423c-9b5d-04f1f8e55366', name: 'Babouche' }, // marked closed
+  { id: '71d761a9-fbf4-4311-becc-0bdc46a3517b', name: 'Bar Prima' }, // marked permanently closed
+  { id: '28757c7a-190b-4248-a8d0-9e392258b59e', name: 'Brooklyn Bazaar' }, // closed November 2019
+  { id: '2e487d22-2ac6-48cb-b8ba-83519668e3d7', name: 'Brooklyn Vintage' }, // marked closed
+  { id: 'c0bfc26a-20cc-4b6a-b5a3-3040ecb5747a', name: 'Cava Wine Bar' }, // closed early 2015
+  { id: '463d59f2-b0db-4483-a04a-679e588cdd5a', name: 'Cellar Bar' }, // replaced by another bar
+  { id: '9b68018a-9e0c-41c9-9537-2c3fbdaed8da', name: "Dumpling D'or" }, // marked permanently closed
+  { id: '0819455c-adbc-4fdc-b928-62f226fa453d', name: 'Galaxy Comics Bay Ridge' }, // closed March 2026; the Park Slope shop is open
+  { id: '903ca8be-b06a-4eb3-9b84-09e602a29cc3', name: 'Guss Pickles' }, // reported closed
+  { id: '3087d572-b069-4b9c-b187-5bc2de9a2749', name: 'Ippodo Tea' }, // closed September 2022
+  { id: '524910c3-b915-4666-a0b2-f47bdb961963', name: 'Jekyll & Hyde Haunted Asylum' }, // closed June 2022
+  { id: 'b4046bed-866e-4331-9f6b-c31446c4ea1b', name: 'Lyric Hi Fi & Video' }, // closed April 2021
+  { id: 'c58deaf2-9b68-4008-bb50-87c07c452882', name: 'Madame Poupon' }, // marked permanently closed
+  { id: '7ae3d9fb-816c-4517-863d-fa3a4fe775b1', name: 'Marcha cocina bar' }, // never reopened after a fire, 2019
+  { id: '2fac1b45-f4ee-489f-9a13-22f73612700b', name: 'Nickel & Diner' }, // marked permanently closed
+  { id: '0f758eb0-5f84-4532-9819-3002836f3312', name: 'Obscura Antiques and Oddities' }, // closed January 2020
+  { id: '550a9857-6d65-4e43-bcb0-707eced8c7cd', name: "Ozzie's Coffee & Tea - 7th Ave." }, // closed August 2011
+  { id: '57f8a22c-ca63-4767-90dd-371787106e30', name: "Pelzer's Pretzels" }, // marked closed
+  { id: '2e746cfc-6f89-4925-b4b3-995f7f51656b', name: 'Radiance Tea House & Books' }, // marked permanently closed
+  { id: 'e43ec6fc-9ba3-4ce9-8677-3e4777d19db0', name: 'Rosé Mansion' }, // out of business
+  { id: 'e03575e7-51dd-49f3-a1ef-5f6253ec541f', name: 'Rough Trade Records' }, // its stores are elsewhere
+  { id: '660cbf34-cacf-492a-9be9-0a8d408a0ce0', name: 'Rue B' }, // closed October 2021
+  { id: 'efeef00a-685f-47d1-81bf-a24c450ab708', name: "Saint's Alp Teahouse" }, // closed October 2015
+  { id: '69469b47-5644-40a4-ad41-f708bc5c59cc', name: 'Spacecraft' }, // marked closed
+  { id: '643c723f-e42c-4d1b-98e8-3602911e1096', name: 'Squishable' }, // a pop-up in December 2017
+  { id: '5ef4e866-619e-4cfb-8c37-3b0587d6f21d', name: 'Tea Lounge' }, // closed December 2014
+  { id: 'ffd3d301-12b8-49e4-abe0-4e9ebe51d5ab', name: 'The Candy Rush' }, // shut and replaced
+  { id: '069f9693-f7a4-45fd-a48e-5686cd38992f', name: 'The Dove Parlour' }, // closed by 2016
+  { id: '53ddfce6-a1dc-4cbf-b2b3-c324b235c058', name: 'The Ship' }, // marked closed
+  { id: '4baacaf8-fb20-458f-accb-3cb8ae8224c3', name: 'Vanilla Sky Astoria' }, // closed by 2017
+  { id: 'dc1d27a4-dbea-4b51-81bf-21028fdc4932', name: 'Vbar' }, // marked closed
+  { id: '53d59a21-5a7d-4b98-9bde-6c22e4cce385', name: 'West Side Kids' }, // closed July 2025
+  { id: '8bd686c3-7737-4e7a-9d39-f0fb395bc595', name: 'Zenon Taverna' }, // closed November 2021
+  { id: '6671e9e4-96c3-4191-aea4-7004fc969366', name: 'tea+ cafe' }, // marked permanently closed
 ];
 
 /** Closed for now. Delete the line once the place says it is open again. */
