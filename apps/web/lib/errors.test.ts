@@ -35,7 +35,12 @@ describe("errors before Sentry has loaded", () => {
   it("are left to Sentry's own listeners once it has loaded, so none is sent twice", async () => {
     watchErrors();
     await startErrorReports();
+    // Stands in for the listener Sentry adds. With none, vitest reports the error as uncaught.
+    const sentrys = vi.fn();
+    window.addEventListener("error", sentrys);
     thrown(new Error("later"));
+    window.removeEventListener("error", sentrys);
+    expect(sentrys).toHaveBeenCalledTimes(1);
     expect(sdk.captureException).not.toHaveBeenCalled();
     const caught = new Error("caught by an error page");
     reportError(caught);
