@@ -8,10 +8,12 @@ const PLACES = [
 ] as const;
 
 /** The way around the app, on every collage screen. */
-export function Dock({ at, onHere }: {
+export function Dock({ at, onHere, wait }: {
   at: (typeof PLACES)[number]["name"];
   /** Tapping where you already are: back to the front of that screen. */
   onHere?: () => void;
+  /** This screen is still loading: getting the others ready can wait. */
+  wait?: boolean;
 }) {
   return (
     <nav className="sb-dock" aria-label="larper">
@@ -19,6 +21,7 @@ export function Dock({ at, onHere }: {
         <Link
           key={name}
           href={href}
+          prefetch={wait ? false : null}
           aria-current={name === at ? "page" : undefined}
           onClick={name === at && onHere ? (e) => { e.preventDefault(); onHere(); } : undefined}
         >

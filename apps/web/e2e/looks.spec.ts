@@ -19,3 +19,16 @@ test("the quest screen downloads its own look and no other", async ({ page }) =>
   expect(code).toContain(SCRAPBOOK ? OTHER : TODAY);
   expect(code).not.toContain(SCRAPBOOK ? TODAY : OTHER);
 });
+
+test("error reports start once the quest is up, in any look", async ({ page }) => {
+  // Without the wait lib/errors.ts gives other pages, so only the quest screen can start them.
+  await page.addInitScript(() => {
+    const real = window.setTimeout;
+    window.setTimeout = ((f: TimerHandler, ms?: number, ...rest: unknown[]) => (ms === 5000 ? 0 : real(f, ms, ...rest))) as typeof setTimeout;
+  });
+  const sentry = page.waitForResponse(async (r) => /\/_next\/static\/.*\.js/.test(r.url()) && (await r.text()).includes("sentry.javascript"));
+  await standAt(page, BLOCKS_AWAY);
+  await page.goto("/");
+  await expect(questScreen(page).accept).toBeVisible();
+  await sentry;
+});

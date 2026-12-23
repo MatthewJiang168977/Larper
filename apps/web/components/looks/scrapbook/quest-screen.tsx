@@ -178,7 +178,7 @@ function Frame({ side, waiting, children, previewControls, onHome, ref }: {
     <main ref={ref} className="scrapbook sb-quest" data-side={side} data-waiting={waiting || undefined}>
       {previewControls && <div className="sb-preview">{previewControls}</div>}
       {children}
-      <Dock at="quest" onHere={onHome} />
+      <Dock at="quest" onHere={onHome} wait={waiting} />
     </main>
   );
 }
