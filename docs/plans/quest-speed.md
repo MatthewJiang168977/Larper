@@ -1,6 +1,6 @@
 # Quest screen speed
 
-Status: approved (2026-12-22). PR 1 is merged (#209). PRs 2 and 3 are open, then 4, then 5. PRs 6 to 8 wait for
+Status: approved (2026-12-22). PR 1 is merged (#209). PR 3 is merged (#211). PR 2 is open, then 4, then 5. PRs 6 to 8 wait for
 scrapbook's quest card. This is the "speed
 work" that [real-screens.md](real-screens.md) puts before any scrapbook screen.
 
@@ -81,7 +81,7 @@ JS loaded before React's card on a first visit: 336 KB today, 242 KB in both pro
 
 ## Why reopening was slower with the cuts
 
-**Found and fixed in PR 2 (2026-12-22).** React sends the home page in two parts: the static shell, then what
+**Cause found, and offset in PR 2 (2026-12-22).** React sends the home page in two parts: the static shell, then what
 depends on who's asking. If the shell paints before the second part arrives, React holds the second part back
 for 300 ms.
 
@@ -95,9 +95,19 @@ preloads the shell painted about 100 ms sooner, React held the rest back, and `/
 | All the cuts | 1.37 s | 1.41 s |
 
 **The fix:** the browser is told to wait with its first paint until the second part is there, for half a second
-at most (`rel="expect"`, in `app/page.tsx`). In the run that compared it, reopening took 1.09 s against `main`'s
-1.24 s on a good connection, and 1.28 s against 1.47 s on a slow one. In a browser without `rel="expect"` the
-hold stays.
+at most (`rel="expect"`, in `app/page.tsx`). This makes up for the slowdown; it doesn't make reopening faster
+than `main`. On a quiet machine, 16 runs each, none left out, slow connection:
+
+| Build | Card shows (middle half of the runs) |
+|---|---|
+| `main` | 1.27 s (1.15–1.38) |
+| All the cuts, no fix | 1.44 s (1.39–1.51) |
+| All the cuts, with the fix (PR 2) | 1.28 s (1.18–1.32) |
+
+It doesn't remove the hold: about half the visits still get it, on `main` too, because the browser can paint
+between the end of the second part and React's script that shows it. The early card gets around that, since it
+doesn't wait for React. Two other runs disagreed with each other (PR 2 faster in one, 0.3 s slower in a noisier
+one), so read this as "no slower", not as a gain. In a browser without `rel="expect"` reopening stays slower.
 
 ## What handover does
 

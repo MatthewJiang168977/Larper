@@ -3,7 +3,7 @@
 **Goal:** Larper ships and pilots in the scrapbook look (#192), with the same data, rules and
 accessibility as today. Clean (A1) comes second, and retro (#195) third.
 **Tier:** T3 · **Playbook:** feature · **Status:** the safety net and both fixes are merged (#187, #189,
-#191), and the map prototype is approved. PR 1 starts once `useQuestScreen` is merged
+#191), and the map prototype is approved. `useQuestScreen` is merged (#211), so PR 1 can start
 **Door:** two-way until the last pilot PR, which deletes Larper OS
 
 This was the A1 plan (`a1-real-screens.md`). Stickers and captions have their own plan:
@@ -251,7 +251,7 @@ to convert. And wobbly street edges work as a thin patterned line down each side
 
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
 That drops part of #192, so it needs the owner's OK. **The owner approved the
-prototype, so PR 1 can start once `useQuestScreen` is merged.**
+prototype, and `useQuestScreen` is merged (#211), so PR 1 can start.**
 
 The position dot and accuracy halo stay under the blob, so the map stays right. OpenStreetMap's credit
 stays visible. `map-contrast.test.ts` gains scrapbook's palettes and checks labels against the darkest and

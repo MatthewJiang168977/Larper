@@ -11,7 +11,7 @@ import { TrackLanding } from "@/components/track-landing";
 // The page comes in two parts: the static shell, then what depends on who's asking. If the
 // shell paints first, React holds the second part back for 300 ms, so that a loading screen
 // doesn't flash by. This has the browser wait with its first paint until the second part is
-// here (its end is marked with this ID), so both show at once. Not for long, though: after
+// here (its end is marked with this ID), so both can show at once. Not for long, though: after
 // WAIT_MS the shell shows, "loading larper…" and all. (The link itself stays: it's React's to
 // remove, and React fails if it's gone.) Browsers without `rel="expect"` paint
 // the shell first.
