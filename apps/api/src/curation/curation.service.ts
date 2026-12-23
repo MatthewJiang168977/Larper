@@ -1,18 +1,17 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG } from '../db/db.module';
+import { VIBE_CARDS } from '../profile/cards';
+import { TAG_DIMS, TagsService } from '../profile/tags.service';
+import { seedTasteVector, toVectorLiteral } from '../profile/taste';
 import { enqueuePlaceReport } from '../events/outbox';
 import { PlaceReportKind } from '../gen/larper/events/v1/events_pb';
 import { rankPilotCandidates, type PilotPlace } from '../hours-pilot/candidates';
 import { HoursTextError, parseHoursText } from '../hours/parse';
 import { HAND_HOURS_MAX_AGE_DAYS } from '../hours/place-hours';
-import { VIBE_CARDS } from '../profile/cards';
-import { TAG_DIMS, TagsService } from '../profile/tags.service';
-import { seedTasteVector, toVectorLiteral } from '../profile/taste';
-import { applyStaticGate, BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS, MIN_CONFIDENCE } from '../quests/eligibility';
-import { rankCandidates } from '../quests/ranker';
-import { weightsFromEnv } from '../quests/scoring';
+import { BLOCKED_CATEGORIES, CATEGORY_EXCEPTION_IDS, MIN_CONFIDENCE } from '../quests/eligibility';
 import { loadReliability, reliabilityScore } from '../quests/reliability';
+import { rankForCard } from './by-card';
 import { FACT_KINDS, MAX_NOTE_LENGTH, VERDICTS, type FactKind, type Verdict } from './place-facts';
 import { areaGeoJson, DOWNTOWN, NEIGHBORHOODS, type Neighborhood } from './neighborhoods';
 
@@ -144,18 +143,7 @@ export class CurationService {
       CATEGORY_EXCEPTION_IDS,
       taste && toVectorLiteral(taste),
     ]);
-    if (taste) {
-      const tagCounts: Record<string, number> = {};
-      const gated = applyStaticGate(rows, MIN_CONFIDENCE);
-      for (const p of gated) for (const t of new Set(p.tags)) tagCounts[t] = (tagCounts[t] ?? 0) + 1;
-      const weightOf = (tag: string) => taste[this.tags.slotOf(tag) ?? -1] ?? 0;
-      return rankCandidates(
-        rows.map((r) => ({ ...r, distanceM: 0 })),
-        { total: gated.length, tagCounts },
-        weightOf,
-        { radiusM: 1, minConfidence: MIN_CONFIDENCE, weights: weightsFromEnv(), limit: Infinity },
-      ).filter((p) => p.taste > 0);
-    }
+    if (taste) return rankForCard(rows, taste, this.tags.slotOf);
     const instagram = new Map(rows.map((r) => [r.id, r.instagram]));
     return rankPilotCandidates(
       rows.map((r) => ({ ...r, address: null, neighborhood: 'any' })),
