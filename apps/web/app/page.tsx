@@ -5,10 +5,8 @@ import { demoEnabled } from "@/components/auth/demo-account";
 import { TryDemoButton } from "@/components/auth/try-demo";
 import { LarperLanding } from "@/components/larper-os/landing";
 import { OSButton, OSMenuBar, OSWindow, osPrimaryButtonClass } from "@/components/larper-os/primitives";
-import { QuestHome } from "@/components/quest/quest-home";
-import { ScrapbookHome } from "@/components/quest/scrapbook-home";
+import { Home as SignedInHome } from "@/components/quest/home";
 import { TrackLanding } from "@/components/track-landing";
-import { LOOK } from "@/lib/look";
 
 export default function Home() {
   // Show reads the auth cookie, which is request-time data: with cacheComponents it
@@ -43,7 +41,7 @@ export default function Home() {
       </Show>
 
       <Show when="signed-in">
-        {LOOK === "scrapbook" ? <ScrapbookHome /> : <QuestHome />}
+        <SignedInHome />
       </Show>
     </Suspense>
   );
