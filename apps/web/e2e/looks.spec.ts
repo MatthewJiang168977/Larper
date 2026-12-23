@@ -45,7 +45,7 @@ test("each font is downloaded once, and only for a page in its look", async ({ c
   expect(fonts.some((f) => own.test(f))).toBe(SCRAPBOOK);
 
   // The landing page is in Larper OS either way.
-  await context.clearCookies();
+  await context.clearCookies({ name: /^__(session|client_uat)$/ });
   fonts.length = 0;
   await page.goto("/");
   await expect(page.getByRole("button", { name: "sign in" })).toBeVisible();
