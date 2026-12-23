@@ -3,7 +3,7 @@
 **Goal:** Larper ships and pilots in the scrapbook look (#192), with the same data, rules and
 accessibility as today. Clean (A1) comes second, and retro (#195) third.
 **Tier:** T3 · **Playbook:** feature · **Status:** the safety net and both fixes are merged (#187, #189,
-#191); the map prototype can start now, and PR 1 waits for it and the speed work
+#191), and the map prototype is approved. `useQuestScreen` is merged (#211), so PR 1 can start
 **Door:** two-way until the last pilot PR, which deletes Larper OS
 
 This was the A1 plan (`a1-real-screens.md`). Stickers and captions have their own plan:
@@ -48,7 +48,7 @@ This was the A1 plan (`a1-real-screens.md`). Stickers and captions have their ow
 ## Design
 
 **One set of logic, one view per look.** The data shape is what each hook returns: state and actions,
-with no colors, sizes or markup. `useQuestScreen` comes from the speed work. Each later PR extracts its
+with no colors, sizes or markup. `useQuestScreen` comes from the speed work's PR 3. Each later PR extracts its
 own hook in its first commit, with no visual change (`useSheetSnap`, `useOnboarding`, the journal's).
 
 ```
@@ -251,7 +251,7 @@ to convert. And wobbly street edges work as a thin patterned line down each side
 
 If the patterns are too slow or too busy, the fallback is #192's colors and lettering with flat fills.
 That drops part of #192, so it needs the owner's OK. **The owner approved the
-prototype, so PR 1 can start once the speed work is done.**
+prototype, and `useQuestScreen` is merged (#211), so PR 1 can start.**
 
 The position dot and accuracy halo stay under the blob, so the map stays right. OpenStreetMap's credit
 stays visible. `map-contrast.test.ts` gains scrapbook's palettes and checks labels against the darkest and
@@ -268,8 +268,11 @@ Sign-in, location and API time aren't included.
 | Reopening | under 0.3 s | about 1.0 s |
 | A tap responds | under 50 ms | no number recorded |
 
-The speed work is still in progress, so these are its goals, not results. Every scrapbook PR has to meet
-them **with the look on**, and shows before and after numbers.
+These are goals, not results. The first two need the early card, a small script that draws the card before React
+starts. It has to match the real card, so it's built once, against scrapbook's, after PR 1
+([the speed plan](quest-speed.md#prs), PRs 6 to 8). **Until then a scrapbook PR has to be no slower than today's
+look**, measured **with the look on**, and shows before and after numbers. The targets have to be met before the
+pilot starts.
 
 - **The card never waits for art or the map.** Its text shows first, in a fallback font if needed. The
   poster, sticker and scraps have fixed sizes, so nothing jumps when they arrive.
@@ -361,20 +364,22 @@ journal's "back to the map" becomes the dock's "quest".
 Each leaves production unchanged with the flag off, and waits for the owner to merge (CLAUDE.md:
 `apps/web`). Each adds 390 and 1280px screenshots of both looks, and a side-by-side with #192.
 
-**Order (owner, 2026-12-21).** The speed work comes before any scrapbook screen. The map prototype can run
-alongside it.
+**Order (owner, 2026-12-22).** Scrapbook's PR 1 starts as soon as `useQuestScreen` is merged. The rest of the
+speed work carries on beside it, in the hook and shared code. The early card comes after scrapbook's quest card.
 
 | # | PR | Blocked by | Done when |
 |---|---|---|---|
 | 0 | **Safety net** and the two fixes below (#187, #189, #191, merged) | – | done |
-| – | **Speed work** (its own plan): extracts `useQuestScreen` | – | merged, targets met |
+| H | **`useQuestScreen`** ([speed plan](quest-speed.md#prs), PR 3) | – | merged, nothing visible changed |
+| – | **Speed work, now:** less to load, taps, the saved quest (its PRs 2, 4 and 5) | – | merged |
+| E | **Speed work, after scrapbook's card:** the early card, and a service worker if still needed (its PRs 6 to 8) | 1 | speed targets met with the look on |
 | P | **Map prototype** in `/lab` | – | the six questions answered, and the owner approves it |
-| 1 | **Quest and map:** the flag, tokens, fonts, baked art, dock, both page shells; the quest card with its poster line and facts label, "not today", leads, notices and state cards; the live map | speed work, P | facts, poster line and "not today" tests pass; suite, axe, contrast and speed green with the look on; download size with the flag off compared with `main` |
+| 1 | **Quest and map:** the flag, tokens, fonts, baked art, dock, both page shells; the quest card with its poster line and facts label, "not today", leads, notices and state cards; the live map | H, P | facts, poster line and "not today" tests pass; suite, axe and contrast green with the look on, and no slower than today's look; download size with the flag off compared with `main` |
 | S | **Kept stickers, database and API** ([its plan](journal-stickers.md)) | – | export, delete and ownership tests pass |
 | 2 | **Check-in and journal:** checked in, too far, too rough, location off; the sticker, caption, month page and list | 1, S | check-in and journal tests in both looks; every message still announced; the sticker plan's finish condition |
 | 3 | **Landing and sign-in:** landing, sign-in, sign-up and Clerk's theme | 1 | baseline tests for these pages added first, on today's look; Clerk's real forms checked on a preview |
 | 4 | **Everything else:** onboarding, `/quest` and share images as collage; account, settings, your data, privacy, terms, credits, errors, curation, toasts and manifest as simple pages | 1 | with the flag on, no page uses `larper-os` |
-| – | **Turn it on:** the owner sets the flag and redeploys | 2, 3, 4 and [the pilot list](#before-the-pilot-starts) | the owner says keep it |
+| – | **Turn it on:** the owner sets the flag and redeploys | 2, 3, 4, E and [the pilot list](#before-the-pilot-starts) | the owner says keep it |
 | 5 | **Remove Larper OS:** its views, CSS, map palettes, wallpaper and fixtures; rewrite DESIGN.md for scrapbook | turned on and kept | no `larper-os` left; suite green |
 
 PRs 2, 3 and 4 can run in parallel once 1 is in. PR 3 and the account part of PR 4 touch auth, and S has a
@@ -431,14 +436,14 @@ or data change beyond kept stickers. Turning the flag on.
 **Decided by the owner**
 - [x] Every row in [What can't ship as drawn](#what-cant-ship-as-drawn) has an answer (2026-12-21).
 - [ ] The open question under ["not today"](#not-today-pr-1) has an answer.
-- [ ] The map prototype is approved.
+- [x] The map prototype is approved.
 - [ ] The states #192 doesn't draw are approved from screenshots.
 - [ ] Pop-up shops: 38 listings named "pop-up" can still be offered, and many are probably gone.
   Filter them, check them by hand, or leave them
   ([events plan](quest-repeats-and-events.md)).
 
 **Built and merged, with CI green**
-- [ ] The speed work.
+- [ ] The speed work, early card included.
 - [ ] PRs 1 to 4, and the kept stickers database and API.
 - [ ] The new stickers: tea, boba, coffee, pastry and pizza.
 - [ ] The 12 extras, offered under "swap sticker".

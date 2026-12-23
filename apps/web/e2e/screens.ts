@@ -12,6 +12,8 @@ export function questScreen(page: Page) {
   const map = page.getByRole("region", { name: "Map of nearby quests" });
   return {
     card,
+    /** The card's handle: tap or drag it. */
+    details,
     place: (name: string) => card.getByRole("heading", { name, exact: true }),
     accept: button(page, "accept quest"),
     skip: button(page, "skip"),

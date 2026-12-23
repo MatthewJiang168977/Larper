@@ -1,13 +1,13 @@
-// Runs in the browser before the app starts (Next's instrumentation-client convention).
-import * as Sentry from "@sentry/nextjs";
+// Runs in the browser before the app starts (Next's instrumentation-client convention), so
+// everything imported here is downloaded before the quest card.
 import { initAnalytics } from "@/lib/analytics";
-import { sentryOptions } from "@/lib/sentry-options";
+import { traceNavigation, watchErrors } from "@/lib/errors";
 
-Sentry.init(sentryOptions);
+watchErrors();
 
 // PostHog, on the production deployment only (lib/analytics.ts). It loads in its own
 // chunk, so it doesn't hold up start-up.
 void initAnalytics();
 
 // Navigation spans for App Router transitions.
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+export const onRouterTransitionStart = traceNavigation;

@@ -1,10 +1,10 @@
 "use client";
 
-import { animate, motion, useDragControls, useMotionValue, useReducedMotion, type PanInfo } from "motion/react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { DeckItem, PlaceView, QuestView, Reasons, WasOpenAnswer, WorthItAnswer } from "@/lib/api";
 import { formatDistance } from "@/lib/format";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { estimateWalk, walkLabel, type LatLng } from "@/lib/walk";
 import { directionsUrl, telUrl, webUrl } from "@/lib/web-url";
 import { readHours } from "@/lib/hours";
@@ -12,6 +12,7 @@ import { CopyQuestLink } from "./copy-quest-link";
 import { DOCK_MIN_WIDTH_PX, DOCK_RESERVED_PX } from "./dock";
 import { fullHeight, offsetFor, resolveSnap, type Snap, snapForKey } from "./sheet-snap";
 import { PlaceHoursNote } from "./place-hours-note";
+import { useSheetDrag } from "./use-sheet-drag";
 import { WasOpenQuestion } from "./was-open-question";
 import { WorthItQuestion } from "./worth-it-question";
 import type { QuestAction, SheetNote } from "./use-quest-screen";
@@ -60,7 +61,6 @@ export interface Covered {
 }
 
 const HANDLE_HINT_KEY = "larper:quest-handle-hint-seen";
-const SPRING = { type: "spring", stiffness: 420, damping: 40 } as const;
 /** Peek's share of the screen, at most. */
 export const PEEK_MAX = 0.5;
 
@@ -104,16 +104,13 @@ function BottomSheet(props: Props) {
   const restRef = useRef<HTMLDivElement>(null);
   const restContentRef = useRef<HTMLDivElement>(null);
   // Whether the current press turned into a drag: its release also fires a click, which
-  // mustn't toggle the sheet a second time. (motion may end the drag a frame after that
-  // click, so a timestamp from onDragEnd would be too late.)
+  // mustn't toggle the sheet a second time.
   const pressDragged = useRef(false);
-  const dragControls = useDragControls();
-  const y = useMotionValue(0);
-  // The stamp's impact: a 2 px shake, side to side (y belongs to the drag).
-  const x = useMotionValue(0);
+  // The stamp's impact: a 2 px shake, side to side. `translate`, because `transform` belongs
+  // to the drag.
   const shake = useCallback(() => {
-    if (!reduce) animate(x, [0, -2, 2, -1, 0], { duration: 0.1, ease: "linear" });
-  }, [reduce, x]);
+    if (!reduce) sectionRef.current?.animate?.({ translate: ["0", "-2px", "2px", "-1px", "0"] }, 100);
+  }, [reduce]);
   // Where it starts: open beside the map on a desktop viewport (the side dock is there to
   // show the details), at peek on a phone. Read once, as initial state, so the first render
   // is already settled: nothing springs open, and nothing is announced, focused or stored
@@ -166,6 +163,20 @@ function BottomSheet(props: Props) {
     return () => ro.disconnect();
   }, []);
 
+  const sheetDrag = useSheetDrag(sectionRef, {
+    range,
+    onStart: () => (pressDragged.current = true),
+    onEnd: ({ y, velocity, moved }) => {
+      const next = resolveSnap(y, velocity, range, snap, moved);
+      // Settle from wherever it was let go, even back to the snap it started at (the
+      // snap effect only runs on a change, so it wouldn't move it).
+      const to = offsetFor(next, fullH, peekH);
+      if (reduce) sheetDrag.set(to);
+      else sheetDrag.springTo(to);
+      go(next);
+    },
+  });
+
   // Rest at the current snap whenever it or the measurements change: animated on a snap
   // change, straight there on a resize (or always, with reduced motion). Before paint, so
   // the first frame isn't the sheet wide open.
@@ -174,12 +185,9 @@ function BottomSheet(props: Props) {
     const to = offsetFor(snap, fullH, peekH);
     const changed = lastSnap.current !== snap;
     lastSnap.current = snap;
-    if (changed && !reduce) {
-      const a = animate(y, to, SPRING);
-      return () => a.stop();
-    }
-    y.set(to);
-  }, [snap, fullH, peekH, reduce, y]);
+    if (changed && !reduce) return sheetDrag.springTo(to);
+    sheetDrag.set(to);
+  }, [snap, fullH, peekH, reduce, sheetDrag]);
 
   // Keep pins left of the dock on desktop and above the collapsed sheet on phones.
   useEffect(() => {
@@ -213,28 +221,10 @@ function BottomSheet(props: Props) {
     [],
   );
 
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    const next = resolveSnap(y.get(), info.velocity.y, range, snap, info.offset.y);
-    // Settle from wherever it was let go, even back to the snap it started at (the
-    // snap effect only runs on a change, so it wouldn't move it).
-    const to = offsetFor(next, fullH, peekH);
-    if (reduce) y.set(to);
-    else animate(y, to, SPRING);
-    go(next);
-  };
-
   return (
-    <motion.section
+    <section
       ref={sectionRef}
       aria-labelledby={titleId}
-      drag="y"
-      dragListener={false}
-      dragControls={dragControls}
-      dragConstraints={{ top: 0, bottom: range }}
-      dragElastic={0.08}
-      dragMomentum={false}
-      onDragStart={() => (pressDragged.current = true)}
-      onDragEnd={onDragEnd}
       onKeyDown={(e) => {
         if (e.key === "Escape" && snap === "full") {
           e.stopPropagation();
@@ -242,7 +232,7 @@ function BottomSheet(props: Props) {
           handleRef.current?.focus();
         }
       }}
-      style={{ x, y, height: fullH || undefined }}
+      style={{ height: fullH || undefined }}
       data-snap={snap}
       className="larper-quest-dock larper-quest-sheet"
     >
@@ -259,7 +249,7 @@ function BottomSheet(props: Props) {
           aria-keyshortcuts="ArrowUp ArrowDown Home End"
           onPointerDown={(e) => {
             pressDragged.current = false;
-            dragControls.start(e);
+            sheetDrag.start(e.nativeEvent);
           }}
           onClick={(e) => {
             // A pointer press that dragged already settled the sheet. Keyboard clicks
@@ -319,7 +309,7 @@ function BottomSheet(props: Props) {
       <p aria-live="polite" className="sr-only">
         {announce}
       </p>
-    </motion.section>
+    </section>
   );
 }
 
@@ -405,13 +395,10 @@ function Peek({
   );
 }
 
-// The slam: from 130% and 8° further round, down past its size and back, in 300 ms; the
-// ink sharpens as it lands. The impact (the sheet's shake, a 30 ms buzz) comes as the
-// stamp bottoms out.
 const STAMP_REST = -3; // degrees, as the journal's stamps sit
-const SLAM_S = 0.3;
-const SLAM_TIMES = [0, 0.75, 1];
-const IMPACT_MS = SLAM_S * SLAM_TIMES[1] * 1000;
+// The slam itself is larper-quest-slam in quest-screen.css: 300 ms. The impact (the sheet's
+// shake, a 30 ms buzz) comes as the stamp bottoms out, three quarters of the way.
+const IMPACT_MS = 225;
 
 // The journal's "Done" stamp, where the action was. With `slam`, it lands with a thud,
 // once: the parent hears onSlammed as it starts, so a re-render never plays it again.
@@ -436,29 +423,10 @@ function DoneStamp({ slam, onSlammed, onImpact }: { slam?: boolean; onSlammed?: 
     // Once per mount: a slam that's started isn't restarted by new props.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const className = "larper-quest-done inline-block shrink-0";
-  if (!play) {
-    return (
-      <span className={className} style={{ rotate: `${STAMP_REST}deg` }}>
-        Done
-      </span>
-    );
-  }
   return (
-    <motion.span
-      className={className}
-      data-slam=""
-      initial={{ scale: 1.3, rotate: STAMP_REST - 8, opacity: 0, filter: "blur(1.5px)" }}
-      animate={{
-        scale: [1.3, 0.94, 1],
-        rotate: [STAMP_REST - 8, STAMP_REST + 0.5, STAMP_REST],
-        opacity: [0, 1, 1],
-        filter: ["blur(1.5px)", "blur(0px)", "blur(0px)"],
-      }}
-      transition={{ duration: SLAM_S, times: SLAM_TIMES, ease: ["easeIn", "easeOut"] }}
-    >
+    <span className="larper-quest-done inline-block shrink-0" style={{ rotate: `${STAMP_REST}deg` }} data-slam={play ? "" : undefined}>
       Done
-    </motion.span>
+    </span>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, standAt, test } from "./fixtures";
 import { BLOCKS_AWAY, PHOTO_BOOTH, RECORD_SHOP, TEA_COUNTER } from "./mocks/larper-api";
 import { questScreen } from "./screens";
@@ -90,4 +91,77 @@ test("not today sets an accepted quest aside, with an optional reason", async ({
     { call: "POST /quests/quest-1/not-today", body: null },
     { call: "POST /quests/quest-1/reason", body: { reason: "too_far" } },
   ]);
+});
+
+test.describe("dragging the card by its handle", () => {
+  // A mouse, at any width: the same pointer events as a finger. How fast it moves depends on
+  // the machine, so flicks are tested in use-sheet-drag.test.ts and these let go at rest.
+  async function openPage(page: Page, state: "open" | "closed") {
+    await page.goto("/");
+    const { card, details, place } = questScreen(page);
+    await expect(place(RECORD_SHOP.name)).toBeVisible();
+    const want = String(state === "open");
+    if ((await details.getAttribute("aria-expanded")) !== want) await details.click();
+    await expect(details).toHaveAttribute("aria-expanded", want);
+    const settled = async () => {
+      let last = -1;
+      await expect.poll(async () => {
+        const before = last;
+        last = (await card.boundingBox())!.y;
+        return last === before;
+      }, { intervals: [150] }).toBe(true);
+      return last;
+    };
+    const top = await settled();
+    const box = (await details.boundingBox())!;
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    return {
+      card, details, settled, top,
+      async drag(by: number) {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        for (let i = 1; i <= 10; i++) await page.mouse.move(from.x, from.y + (by * i) / 10);
+        // Down and still for a moment, so letting go has no speed.
+        await page.waitForTimeout(300);
+      },
+      drop: () => page.mouse.up(),
+    };
+  }
+
+  test("follows the finger, and opens past half way", async ({ page }) => {
+    const { card, details, drag, drop, settled, top } = await openPage(page, "closed");
+    await drag(-350);
+    expect(Math.abs((await card.boundingBox())!.y - (top - 350))).toBeLessThan(2);
+    await drop();
+    await expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(await settled()).toBeLessThan(top - 350);
+  });
+
+  test("a short, slow drag goes back", async ({ page }) => {
+    const { card, details, drag, drop, settled, top } = await openPage(page, "closed");
+    await drag(-60);
+    expect((await card.boundingBox())!.y).toBeLessThan(top - 50);
+    await drop();
+    await expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(Math.abs((await settled()) - top)).toBeLessThan(2);
+  });
+
+  test("closes past half way", async ({ page }) => {
+    const { details, drag, drop, settled, top } = await openPage(page, "open");
+    await drag(350);
+    await drop();
+    await expect(details).toHaveAttribute("aria-expanded", "false");
+    expect(await settled()).toBeGreaterThan(top + 350);
+  });
+
+  test("resists past the top", async ({ page }) => {
+    const { card, details, drag, drop, settled, top } = await openPage(page, "open");
+    await drag(-100);
+    const pulled = top - (await card.boundingBox())!.y;
+    expect(pulled).toBeGreaterThan(4);
+    expect(pulled).toBeLessThan(12);
+    await drop();
+    await expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(Math.abs((await settled()) - top)).toBeLessThan(2);
+  });
 });
