@@ -322,20 +322,23 @@ for (const network of ["good", "slow"] as const) {
   });
 
   test(`reopening, ${network} connection`, async ({}, info) => {
-    const profiles = new Map<Build, Profile>();
-    const reopen = async (build: Build) => {
-      const { page, sample, calm } = await visit(profiles.get(build)!, network);
-      await page.waitForTimeout(1500); // the map and the caches settle
-      await page.close();
-      return { value: sample, calm };
-    };
-    for (const build of BUILDS) {
-      profiles.set(build, await openProfile(build));
-      await reopen(build);
-      await reopen(build);
-    }
-    const samples = await takeTurns(info.title, reopen);
-    for (const p of profiles.values()) await p.close();
+    // A new profile for every sample. What Chrome keeps of the compiled code is decided once, on
+    // an early visit, by which script happened to run first: one profile per build would measure
+    // that luck again and again.
+    const samples = await takeTurns(info.title, async (build) => {
+      const profile = await openProfile(build);
+      const reopen = async () => {
+        const { page, sample, calm } = await visit(profile, network);
+        await page.waitForTimeout(1500); // the map and the caches settle
+        await page.close();
+        return { value: sample, calm };
+      };
+      await reopen();
+      await reopen();
+      const last = await reopen();
+      await profile.close();
+      return last;
+    });
     for (const [build, s] of samples) report(`${build.name}: reopening, ${network}`, s);
   });
 }

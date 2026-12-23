@@ -64,6 +64,11 @@ if (only !== "art") {
     const save = async (slice, url) => writeFileSync(new URL(`fonts/${file}-${slice}.woff2`, out), Buffer.from(await (await get(url)).arrayBuffer()));
     const small = await (await get(`https://fonts.googleapis.com/css2?family=${family}&text=${basic}`)).text();
     await save("basic", small.match(/url\(([^)]+)\)/)[1]);
+    if (file === "daruma") {
+      // The biggest file, and only the blob speaks in it: the letters it uses (test/looks.test.ts).
+      const blob = encodeURIComponent("abcdefghijklmnopqrstuvwxyz .,'?!");
+      await save("blob", (await (await get(`https://fonts.googleapis.com/css2?family=${family}&text=${blob}`)).text()).match(/url\(([^)]+)\)/)[1]);
+    }
     const css = await (await get(`https://fonts.googleapis.com/css2?family=${family}`)).text();
     for (const slice of ["latin", "latin-ext"]) {
       const rule = css.match(new RegExp(`/\\* ${slice} \\*/[\\s\\S]*?url\\(([^)]+)\\)[\\s\\S]*?unicode-range: ([^;]+);`));

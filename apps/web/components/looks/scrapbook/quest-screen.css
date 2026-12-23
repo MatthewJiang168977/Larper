@@ -108,12 +108,12 @@
 
 .sb-facts { padding: 4px 10px 5px; border: 2px solid var(--sb-ink); border-radius: 6px; }
 .sb-facts h2 { font: 400 21px/1.2 var(--sb-big); }
-.sb-facts > p { padding-bottom: 3px; border-bottom: 7px solid var(--sb-ink); font-size: 13px; }
-.sb-facts dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 2px; border-top: 1px solid var(--sb-ink); font-size: 14.5px; line-height: 20px; }
+.sb-facts > p { padding-bottom: 3px; border-bottom: 7px solid var(--sb-ink); font-size: 13.5px; }
+.sb-facts dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 2px; border-top: 1px solid var(--sb-ink); font-size: 15px; line-height: 20px; }
 .sb-facts dl > div:first-child { border-top: 0; }
 .sb-facts dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .sb-facts + .sb-small { margin-top: 8px; }
-.sb-warning { color: var(--sb-ink); font-size: 14.5px; }
+.sb-warning { color: var(--sb-ink); font-size: 15px; }
 
 .sb-why, .sb-backups { margin-top: 14px; }
 .sb-why h2, .sb-backups h2 { font: 400 18px/1.2 var(--sb-big); }
@@ -141,7 +141,7 @@
 .sb-why-not li button:disabled { opacity: 0.6; }
 
 /* What just happened, over the buttons. */
-.sb-note { display: flex; gap: 8px; margin-bottom: 10px; padding: 9px 12px; border-radius: 14px; background: var(--sb-sky); font-size: 14.5px; line-height: 1.35; }
+.sb-note { display: flex; gap: 8px; margin-bottom: 10px; padding: 9px 12px; border-radius: 14px; background: var(--sb-sky); font-size: 15px; line-height: 1.35; }
 .sb-note > div { flex: 1; min-width: 0; }
 .sb-note[data-bad] { background: #f6dfdd; }
 .sb-note .sb-link { margin-top: 4px; }
@@ -161,7 +161,7 @@
 .sb-tag { padding: 6px 12px; border-radius: 16px; background: var(--sb-milk); color: var(--sb-ink); font-size: 13.5px; font-weight: 700; cursor: pointer; }
 p.sb-tag { margin-left: auto; cursor: default; }
 button.sb-tag::after { content: ""; position: absolute; inset: -7px 0; }
-.sb-notice-more { position: absolute; right: 0; top: calc(100% + 8px); width: min(300px, 80vw); padding: 12px 14px; border-radius: 16px; background: var(--sb-milk); color: var(--sb-ink); box-shadow: 0 10px 24px rgb(8 16 38 / 0.4); font-size: 14.5px; }
+.sb-notice-more { position: absolute; right: 0; top: calc(100% + 8px); width: min(300px, 80vw); padding: 12px 14px; border-radius: 16px; background: var(--sb-milk); color: var(--sb-ink); box-shadow: 0 10px 24px rgb(8 16 38 / 0.4); font-size: 15px; }
 .sb-notice-more .sb-link { margin-top: 8px; }
 .sb-top .sb-notice-more b { font: inherit; font-weight: 700; }
 
@@ -188,6 +188,7 @@ button.sb-tag::after { content: ""; position: absolute; inset: -7px 0; }
 .sb-blank i:first-child { width: 60%; }
 .sb-blank { grid-template-rows: 22px 1fr 20px 54px; }
 .sb-blank i:last-child { border-radius: 27px; }
+.sb-warm { position: absolute; width: 300px; height: 0; overflow: hidden; visibility: hidden; }
 @keyframes sb-breathe { to { opacity: 0.75; } }
 
 /* With the map showing. */
@@ -221,4 +222,4 @@ button.sb-tag::after { content: ""; position: absolute; inset: -7px 0; }
 }
 
 .sb-preview { position: absolute; z-index: 20; top: calc(8px + env(safe-area-inset-top)); left: 130px; }
-.sb-preview select { width: 110px; height: 34px; padding: 0 8px; border: 1px solid var(--sb-ink); border-radius: 17px; background: #fff; color: var(--sb-ink); font-size: 13px; }
+.sb-preview select { width: 110px; height: 34px; padding: 0 8px; border: 1px solid var(--sb-ink); border-radius: 17px; background: #fff; color: var(--sb-ink); font-size: 13.5px; }

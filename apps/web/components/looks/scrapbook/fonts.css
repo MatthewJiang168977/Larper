@@ -43,6 +43,14 @@
   src: url("./fonts/daruma-basic.woff2") format("woff2");
   unicode-range: U+0020-007E, U+00B7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2026;
 }
+/* What the blob says uses only these, a third of the file above. The last match wins. */
+@font-face {
+  font-family: "Darumadrop One";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/daruma-blob.woff2") format("woff2");
+  unicode-range: U+0020-0021, U+0027, U+002C, U+002E, U+003F, U+0061-007A;
+}
 @font-face {
   font-family: "Zen Maru Gothic";
   font-weight: 500;

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { preload } from "react-dom";
 import { DEMO_REASONS } from "@/components/quest/demo-notice";
 import type { QuestScreenModel, StateMessage } from "@/components/quest/use-quest-screen";
 import { useProgress } from "@/components/quest/use-progress";
@@ -20,6 +21,14 @@ import { distanceWords, Note, PosterFrame, QuestActions, QuestCard } from "./que
 import "./fonts.css";
 import "./tokens.css";
 import "./quest-screen.css";
+
+// The four files every quest screen shows, asked for with the page, not once its text is drawn.
+const FONTS = [
+  new URL("./fonts/dela-basic.woff2", import.meta.url),
+  new URL("./fonts/daruma-blob.woff2", import.meta.url),
+  new URL("./fonts/zen-500-basic.woff2", import.meta.url),
+  new URL("./fonts/zen-700-basic.woff2", import.meta.url),
+].map(String);
 
 const QuestMap = dynamic(() => import("@/components/map/larper-os-quest-map"), { ssr: false });
 
@@ -51,6 +60,7 @@ function useIdleAfter(ready: boolean) {
 
 /** Scrapbook's quest screen (#192). What it shows and does is useQuestScreen's. */
 export function ScrapbookQuestScreen({ screen, previewControls }: { screen: QuestScreenModel; previewControls?: React.ReactNode }) {
+  for (const href of FONTS) preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   const { shown, quest, deck, selectedId, loc } = screen;
   const wide = useWide();
   // The card before you accept, the map after. The other is a tap away, until the quest moves on.
@@ -199,11 +209,18 @@ function Blob({ line }: { line: BlobLine }) {
 
 /** Denim, two scraps of cloth, the blob with something to say, and a card. */
 function Page({ line, notice, children }: { line: BlobLine; notice?: React.ReactNode; children: React.ReactNode }) {
+  // The cloth's pictures wait for a quiet moment: loading and painting them would hold up the quest.
+  const quiet = useIdleAfter(true);
   return (
-    <div className="sb-page sb-cloth">
+    <div className="sb-page sb-cloth" data-cloudy={quiet || undefined}>
+      {/* The card doesn't wait for these to be drawn. */}
       {/* eslint-disable @next/next/no-img-element -- already baked small */}
-      <img className="sb-scrap sb-gingham" src={gingham.src} width={170} height={236} alt="" />
-      <img className="sb-scrap sb-plaid" src={plaid.src} width={190} height={226} alt="" />
+      {quiet && (
+        <>
+          <img className="sb-scrap sb-gingham" src={gingham.src} width={170} height={236} alt="" decoding="async" />
+          <img className="sb-scrap sb-plaid" src={plaid.src} width={190} height={226} alt="" decoding="async" />
+        </>
+      )}
       {/* eslint-enable @next/next/no-img-element */}
       <div className="sb-column">
         <Top notice={notice} />
@@ -223,7 +240,10 @@ function StateCard({ state }: { state: StateMessage }) {
   return (
     <section className="sb-card" data-state={state.kind} data-waiting={state.placeholder || undefined} role={state.role}>
       {state.placeholder ? (
-        <div className="sb-blank" aria-hidden="true"><i /><i /><i /><i /></div>
+        <>
+          <div className="sb-blank" aria-hidden="true"><i /><i /><i /><i /></div>
+          <WarmType />
+        </>
       ) : (
         <div className="sb-foot">
           {state.body && <p>{state.body}</p>}
@@ -240,6 +260,21 @@ function StateCard({ state }: { state: StateMessage }) {
       </PosterFrame>
     </section>
   );
+}
+
+// The first text in a style costs the browser a few milliseconds of setting up, more on a phone,
+// and the quest's card has several. Each is drawn once out of sight while the quest is on its
+// way, one at a time and only when nothing else is going on, so they don't hold up the first tap.
+// These are the sizes in quest-screen.css; a missing one is only slower.
+const TYPE = ["700 19px var(--sb-ui)", "500 15px var(--sb-ui)", "700 15px var(--sb-ui)", "400 21px var(--sb-big)", "500 13.5px var(--sb-ui)", "700 17px var(--sb-ui)", "400 18px var(--sb-big)"];
+function WarmType() {
+  const [ready, setReady] = useState(0);
+  useEffect(() => {
+    if (ready === TYPE.length || !window.requestIdleCallback) return; // Safari has none, and sets type up quickly
+    const id = window.requestIdleCallback(() => setReady(ready + 1));
+    return () => window.cancelIdleCallback(id);
+  }, [ready]);
+  return <div className="sb-warm" aria-hidden="true">{TYPE.slice(0, ready).map((font) => <span key={font} style={{ font }}>about 9 min</span>)}</div>;
 }
 
 function MapSheet({ screen, item, line, progress, onCard, onNo }: {
