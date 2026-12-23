@@ -119,7 +119,7 @@ describeDb('check-in (real database)', () => {
 
   it("rejects a confident miss with 'too_far' and the distance", async () => {
     const body = await rejected(quests.act(userId, questId, 'complete', { ...metersNorth(400), accuracyM: 15 }));
-    expect(body).toMatchObject({ code: 'too_far', message: expect.stringMatching(/^You're (39\d|40\d) m away/) }); // geodesic, ~400
+    expect(body).toMatchObject({ code: 'too_far', message: expect.stringMatching(/^You're 0\.2 mi away/) }); // geodesic, ~400 m
     expect(logged()).toMatchObject({ outcome: 'too_far', accuracyM: 15, allowedM: 90 });
     expect(await statusOf()).toBe('accepted'); // nothing changed
   });
