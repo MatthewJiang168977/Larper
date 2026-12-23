@@ -1,5 +1,6 @@
 import type { Route } from "@playwright/test";
 import type { DeckItem, JournalEntry, Me, PlaceView, QuestStatus, QuestView, Today, VibeCard } from "@/lib/api";
+import { formatDistance } from "@/lib/format";
 import { straightLineM } from "@/lib/walk";
 import { corsHeaders } from "./cors";
 
@@ -31,7 +32,6 @@ export const VIBES: VibeCard[] = [
 const reasons = { liked: ["vinyl"], rarest: { tag: "underground", nearby: 2 }, indie: true };
 const deckItem = (p: PlaceView): DeckItem => ({ place: p, score: 0.5, reasons });
 
-// The check-in rule in apps/api/src/quests/checkin.ts, so a test sets where the phone is
 // rather than what the API answers.
 const CHECKIN_RADIUS_M = 75;
 const MAX_ACCURACY_BONUS_M = 50;
@@ -150,7 +150,7 @@ export class LarperApi {
       const away = distanceM > CHECKIN_RADIUS_M + Math.min(at.accuracy ?? 0, MAX_ACCURACY_BONUS_M);
       if (away && this.me.demo) simulated = { simulated: true, distanceM };
       else if (away) {
-        throw new Refusal(422, { code: "too_far", distanceM, message: `You're ${distanceM} m away. Check in when you're there.` });
+        throw new Refusal(422, { code: "too_far", distanceM, message: `You're ${formatDistance(distanceM)} away. Check in when you're there.` });
       }
       this.me = { ...this.me, everCheckedIn: true };
     }

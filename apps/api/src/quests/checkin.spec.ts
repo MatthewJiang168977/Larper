@@ -39,7 +39,7 @@ describe('rejection', () => {
     expect(rejection(judgeCheckIn(312.4, 15))).toEqual({
       code: 'too_far',
       distanceM: 312,
-      message: "You're 312 m away. Check in when you're there.",
+      message: "You're 0.2 mi away. Check in when you're there.",
     });
   });
 
@@ -47,7 +47,7 @@ describe('rejection', () => {
     expect(rejection(judgeCheckIn(200, 812.6))).toEqual({
       code: 'too_rough',
       accuracyM: 813,
-      message: 'Your location is too rough to tell (±813 m). Turn on precise location or step outside, then try again.',
+      message: 'Your location is too rough to tell (±0.5 mi). Turn on precise location or step outside, then try again.',
     });
   });
 });
@@ -102,14 +102,11 @@ describe('attemptParams', () => {
 });
 
 describe('formatDistance', () => {
-  it('uses metres near the door and kilometres for long misses', () => {
-    expect(formatDistance(312.4)).toBe('312 m');
-    expect(formatDistance(2840)).toBe('2.8 km');
-    expect(formatDistance(306_412)).toBe('306 km');
-  });
+  it.each([[2, '10 ft'], [66, '220 ft'], [303, '990 ft'], [304, '0.2 mi'], [1609, '1 mi'], [2840, '1.8 mi'], [306_412, '190 mi']])(
+    'writes %s m as %s', (m, text) => expect(formatDistance(m)).toBe(text));
 
-  it('writes a long miss in kilometres in the rejection', () => {
-    expect(rejection(judgeCheckIn(306_412, 10)).message).toBe("You're 306 km away. Check in when you're there.");
+  it('writes a long miss in miles in the rejection', () => {
+    expect(rejection(judgeCheckIn(306_412, 10)).message).toBe("You're 190 mi away. Check in when you're there.");
   });
 });
 
