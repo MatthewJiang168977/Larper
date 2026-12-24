@@ -55,6 +55,6 @@
 .sb-map-controls svg { --larper-os-red: var(--sb-cherry); }
 
 /* Pins stay above it (CREDIT in quest-screen.tsx), or it would cover where you are. */
-@media (max-width: 899px) { .sb-map .maplibregl-ctrl-bottom-right { margin-bottom: -24px; } }
+.sb-map .maplibregl-ctrl-bottom-right { margin-bottom: -24px; }
 .sb-map .maplibregl-ctrl-attrib { background: var(--sb-milk) !important; color: var(--sb-ink); font: 500 12px/1.6 var(--sb-ui); }
 .sb-map .maplibregl-ctrl-attrib a { color: var(--sb-ink) !important; }

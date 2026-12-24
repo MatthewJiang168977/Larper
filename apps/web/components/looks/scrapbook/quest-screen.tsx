@@ -35,7 +35,7 @@ const QuestMap = dynamic(() => import("./quest-map"), { ssr: false });
 
 /** Half a sticker below what the blob says over the map. */
 const UNDER_BUBBLE = 152;
-/** The map's credit, above the sheet. quest-map.css puts it back down on the sheet. */
+/** Room for the map's credit under the pins. quest-map.css puts the credit itself back down in it. */
 const CREDIT = 24;
 
 type Side = "card" | "map";
@@ -177,7 +177,7 @@ export function ScrapbookQuestScreen({ screen, previewControls, mapPhase }: {
       {loc && screen.showMap && (idle || mapOpened) && (
         <div className="sb-map" inert={side !== "map" && !wide}>
           <div ref={setControls} className="sb-map-controls" />
-          <QuestMap me={loc} quest={quest} deck={deck} selectedId={selectedId} onSelect={screen.select} bottomInset={wide ? 0 : covered + CREDIT} topInset={wide ? 90 : UNDER_BUBBLE} controlsHost={controls} standIn={standsIn(screen)} phase={mapPhase} />
+          <QuestMap me={loc} quest={quest} deck={deck} selectedId={selectedId} onSelect={screen.select} bottomInset={(wide ? 0 : covered) + CREDIT} topInset={wide ? 90 : UNDER_BUBBLE} controlsHost={controls} standIn={standsIn(screen)} phase={mapPhase} />
         </div>
       )}
     </Frame>
