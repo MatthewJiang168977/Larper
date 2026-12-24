@@ -2,17 +2,21 @@
 //   art/<name>.webp    #192's stickers, blob and cloth, with their SVG filters baked in
 //   fonts/*.woff2      its three families, in slices so a page loads only the letters it shows
 // Run from apps/web with Chrome installed: node scripts/bake-scrapbook.mjs [art|fonts]
+// or, for some of the art only: node scripts/bake-scrapbook.mjs art taco disco
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import { art, symbols } from "../../../docs/design/scrapbook/src/art.mjs";
 
 const out = new URL("../components/looks/scrapbook/", import.meta.url);
-const only = process.argv[2];
+const [only, ...names] = process.argv.slice(2);
 for (const dir of ["art", "fonts"]) mkdirSync(new URL(`${dir}/`, out), { recursive: true });
 
 // The place stickers and the blob's faces. The extras come with the journal.
-const STICKERS = ["strip", "serve", "dumpling", "fish", "cat", "pizza", "pastry", "boba", "tea", "tape", "pigeon", "stamp", "carton", "coffee", "rstar"];
+const STICKERS = [
+  "strip", "serve", "dumpling", "fish", "cat", "pizza", "pastry", "boba", "tea", "tape", "pigeon", "stamp", "carton", "coffee",
+  "noodles", "plate", "drink", "taco", "disco", "ticket", "game", "sport", "book", "art", "plant", "mystic", "bath", "find", "landmark", "rstar",
+];
 const FACES = ["blob", "smug", "happy", "sleepy", "no"];
 /** Room around a drawing for its white edge and shadow, as a share of its longer side. art.ts undoes it. */
 const PAD = 0.07;
@@ -43,6 +47,7 @@ if (only !== "fonts") {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     for (const { id, px, box, markup } of items) {
+      if (names.length && !names.includes(id)) continue;
       const [, , w, h] = box;
       const page = await browser.newPage({ viewport: { width: Math.ceil(w), height: Math.ceil(h) }, deviceScaleFactor: px / w });
       await page.setContent(`<style>body{margin:0;background:none}</style>${symbols()}<svg style="display:block" width="${w}" height="${h}" viewBox="${box.join(" ")}">${markup}</svg>`);

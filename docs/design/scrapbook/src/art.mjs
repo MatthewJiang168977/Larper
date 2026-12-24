@@ -5,7 +5,7 @@ const star=(cx,cy,R,r=R*.48,rot=-90)=>[...Array(10)].map((_,i)=>{const a=(rot+i*
 const spiral=(cx,cy,R,turns,w=0)=>{let d='';const n=turns*26;for(let i=0;i<=n;i++){const t=i/26*2*Math.PI,r=R*i/n+Math.sin(t*2.3)*w;d+=`${i?'L':'M'}${(cx+r*Math.cos(t)).toFixed(1)} ${(cy+r*.97*Math.sin(t)).toFixed(1)}`}return d};
 const g=(s,w=4.5,x='')=>`<g stroke="${c.ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${x}>${s}</g>`;
 const eye=(x,y,r=5)=>`<ellipse cx="${x}" cy="${y}" rx="${r*.9}" ry="${r}" fill="${c.ink}" stroke="none"/><circle cx="${x+r*.25}" cy="${y-r*.4}" r="${r*.3}" fill="#fff" stroke="none"/>`;
-const blush=(x,y,s=1)=>`<path d="M${x-7*s} ${y+3*s}l${3*s} ${-6*s}M${x-1*s} ${y+3*s}l${3*s} ${-6*s}M${x+5*s} ${y+3*s}l${3*s} ${-6*s}" stroke="${c.blush}" stroke-width="${2.8*s}"/>`;
+const blush=(x,y,s=1,col=c.blush)=>`<path d="M${x-7*s} ${y+3*s}l${3*s} ${-6*s}M${x-1*s} ${y+3*s}l${3*s} ${-6*s}M${x+5*s} ${y+3*s}l${3*s} ${-6*s}" stroke="${col}" stroke-width="${2.8*s}"/>`;
 const perf=(w,h,r,n,m)=>{const sx=w/n,sy=h/m;let d='M0 0';for(let i=0;i<n;i++)d+=`h${(sx-2*r)/2}a${r} ${r} 0 0 0 ${2*r} 0h${(sx-2*r)/2}`;for(let i=0;i<m;i++)d+=`v${(sy-2*r)/2}a${r} ${r} 0 0 0 0 ${2*r}v${(sy-2*r)/2}`;for(let i=0;i<n;i++)d+=`h${-(sx-2*r)/2}a${r} ${r} 0 0 0 ${-2*r} 0h${-(sx-2*r)/2}`;for(let i=0;i<m;i++)d+=`v${-(sy-2*r)/2}a${r} ${r} 0 0 0 0 ${-2*r}v${-(sy-2*r)/2}`;return d+'Z'};
 
 // ---- the blob: A1's own outline, now wearing a scarf
@@ -40,6 +40,22 @@ const handle=(d,col)=>`<path d="${d}" stroke-width="18"/><path d="${d}" stroke="
 const pearls=[[74,178],[92,179],[110,178],[127,177],[82,163],[101,164],[119,162]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="#6d4a3d" stroke-width="3"/>`).join('');
 const sprinkles=[[52,74,40,c.cobalt],[74,48,-20,c.milk],[104,38,15,c.mango],[134,54,60,c.cobalt],[152,82,-30,c.milk],[43,98,-50,c.mango],[155,108,30,c.mango],[54,117,20,c.milk]].map(([x,y,r,f])=>`<path d="M-5 0h10" transform="translate(${x} ${y}) rotate(${r})" stroke="${f}" stroke-width="6"/>`).join('');
 const pep=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.tomato}" stroke-width="3.500"/>`;
+const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.ink}" stroke="none"/>`;
+// the later stickers' faces, around (x,y): eyes d to either side, blush o further out
+const bigEye=(x,y)=>eye(x,y,6.5);
+const cheeks=(x,y,d,o,col)=>blush(x-d-o,y+13,1,col)+blush(x+d+o,y+13,1,col);
+const happyFace=(x,y,d=18,o=15,col)=>`<path d="M${x-d-8} ${y+3}q8-11 16 0M${x+d-8} ${y+3}q8-11 16 0" stroke-width="5"/><path d="M${x-10} ${y+10}q10 15 20 0z" fill="${c.cherry}"/>${cheeks(x,y,d,o,col)}`;
+const blankFace=(x,y,d=18,o=15,col)=>`${bigEye(x-d,y)}${bigEye(x+d,y)}<path d="M${x-6} ${y+13}h12" stroke-width="5"/>${cheeks(x,y,d,o,col)}`;
+const smugFace=(x,y,d=18,o=15,col)=>`<path d="M${x-d-9} ${y-3}h18M${x+d-9} ${y-3}h18" stroke-width="5"/>${dot(x-d+1,y+1,5)}${dot(x+d+1,y+1,5)}<path d="M${x-9} ${y+12}q11 9 20-3" stroke-width="5"/>${cheeks(x,y,d,o,col)}`;
+const sleepyFace=(x,y,d=18,o=15,col)=>`<path d="M${x-d-8} ${y-2}q8 9 16 0M${x+d-8} ${y-2}q8 9 16 0" stroke-width="5"/><path d="M${x-5} ${y+13}q5 4 10 0" stroke-width="4.500"/>${cheeks(x,y,d,o,col)}`;
+const twinkle=(x,y,r,f)=>`<path d="M${x} ${y-r}Q${x+r*.2} ${y-r*.2} ${x+r} ${y}Q${x+r*.2} ${y+r*.2} ${x} ${y+r}Q${x-r*.2} ${y+r*.2} ${x-r} ${y}Q${x-r*.2} ${y-r*.2} ${x} ${y-r}Z" fill="${f}" stroke-width="3.500"/>`;
+const column=(x)=>`<path d="M${x} 94h15v66H${x}z" fill="#fff" stroke-width="4"/><path d="M${x+7.5} 104v46" stroke="${c.sky}" stroke-width="3"/>`;
+// one noodle: ink underneath, color on top
+const noodle=d=>`<path d="${d}" stroke-width="13"/><path d="${d}" stroke="#f1d774" stroke-width="6.500"/>`;
+// the disco ball's tiles: rows cut by the lines of a globe
+const globeX=(r,y)=>(100+r*Math.sqrt(Math.max(0,1-((y-114)/74)**2))).toFixed(1);
+const tile=(l,r,y1,y2,f)=>{const side=(q,y,down)=>q?`A${Math.abs(q)} 74 0 0 ${(q>0)===down?1:0} ${globeX(q,y)} ${y}`:`L100 ${y}`;return `<path d="M${globeX(l,y1)} ${y1}L${globeX(r,y1)} ${y1}${side(r,y2,true)}L${globeX(l,y2)} ${y2}${side(l,y1,false)}Z" fill="${f}" stroke-width="3"/>`};
+const tiles=[[40,63,'bmbs'],[63,88,'sbsb'],[88,126,'bsmb'],[126,162,'msmb'],[162,188,'bmbs']].map(([y1,y2,row])=>[...row].map((k,i)=>tile(-74+i*37,-37+i*37,y1,y2,{b:c.cobalt,m:c.milk,s:c.sky}[k])).join('')).join('');
 export const art={
  blob:blob('idle'),smug:blob('smug'),happy:blob('happy'),sleepy:blob('sleepy'),bwa:blob('bwa'),no:blob('no'),
  frog:['-6 -6 136 130',g(feet+`<path d="${BLOB}" fill="${c.leaf}"/><path d="M28 26a13 13 0 1 1 25-5M73 19a13 13 0 1 1 24 7" fill="${c.leaf}"/><path d="M35 16h9M80 14h9" /><path d="M32 66C28 42 44 34 63 35C84 35 96 44 93 65C90 82 76 86 62 86C48 86 35 82 32 66Z" fill="#fff"/><path d="M46 57q6 5 12 0M70 56q6 5 12 0"/>${nose(66)}<path d="M57 74q3 4 6 0q3 4 6 0" stroke-width="3"/>${blush(42,68,.9)}${blush(84,67,.9)}<circle cx="57" cy="94" r="2" fill="${c.ink}"/><circle cx="69" cy="94" r="2" fill="${c.ink}"/>`,3.700)],
@@ -64,5 +80,119 @@ export const art={
  coffee:['18 4 164 192',g(`<path d="M46 50L62 180Q63 190 73 190H127Q137 190 138 180L154 50Z" fill="${c.cobalt}"/><path d="M51 92L58 150H142L149 92Z" fill="${c.milk}"/><path d="M58 81V67h12v14h12V67h12v14h12V67h12v14h12V67h12v14" stroke="${c.milk}" stroke-width="3"/><path d="M67 169h66" stroke="${c.mango}" stroke-width="6"/><path d="M56 34L62 16Q63 12 68 12H132Q137 12 138 16L144 34Z" fill="${c.milk}"/><path d="M42 34H158Q163 34 163 40V48Q163 54 158 54H42Q37 54 37 48V40Q37 34 42 34Z" fill="${c.milk}"/><path d="M112 23h12"/>${eye(84,117,5.5)}${eye(116,117,5.5)}<path d="M95 127h10"/>${blush(72,129)}${blush(128,129)}`)],
  pastry:['12 12 176 176',g(`<path d="M100 20A80 80 0 1 1 99.900 20ZM100 72A16 16 0 1 0 100.100 72Z" fill="#e2b36c" fill-rule="evenodd"/><path d="M100 27C140 26 170 56 170 92C171 106 164 110 164 122C163 134 150 130 144 142C138 154 126 148 116 158C106 166 96 154 84 158C72 160 70 148 58 146C46 142 48 130 38 124C28 116 32 104 30 94C31 56 62 27 100 27ZM100 61A27 27 0 1 0 100.100 61Z" fill="#f0a3b1" fill-rule="evenodd"/>${sprinkles}${eye(85,127,5.5)}${eye(115,127,5.5)}<path d="M95 137h10"/>${blush(67,130).replace(c.blush,c.tomato)}${blush(130,130).replace(c.blush,c.tomato)}`)],
  pizza:['14 14 172 188',g(`<path d="M36 58L59 108C57 122 55 142 63 142C70 142 70 134 73 136L96 188Q100 196 104 188L124 144C126 152 125 168 133 168C142 168 138 140 141 110L164 58Z" fill="#f1d774"/><path d="M44 66Q100 88 156 66L152 78Q100 98 49 78Z" fill="${c.tomato}" stroke="none"/><path d="M24 48C22 26 46 22 100 22S178 26 176 48C176 68 158 72 100 72S24 68 24 48Z" fill="#d9a273"/>${shine('M44 40q12-6 32-6')}${pep(70,96,10)}${pep(134,94,9)}${pep(100,158,9)}${eye(87,116,5.5)}${eye(114,116,5.5)}<path d="M96 126h9"/>${blush(78,127,.9)}${blush(124,127,.9)}`)],
+ noodles:['4 0 200 196',g(`
+  <path d="M34 34q-9-8 0-17M54 26q-9-8 0-17" stroke="${c.sky}" stroke-width="5"/>
+  <path d="M112 74L176 8l9 7-52 66zM128 80L190 30l6 9-50 48z" fill="${c.rust}"/>
+  <path d="M20 98C20 76 44 62 74 64C84 54 112 52 124 64C152 60 180 74 180 98Z" fill="#f1d774"/>
+  <path d="M96 98q-4-18 10-26M112 98q-4-14 8-24M128 98q0-12 12-18t24 4M144 98q2-8 10-9t12 5M30 90q2-8 10-12" stroke-width="3.500"/>
+  ${noodle('M118 74C116 62 132 52 142 40M133 76C132 66 146 58 154 48')}
+  <path d="M42 84C40 62 56 50 72 54C88 58 92 74 86 86Q64 96 42 84Z" fill="#fff"/><ellipse cx="66" cy="73" rx="12" ry="10" fill="${c.mango}" stroke-width="3.500"/>
+  <path d="M94 88l6-26 16 4-5 24z" fill="${c.moss}" stroke-width="3.500"/>
+  <path d="M14 96H186C186 136 162 164 134 172H66C38 164 14 136 14 96Z" fill="${c.cherry}"/>
+  <path d="M16 106q0 5 1 8H183q1-4 1-8" fill="${c.milk}" stroke-width="3"/>
+  <path d="M64 172h72l-5 16H69z" fill="${c.deep}"/>
+  ${eye(84,134)}${eye(116,134)}<path d="M94 143q6 6 12 0"/>${blush(66,144)}${blush(134,144)}${shine('M28 126q4 12 12 20')}`)],
+ plate:['2 6 196 188',g(`
+  <path d="M8 24q0-6 4-6t4 6v26h5V24q0-6 4-6t4 6v26h5V24q0-6 4-6t4 6v36q0 12-9 17v101q0 8-7.500 8t-7.500-8V77q-10-5-10-17Z" fill="${c.sky}"/>
+  <path d="M172 24C190 36 194 78 186 108H178V178q0 7-6 7t-6-7V30q0-6 6-6Z" fill="${c.sky}"/>
+  <circle cx="104" cy="104" r="68" fill="${c.milk}"/>
+  <circle cx="104" cy="104" r="58" stroke="${c.cobalt}" stroke-width="7" stroke-dasharray="9 11.250" stroke-linecap="butt"/>
+  <circle cx="104" cy="104" r="46" fill="#fff" stroke-width="3.500"/>
+  ${eye(89,100)}${eye(119,100)}<path d="M99 111h10"/>${blush(75,112)}${blush(134,112)}
+  <path d="M90 78q12-7 26-1" stroke="${c.sky}" stroke-width="4"/>`)],
+ drink:['14 0 172 196',g(`
+  <path d="M94 116h12v56h-12z" fill="#dfe8f0"/>
+  <path d="M58 186q0-14 42-14t42 14q0 5-6 5H64q-6 0-6-5Z" fill="#dfe8f0"/>
+  <path d="M20 38H180L112 120Q100 132 88 120Z" fill="#eef3f6"/>
+  <path d="M33 53H167L112 116Q100 127 88 116Z" fill="#ea755b" stroke-width="3.500"/>
+  <path d="M20 38H180L112 120Q100 132 88 120Z"/>
+  <path d="M132 56L168 6" stroke-width="9"/><path d="M132 56L168 6" stroke="${c.rust}" stroke-width="3.500"/>
+  <circle cx="158" cy="20" r="12" fill="${c.leaf}"/><circle cx="162" cy="16" r="4" fill="${c.cherry}" stroke-width="2.500"/>
+  <circle cx="142" cy="42" r="12" fill="${c.leaf}"/><circle cx="146" cy="38" r="4" fill="${c.cherry}" stroke-width="2.500"/>
+  <path d="M71 69h20M107 69h20" stroke-width="5.500"/>${dot(82,74,5.6)}${dot(118,74,5.6)}
+  <path d="M89 90q13 10 24-3" stroke-width="5.500"/>${blush(70,87,.95,'#ffd0c4')}${blush(131,87,.95,'#ffd0c4')}`)],
+ taco:['4 20 194 156',g(`
+  <path d="M34 146C34 84 70 42 116 42S192 84 192 140Q192 150 182 152Z" fill="#cf9a3f"/>
+  <path d="M20 118Q8 104 24 96Q18 78 38 76Q38 56 58 58Q64 38 84 46Q98 28 112 44Q132 34 138 54Q158 52 160 72Q178 76 172 94Q186 104 176 120Z" fill="${c.leaf}"/>
+  <circle cx="58" cy="76" r="13" fill="${c.tomato}" stroke-width="4"/><circle cx="104" cy="58" r="13" fill="${c.tomato}" stroke-width="4"/><circle cx="146" cy="84" r="12" fill="${c.tomato}" stroke-width="4"/>
+  <path d="M12 160C12 106 50 74 92 74S172 106 172 160Q172 168 164 168H20Q12 168 12 160Z" fill="#f1c95c"/>
+  ${shine('M30 134q6-22 24-34')}<path d="M80 90l3 2M118 96l-2 3M146 140l3 2M40 152l3-1M136 118l3 1" stroke="#b98c1e" stroke-width="4"/>
+  ${happyFace(92,126)}`)],
+ disco:['12 0 180 196',g(`
+  <path d="M100 4v38" stroke-width="5"/><circle cx="100" cy="34" r="6" fill="${c.mango}" stroke-width="3.500"/>
+  ${tiles}<path d="M100 132V156" stroke="${c.sky}" stroke-width="5" stroke-linecap="butt"/><path d="M101.500 132V156" stroke="${c.milk}" stroke-width="3" stroke-linecap="butt"/>
+  <circle cx="100" cy="114" r="74"/>
+  <path d="M42 92H158V100Q156 124 134 124Q114 124 107 104Q100 99 93 104Q86 124 66 124Q44 124 42 100Z" fill="${c.ink}"/><path d="M56 102l8 12M68 101l5 8M122 102l8 12M134 101l5 8" stroke="#fff" stroke-width="4"/>
+  <path d="M87 140q14 11 26-4" stroke-width="5.500"/>${blush(77,146)}${blush(124,146)}
+  ${twinkle(30,38,16,'#fff')}${twinkle(174,52,12,'#fff')}${twinkle(172,178,14,'#fff')}`)],
+ ticket:['0 20 200 160',`<g transform="rotate(-12 100 100)">${g(`
+  <path d="M14 50H186V82A18 18 0 0 0 186 118V150H14V118A18 18 0 0 0 14 82Z" fill="#f1d774"/>
+  <path d="M126 50H186V82A18 18 0 0 0 186 118V150H126Z" fill="${c.cherry}"/>
+  <path d="M126 58V146" stroke="#fff" stroke-width="5" stroke-dasharray="1 12"/>
+  <path d="M28 62H112M28 138H112" stroke="${c.cherry}" stroke-width="5"/>
+  <path d="${star(147,101,15,7)}" fill="${c.mango}" stroke-width="3.500"/>
+  ${blankFace(74,94)}`)}</g>`],
+ game:['0 24 200 150',g(`
+  <path d="M100 58C100 40 122 46 122 30" stroke-width="6"/>
+  <path d="M46 62Q50 48 66 50M154 62Q150 48 134 50" fill="${c.deep}" stroke-width="10"/>
+  <path d="M56 58H144C172 58 182 84 190 126C195 156 170 172 152 150L138 134H62L48 150C30 172 5 156 10 126C18 84 28 58 56 58Z" fill="#7ea6dd"/>
+  <path d="M38 78h12v11h11v12H50v11H38v-11H27V89h11z" fill="${c.deep}" stroke-width="3.500"/>
+  <circle cx="156" cy="80" r="7.500" fill="${c.mango}" stroke-width="3.500"/><circle cx="156" cy="110" r="7.500" fill="${c.tomato}" stroke-width="3.500"/><circle cx="141" cy="95" r="7.500" fill="${c.leaf}" stroke-width="3.500"/><circle cx="171" cy="95" r="7.500" fill="#fff" stroke-width="3.500"/>
+  ${smugFace(99,94,16,6,'#f6c3c3')}${shine('M24 124q-3 10 0 18')}`)],
+ sport:['8 2 186 194',g(`
+  <circle cx="138" cy="140" r="50" fill="${c.cobalt}"/><circle cx="150" cy="112" r="6.500" fill="${c.ink}" stroke="none"/><circle cx="169" cy="120" r="6.500" fill="${c.ink}" stroke="none"/><circle cx="153" cy="132" r="6.500" fill="${c.ink}" stroke="none"/>${shine('M176 152q-4 14-16 21')}
+  <g transform="rotate(-9 70 190)"><path d="M70 6C88 6 96 20 94 36C92 54 90 60 96 76C104 94 114 108 114 134C114 158 106 176 98 190H42C34 176 26 158 26 134C26 108 36 94 44 76C50 60 48 54 46 36C44 20 52 6 70 6Z" fill="#fff"/>
+  <path d="M48.500 52H91.500M47 66H93" stroke="${c.cherry}" stroke-width="8" stroke-linecap="butt"/>
+  ${happyFace(70,124,17,13)}</g>`)],
+ book:['2 22 196 160',g(`
+  <path d="M8 52Q8 46 14 46H186Q192 46 192 52V160Q192 166 186 166H112Q100 176 88 166H14Q8 166 8 160Z" fill="${c.cobalt}"/>
+  <path d="M124 152v28l9-7 9 7v-28z" fill="${c.cherry}" stroke-width="4"/>
+  <path d="M100 48C80 28 48 28 20 38V150C48 140 80 142 100 158C120 142 152 140 180 150V38C152 28 120 28 100 48Z" fill="#fbf7ec"/>
+  <path d="M100 48V84M100 134V158"/>
+  <path d="M36 54q24-7 46 4M36 68q22-6 42 2M164 54q-24-7-46 4M164 68q-22-6-42 2" stroke="${c.sky}" stroke-width="5"/>
+  ${sleepyFace(100,104,30,16)}`)],
+ art:['4 4 202 188',g(`
+  <path d="M100 34C152 28 190 62 188 106C186 128 168 130 154 130C138 130 134 142 140 154C146 170 134 184 104 184C52 184 12 152 12 108C12 66 50 38 100 34Z" fill="#e2b36c"/>
+  <circle cx="117" cy="156" r="11" fill="#fff" stroke-width="4"/>
+  <circle cx="48" cy="78" r="14" fill="${c.cobalt}" stroke-width="4"/><circle cx="86" cy="58" r="14" fill="${c.cherry}" stroke-width="4"/><circle cx="60" cy="150" r="13" fill="${c.moss}" stroke-width="4"/><circle cx="166" cy="106" r="12" fill="${c.sky}" stroke-width="4"/>
+  <g transform="translate(22 -12)"><path d="M122 82L160 32Q168 26 174 32Q178 38 172 44L134 92Z" fill="${c.tomato}"/><path d="M118 78l20 16-10 12-20-16z" fill="${c.sky}"/><path d="M108 90l20 16Q116 122 96 116Q104 108 108 90Z" fill="${c.mango}"/></g>
+  ${smugFace(70,110,18,12,c.tomato)}`)],
+ plant:['14 0 174 198',g(`
+  <path d="M96 128Q92 90 62 72M102 128Q104 80 104 60M108 128Q116 104 136 94" stroke="${c.ink}" stroke-width="11"/><path d="M96 128Q92 90 62 72M102 128Q104 80 104 60M108 128Q116 104 136 94" stroke="${c.moss}" stroke-width="4"/>
+  <path d="M74 84C44 92 20 76 20 44C50 40 76 54 74 84Z" fill="${c.moss}"/><path d="M32 54Q54 62 66 76" stroke-width="3.500"/>
+  <path d="M104 80C78 64 76 26 102 6C130 22 132 62 104 80Z" fill="${c.leaf}"/><path d="M103 24V66M103 40l-10-8M103 40l10-8M103 56l-11-9M103 56l11-9" stroke-width="3.500"/>
+  <path d="M126 106Q150 108 166 94Q186 74 172 54Q156 38 142 54Q134 68 148 74Q158 74 157 65" stroke-width="20"/><path d="M126 106Q150 108 166 94Q186 74 172 54Q156 38 142 54Q134 68 148 74Q158 74 157 65" stroke="${c.moss}" stroke-width="11"/>
+  <path d="M46 134H158L146 186Q144 192 138 192H66Q60 192 58 186Z" fill="#dc8f62"/><path d="M38 116H166V136H38z" fill="#e8a67c"/>
+  ${bigEye(84,157)}${bigEye(120,157)}<path d="M95 168q7 8 14 0" stroke-width="5"/>${cheeks(102,157,18,16,c.tomato)}`)],
+ mystic:['14 6 172 188',g(`
+  <path d="M50 160H150L164 186Q165 190 160 190H40Q35 190 36 186Z" fill="${c.mango}"/><path d="M60 146H140V162H60z" fill="${c.cherry}"/>
+  <circle cx="100" cy="84" r="70" fill="#cdb9e2"/>
+  <path d="M34 106C50 90 66 118 86 106S130 124 166 104C158 138 132 154 100 154S42 138 34 106Z" fill="#a98bc9" stroke="none"/>
+  <circle cx="100" cy="84" r="70"/>${shine('M46 72q6-24 26-34')}
+  <path d="${star(128,42,12,5.5)}" fill="${c.mango}" stroke-width="3"/>${twinkle(150,68,9,'#fff')}${twinkle(94,36,8,'#fff')}
+  ${blankFace(100,88,20,17,'#f3a9bd')}<path d="M78 176h.1M100 176h.1M122 176h.1" stroke-width="8"/>`)],
+ bath:['0 6 200 184',g(`
+  <path d="M168 96V44Q168 26 152 26T136 42" stroke-width="15"/><path d="M168 96V44Q168 26 152 26T136 42" stroke="${c.mango}" stroke-width="6"/><path d="M136 58v.1M136 74v.1" stroke="${c.sky}" stroke-width="8"/>
+  <path d="M42 160l-10 22h20l8-18zM158 160l10 22h-20l-8-18z" fill="${c.mango}"/>
+  <circle cx="44" cy="80" r="18" fill="#fff"/><circle cx="112" cy="82" r="17" fill="#fff"/><circle cx="78" cy="68" r="24" fill="#fff"/><path d="M66 64q3-9 12-10" stroke="${c.sky}" stroke-width="4"/>
+  <circle cx="40" cy="38" r="10" fill="${c.sky}" stroke-width="4"/><circle cx="104" cy="28" r="7.500" fill="${c.sky}" stroke-width="4"/>
+  <path d="M18 98H182C182 142 166 168 140 168H60C34 168 18 142 18 98Z" fill="${c.sky}"/>
+  <path d="M14 88H186Q194 88 194 96T186 104H14Q6 104 6 96T14 88Z" fill="#fff"/>
+  ${sleepyFace(100,128,20,17,c.tomato)}`)],
+ find:['4 2 192 192',g(`
+  <path d="M100 52V40Q116 36 116 22Q114 8 99 9Q86 11 86 23" stroke-width="12"/><path d="M100 52V40Q116 36 116 22Q114 8 99 9Q86 11 86 23" stroke="${c.sky}" stroke-width="4"/>
+  <path d="M72 50Q100 70 128 50L158 62Q166 66 169 76L190 146L164 156L148 112V188H52V112L36 156L10 146L31 76Q34 66 42 62Z" fill="${c.moss}"/>
+  <path d="M72 50Q100 70 128 50L134 53Q100 84 66 53Z" fill="${c.mango}" stroke-width="4"/>
+  <path d="M52 174H148V188H52zM14 134L10 146L36 156L41 143zM186 134L190 146L164 156L159 143z" fill="${c.mango}" stroke-width="4"/>
+  <path d="M52 88l12 10 12-10 12 10 12-10 12 10 12-10 12 10 12-10" stroke="${c.milk}" stroke-width="6"/>
+  ${blankFace(100,122,19,16,'#f4b8ae')}
+  <path d="M126 148h16v16h-16z" fill="${c.tomato}" stroke-width="3.500"/>`)],
+ landmark:['2 2 196 190',g(`
+  <path d="M100 8L194 62V72H6V62Z" fill="${c.milk}"/><circle cx="100" cy="46" r="11" fill="${c.mango}" stroke-width="4"/>
+  <path d="M24 72H176V92H24z" fill="${c.sky}"/>
+  <path d="M34 92H166V162H34z" fill="${c.deep}"/><path d="M52 92H148V162H52z" fill="#fff" stroke-width="4"/>${[32,153].map(column).join('')}
+  <path d="M22 160H178V174H22z" fill="${c.milk}"/><path d="M10 174H190V188H10z" fill="${c.sky}"/>
+  ${sleepyFace(100,122,19,14)}
+  <path d="M150 188Q146 172 158 170Q160 156 172 160Q184 156 184 170Q196 174 190 188Z" fill="${c.moss}" stroke-width="4"/>`)],
 };
 export const symbols=()=>`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs>${Object.entries(art).map(([k,[v,m]])=>`<symbol id="s-${k}" viewBox="${v}">${m}</symbol>`).join('')}</svg>`;
