@@ -57,3 +57,13 @@ describe("scrapbook's map", () => {
     }
   });
 });
+
+it("draws the same letters as the page does, from the same slices of the font", () => {
+  const css = readFileSync("components/looks/scrapbook/fonts.css", "utf8").split("@font-face");
+  const faces = mapStyle("day", "https://larper.test", { basic: "daruma-basic", latin: "daruma-latin", latinExt: "daruma-latin-ext" })["font-faces"]!["Darumadrop One"] as { url: string; "unicode-range": string[] }[];
+  expect(faces).toHaveLength(3);
+  for (const face of faces) {
+    const range = css.find((rule) => rule.includes(`/${face.url}.woff2`))!.match(/unicode-range: ([^;]+)/)![1];
+    expect(face["unicode-range"].join(", "), face.url).toBe(range.replace(/(U\+|-)0+(?=\w)/g, "$1"));
+  }
+});

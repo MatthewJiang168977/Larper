@@ -196,9 +196,9 @@ export function mapStyle(phase: MapPhase, origin: string, fonts: MapFonts, plain
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     "font-faces": {
       "Darumadrop One": [
-        { url: fonts.latinExt, "unicode-range": ["U+100-2BA", "U+1E00-1E9F", "U+1EF2-1EFF"] },
-        { url: fonts.latin, "unicode-range": ["U+A0-B6", "U+B8-E8", "U+EA-FF", "U+131", "U+152-153", "U+2000-2012", "U+2015-2017", "U+201A-201B"] },
-        { url: fonts.basic, "unicode-range": ["U+20-7E", "U+B7", "U+E9", "U+2013-2014", "U+2018-2019", "U+201C-201D"] },
+        { url: fonts.latinExt, "unicode-range": ["U+100-2BA", "U+2BD-2C5", "U+2C7-2CC", "U+2CE-2D7", "U+2DD-2FF", "U+1D00-1DBF", "U+1E00-1E9F", "U+1EF2-1EFF", "U+2020", "U+20A0-20AB", "U+20AD-20C4", "U+2113", "U+2C60-2C7F", "U+A720-A7FF"] },
+        { url: fonts.latin, "unicode-range": ["U+A0-B6", "U+B8-E8", "U+EA-FF", "U+131", "U+152-153", "U+2BB-2BC", "U+2C6", "U+2DA", "U+2DC", "U+304", "U+308", "U+2000-2012", "U+2015-2017", "U+201A-201B", "U+201E-2025", "U+2027-206F", "U+20AC", "U+2122", "U+2191", "U+2193", "U+2212", "U+2215"] },
+        { url: fonts.basic, "unicode-range": ["U+20-7E", "U+B7", "U+E9", "U+2013-2014", "U+2018-2019", "U+201C-201D", "U+2026"] },
       ],
     },
     // From over the left shoulder as Larper faces the grid (29 degrees): roofs are lightest,

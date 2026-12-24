@@ -12,12 +12,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 function setUp() {
   const on = new Map<string, () => void>();
-  const map = { on: (e: string, f: () => void) => on.set(e, f), once: (e: string, f: () => void) => on.set(e, f), off: (e: string) => on.delete(e) };
+  let pitch = 0;
+  const map = { getPitch: () => pitch, on: (e: string, f: () => void) => on.set(e, f), once: (e: string, f: () => void) => on.set(e, f), off: (e: string) => on.delete(e) };
   const struggle = vi.fn();
   watchForStruggle(map as unknown as MLMap, struggle);
   let now = 0;
   const draw = (count: number, ms: number) => { for (let i = 0; i < count; i++) { now += ms; frames.splice(0).filter(Boolean).forEach((f) => f(now)); } };
-  return { fire: (e: string) => on.get(e)?.(), draw, struggle };
+  return { fire: (e: string) => on.get(e)?.(), draw, struggle, tilt: (to: number) => { pitch = to; } };
 }
 
 it("gives up on the drawn map when moving it is slow", () => {
@@ -46,5 +47,17 @@ it("doesn't count the first load, or a map that's standing still", () => {
   draw(20, 16);
   fire("moveend");
   draw(200, 60);
+  expect(struggle).not.toHaveBeenCalled();
+});
+
+it("doesn't count 3D, which has the flat colors already", () => {
+  const { fire, draw, struggle, tilt } = setUp();
+  fire("idle");
+  fire("movestart");
+  draw(40, 60);
+  tilt(55);
+  draw(200, 60);
+  tilt(0);
+  draw(40, 60);
   expect(struggle).not.toHaveBeenCalled();
 });

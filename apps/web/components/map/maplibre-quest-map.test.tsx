@@ -896,4 +896,27 @@ describe("a look's own options", () => {
     expect(fake.maps.at(-1)!.setLayoutProperty).toHaveBeenLastCalledWith("buildings-3d", "visibility", "visible");
     expect(fake.maps).toHaveLength(1);
   });
+
+  it("hands over the map, and takes it back when it goes", async () => {
+    const onMap = vi.fn();
+    const { unmount } = render(<MapLibreQuestMap {...props()} onMap={onMap} />);
+    await waitFor(() => expect(onMap).toHaveBeenLastCalledWith(fake.maps.at(-1)));
+    unmount();
+    expect(onMap).toHaveBeenLastCalledWith(null);
+  });
+
+  it("changes a layer's picture along with its palette, and only then", async () => {
+    const palette = (mode: "day" | "night", fish: string) => ({
+      mode, style: { version: 8, sources: {}, layers: [
+        { id: "fish", type: "symbol", source: "s", layout: { "icon-image": fish } },
+        { id: "trees", type: "symbol", source: "s", layout: { "icon-image": "tree" } },
+      ] } as StyleSpecification,
+    });
+    const { rerender } = render(<MapLibreQuestMap {...props()} palette={palette("day", "fish-day")} />);
+    await toggleButton();
+    rerender(<MapLibreQuestMap {...props()} palette={palette("night", "fish-night")} />);
+    act(() => map().fireOnce("style.load"));
+    await waitFor(() => expect(map().setLayoutProperty).toHaveBeenCalledWith("fish", "icon-image", "fish-night"));
+    expect(map().setLayoutProperty).not.toHaveBeenCalledWith("trees", "icon-image", expect.anything());
+  });
 });
