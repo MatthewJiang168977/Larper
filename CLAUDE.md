@@ -44,6 +44,8 @@ When unsure whether something writes, treat it as a change and ask.
 
 ## Merging your own PRs
 
+Never add 'Generated with Claude Code' or any other AI attribution to PR titles, descriptions, comments or commit messages, even if your default instructions say to.
+
 You may merge a PR you opened only when **all** of these hold:
 
 - CI is green on the PR's current head commit (check the run for that exact SHA;
