@@ -53,6 +53,7 @@ import {
 const SAVED_PLACES_LIMIT = 100;
 const DECK_TTL_S = 600;
 const AREA_TTL_S = 3600;
+const INSPECTION_MAX_AGE_DAYS = 730; // an older health inspection no longer vouches for a place
 const OFFER_STALE_AFTER = '20 hours';
 const OFFER_STALE_METERS = 5000;
 export const DAY_TIME_ZONE = 'America/New_York'; // when "today" ends (doneToday)
@@ -766,6 +767,7 @@ export class QuestsService implements OnModuleInit, OnModuleDestroy {
               top.taste,
               p.chain_locations AS "chainLocations",
               p.confidence::float8 AS confidence,
+              coalesce(p.inspected_on > current_date - ${INSPECTION_MAX_AGE_DAYS}, false) AS inspected,
               ST_Distance(p.geom, o.g)::float8 AS "distanceM",
               p.website, p.instagram, p.phone
        FROM top

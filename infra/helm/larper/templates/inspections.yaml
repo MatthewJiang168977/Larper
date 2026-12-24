@@ -1,0 +1,37 @@
+{{- if .Values.inspections.enabled }}
+# Weekly: mark the places with a recent NYC health inspection, which the ranker trusts a
+# little more (workers/internal/inspections). A failed run changes nothing; the next one
+# is the retry. Runs as the ingest-worker's database role, which already writes places.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: match-inspections
+  labels: {{- include "larper.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.inspections.schedule | quote }}
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels: { app: match-inspections }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: match-inspections
+              image: {{ .Values.workers.image }}
+              imagePullPolicy: {{ .Values.imagePullPolicy }}
+              command: [/usr/local/bin/match-inspections]
+              env:
+                {{- include "larper.dbEnv" (dict "root" . "role" "ingest") | nindent 16 }}
+              resources:
+                requests: { cpu: 25m, memory: 96Mi }
+                limits: { memory: 256Mi }
+{{- end }}

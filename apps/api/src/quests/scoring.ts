@@ -7,7 +7,8 @@
 //           tags, capping cosine near 0.3), so fit is relative to "best match around here".
 // rarity    how unusual p's rarest tag is around here: log(N/n_tag) / log(N), in [0,1]
 // indie     1 / (1 + ln(locations of this chain)): 1 for a one-off, ~0.13 for Dunkin'
-// quality   Overture's confidence that the place exists as described
+// quality   Overture's confidence that the place exists as described, or 1 when NYC's health
+//           department inspected it lately (only restaurants with an active permit are listed)
 // decay     exp(-d / d0)
 //
 // indie and quality are multipliers, not added terms: they can demote a good match but
@@ -45,6 +46,8 @@ export interface Candidate {
   taste: number; // cosine similarity in [-1, 1]
   chainLocations: number;
   confidence: number;
+  /** Matched to a recent NYC health inspection. Absent or false says nothing either way. */
+  inspected?: boolean;
   distanceM: number;
   website: string | null;
   instagram: string | null;
@@ -97,7 +100,7 @@ export function score(
     fit: ctx.bestTaste > 0 ? Math.max(0, c.taste) / ctx.bestTaste : 0,
     rarity: r.value,
     indie: indie(c.chainLocations),
-    quality: c.confidence,
+    quality: c.inspected ? 1 : c.confidence,
     decay: decay(c.distanceM, ctx.d0),
   };
   const s =

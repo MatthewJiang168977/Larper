@@ -21,6 +21,15 @@ these extracts are loaded into Larper's database and shown in the app.
 - Credit in the app: `apps/web/app/credits/page.tsx` (`/credits`). Keep it in step
   with this file.
 
+## NYC restaurant inspections (not stored as a file)
+
+`workers/internal/inspections` downloads the Health Department's
+[restaurant inspection results](https://data.cityofnewyork.us/Health/DOHMH-New-York-City-Restaurant-Inspection-Results/43nn-pn8j)
+from NYC Open Data each week and keeps only the date of the latest inspection on each
+matching place (`places.inspected_on`). The city publishes it for public use without a
+licence, under its [terms of use](https://opendata.cityofnewyork.us/overview/#termsofuse).
+It is used to rank places; none of it is shown.
+
 ## Focus neighborhoods (`focus-neighborhoods.geojson`)
 
 Three approximate polygons drawn by hand for Larper (East Village, Union Square,

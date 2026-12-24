@@ -44,6 +44,19 @@ describe('indie and decay', () => {
   });
 });
 
+describe('a recent health inspection', () => {
+  const ctx = { bestTaste: 0.8, d0: 1500 };
+  const at = (over: Partial<Candidate>) => score(cand(over), area, () => 0, ctx).score;
+
+  it('counts as full confidence, and only that', () => {
+    expect(at({ confidence: 0.77, inspected: true })).toBeCloseTo(at({ confidence: 1 }));
+  });
+
+  it('takes nothing from a place without one', () => {
+    expect(at({ inspected: false })).toBe(at({}));
+  });
+});
+
 describe('score', () => {
   const userWeight = (t: string) => ({ matcha: 0.6, hojicha: 0.4, cafe: 0.1 })[t] ?? 0;
   const ctx = { bestTaste: 0.8, d0: 1500 };

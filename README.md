@@ -501,6 +501,12 @@ says are closed or no longer lists, and places the taxonomy no longer tags
 (`workers/internal/places/retire.go`); a load whose extract is
 missing over 10% of an area's places fails instead, as it's probably incomplete.
 
+Food places also get the date of their latest NYC health inspection (`places.inspected_on`), from
+the city's open data: `go run ./cmd/match-inspections`, with the same `DATABASE_URL`, or the weekly
+`match-inspections` CronJob (Helm `inspections.enabled`, on for the Oracle VM). Only restaurants
+with an active permit are listed, so the ranker treats a recently inspected place as certainly
+there. No match means nothing: the state, not the city, inspects many delis and groceries.
+
 ### Auth
 The browser calls the API directly at `NEXT_PUBLIC_API_URL`, cross-origin. Auth is a Clerk session
 token in the `Authorization` header, never a cookie, so CORS needs no credentials: the API allows the
