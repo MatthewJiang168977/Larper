@@ -93,9 +93,8 @@ export default function ScrapbookQuestMap({ phase: fixed, standIn, ...props }: Q
     const where = standIn ? "the spot this map is showing" : "you are here";
     me.setAttribute("role", "img");
     me.setAttribute("aria-label", where);
-    me.title = where;
-    const blob = picture(BLOB.happy, 52, 56);
-    me.replaceChildren(blob);
+    me.setAttribute("title", where);
+    me.replaceChildren(picture(BLOB.happy, 52, 56));
   }, [me, standIn]);
 
   useEffect(() => {
