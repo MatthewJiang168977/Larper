@@ -1,0 +1,60 @@
+/* What sits on the map: pins, the blob, its buttons and its credit. The map itself is drawn from
+   map-style.ts. */
+
+.sb-pin { position: relative; width: 56px; height: 62px; cursor: pointer; rotate: 6deg; border-radius: 14px; }
+.sb-pin img { position: absolute; left: 50%; top: 50%; max-width: none; translate: -50% -50%; pointer-events: none; }
+.sb-pin-backup {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--sb-ink);
+  border-radius: 50%;
+  background: var(--sb-milk);
+  box-shadow: 0 0 0 2.5px #fff, 0 3px 6px rgb(16 28 58 / 0.4);
+  color: var(--sb-ink);
+  font: 400 17px/1 var(--sb-big);
+  cursor: pointer;
+}
+/* The same green as a backup on the card. */
+.sb-pin-backup[data-selected="true"] { background: var(--sb-frog); }
+.sb-pin, .sb-pin-backup { transition: transform 0.2s var(--sb-out); }
+.sb-pin-backup[data-selected="true"] { transform: scale(1.14); }
+
+.sb-map .pin-name {
+  top: calc(100% + 6px);
+  max-width: 13rem;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sb-milk);
+  box-shadow: 0 2px 6px rgb(16 28 58 / 0.35);
+  color: var(--sb-ink);
+  font: 700 14px/1.3 var(--sb-ui);
+}
+
+/* The red dot is where you are. The blob stands on it. */
+.sb-map .pin-me { position: relative; width: 16px; height: 16px; background: var(--sb-cherry); box-shadow: 0 0 0 2.5px #fff, 0 1px 4px rgb(16 28 58 / 0.4); }
+.sb-map .pin-me img { position: absolute; left: 50%; bottom: 7px; max-width: none; translate: -50%; pointer-events: none; }
+.sb-map .pin-me-halo { border-color: rgb(180 38 44 / 0.45); background: rgb(180 38 44 / 0.14); }
+.sb-map [data-map-palette="night"] .pin-me-halo { border-color: rgb(240 150 150 / 0.6); background: rgb(240 150 150 / 0.18); }
+
+.sb-map-controls button {
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sb-milk);
+  box-shadow: 0 4px 10px rgb(8 16 38 / 0.28);
+  color: var(--sb-ink);
+  font: 700 15px var(--sb-ui);
+  letter-spacing: 0;
+  backdrop-filter: none;
+  cursor: pointer;
+}
+.sb-map-controls svg { --larper-os-red: var(--sb-cherry); }
+
+/* Pins stay above it (CREDIT in quest-screen.tsx), or it would cover where you are. */
+.sb-map .maplibregl-ctrl-bottom-right { margin-bottom: -24px; }
+.sb-map .maplibregl-ctrl-attrib { background: var(--sb-milk) !important; color: var(--sb-ink); font: 500 12px/1.6 var(--sb-ui); }
+.sb-map .maplibregl-ctrl-attrib a { color: var(--sb-ink) !important; }

@@ -1,5 +1,6 @@
-// Draws the art for /lab/map (the scrapbook map prototype) into public/lab/map:
+// Draws scrapbook's map tiles, which the app and /lab/map share, into public/scrapbook:
 //   ink.png/json, ink@2x.png/json  the repeating tiles, as a MapLibre sprite
+// and the rest of the art for /lab/map (the prototype) into public/lab/map:
 //   blob.webp, place.webp          #192's markers, taken from its prototype file
 //   drawn.webp                     #192's drawn map, to compare against
 //   darumadrop-latin*.woff2        #192's handwriting font, for MapLibre's font-faces
@@ -11,7 +12,8 @@ import sharp from "sharp";
 
 const out = new URL("../public/lab/map/", import.meta.url);
 const scrapbook = new URL("../../../docs/design/scrapbook/", import.meta.url);
-mkdirSync(out, { recursive: true });
+const shared = new URL("../public/scrapbook/", import.meta.url);
+for (const dir of [out, shared]) mkdirSync(dir, { recursive: true });
 
 // Every shape is drawn again one tile over in each direction, so what crosses an edge
 // carries on at the other side.
@@ -93,8 +95,8 @@ try {
     }
     const name = ratio === 2 ? "ink@2x" : "ink";
     await sharp({ create: { width: 1024 * ratio, height: (y + row) * ratio, channels: 4, background: "#0000" } })
-      .composite(parts).png({ palette: true, colours: 128, compressionLevel: 9 }).toFile(fileURLToPath(new URL(`${name}.png`, out)));
-    writeFileSync(new URL(`${name}.json`, out), JSON.stringify(index));
+      .composite(parts).png({ palette: true, colours: 128, compressionLevel: 9 }).toFile(fileURLToPath(new URL(`${name}.png`, shared)));
+    writeFileSync(new URL(`${name}.json`, shared), JSON.stringify(index));
     await page.close();
   }
 

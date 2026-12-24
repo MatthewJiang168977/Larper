@@ -6,6 +6,6 @@ import dynamic from "next/dynamic";
 const Today = dynamic(() => import("./quest-screen-fixture").then((m) => m.QuestScreenFixture));
 const Scrapbook = dynamic(() => import("./scrapbook-fixture").then((m) => m.ScrapbookFixture));
 
-export function QuestLab({ scrapbook, state }: { scrapbook: boolean; state?: string }) {
-  return scrapbook ? <Scrapbook state={state} /> : <Today />;
+export function QuestLab({ scrapbook, state, time }: { scrapbook: boolean; state?: string; time?: string }) {
+  return scrapbook ? <Scrapbook state={state} time={time} /> : <Today />;
 }

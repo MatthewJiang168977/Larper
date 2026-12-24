@@ -864,3 +864,59 @@ describe("compass and tilt", () => {
     expect(map().setMaxPitch).not.toHaveBeenCalledWith(0);
   });
 });
+
+describe("a look's own options", () => {
+  it("can open flat: no tilt, and no gesture that tilts or turns it", async () => {
+    render(<MapLibreQuestMap {...props()} startView="2d" />);
+    const toggle = await toggleButton();
+    const map = fake.maps.at(-1)!;
+    expect(map.opts).toMatchObject({ pitch: 0, maxPitch: 0 });
+    expect(map.dragRotate.disable).toHaveBeenCalled();
+    expect(map.touchPitch.disable).toHaveBeenCalled();
+    fireEvent.click(toggle);
+    expect(map.setMaxPitch).toHaveBeenCalledWith(MAX_PITCH);
+    expect(map.dragRotate.enable).toHaveBeenCalled();
+  });
+
+  it("can draw its own pins, which still select their place", async () => {
+    const onSelect = vi.fn();
+    const drawPin = (p: { name: string }, lead: number | null) => ({ className: "mine", content: String(lead ?? "*"), label: `${lead ?? "*"} ${p.name}` });
+    render(<MapLibreQuestMap {...props({ onSelect })} drawPin={drawPin} />);
+    fireEvent.click(await screen.findByRole("button", { name: "1 Bar Dos" }));
+    expect(onSelect).toHaveBeenCalledWith("p2");
+    expect(screen.getByRole("button", { name: "* Cafe Uno" }).className).toContain("mine");
+  });
+
+  it("can pick which layers a view shows, and change its mind", async () => {
+    const show = (id: string) => () => ({ "buildings-3d": "none", [id]: "visible" }) as const;
+    const [drawn, plain] = [show("buildings-2d"), show("buildings-3d")];
+    const { rerender } = render(<MapLibreQuestMap {...props()} viewLayers={drawn} />);
+    await waitFor(() => expect(fake.maps.at(-1)?.setLayoutProperty).toHaveBeenCalledWith("buildings-2d", "visibility", "visible"));
+    rerender(<MapLibreQuestMap {...props()} viewLayers={plain} />);
+    expect(fake.maps.at(-1)!.setLayoutProperty).toHaveBeenLastCalledWith("buildings-3d", "visibility", "visible");
+    expect(fake.maps).toHaveLength(1);
+  });
+
+  it("hands over the map, and takes it back when it goes", async () => {
+    const onMap = vi.fn();
+    const { unmount } = render(<MapLibreQuestMap {...props()} onMap={onMap} />);
+    await waitFor(() => expect(onMap).toHaveBeenLastCalledWith(fake.maps.at(-1)));
+    unmount();
+    expect(onMap).toHaveBeenLastCalledWith(null);
+  });
+
+  it("changes a layer's picture along with its palette, and only then", async () => {
+    const palette = (mode: "day" | "night", fish: string) => ({
+      mode, style: { version: 8, sources: {}, layers: [
+        { id: "fish", type: "symbol", source: "s", layout: { "icon-image": fish } },
+        { id: "trees", type: "symbol", source: "s", layout: { "icon-image": "tree" } },
+      ] } as StyleSpecification,
+    });
+    const { rerender } = render(<MapLibreQuestMap {...props()} palette={palette("day", "fish-day")} />);
+    await toggleButton();
+    rerender(<MapLibreQuestMap {...props()} palette={palette("night", "fish-night")} />);
+    act(() => map().fireOnce("style.load"));
+    await waitFor(() => expect(map().setLayoutProperty).toHaveBeenCalledWith("fish", "icon-image", "fish-night"));
+    expect(map().setLayoutProperty).not.toHaveBeenCalledWith("trees", "icon-image", expect.anything());
+  });
+});

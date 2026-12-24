@@ -56,7 +56,8 @@ export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Prop
     asked.current = asking;
   }, [asking]);
   const scroller = useRef<HTMLDivElement>(null);
-  const { moved, more } = useScrolled(scroller);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const { moved, more } = useScrolled(scroller, moreButton);
   const reduce = useReducedMotion();
 
   return (
@@ -98,7 +99,7 @@ export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Prop
           </div>
         </div>
         {more && !asking && (
-          <button className="sb-more" onClick={() => scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.6, behavior: reduce ? "auto" : "smooth" })}>
+          <button ref={moreButton} className="sb-more" onClick={() => scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.6, behavior: reduce ? "auto" : "smooth" })}>
             more <span aria-hidden="true">↓</span>
           </button>
         )}
@@ -122,15 +123,18 @@ export function QuestCard({ screen, item, asking, onAsk, onReason, onMap }: Prop
   );
 }
 
-/** Whether it has been scrolled, and whether there's enough below to be worth saying so. */
-function useScrolled(ref: React.RefObject<HTMLDivElement | null>) {
+/**
+ * Whether it has been scrolled, and whether there's enough below to be worth saying so. The button
+ * that says so takes a row from what scrolls, so that row doesn't count: it would keep itself there.
+ */
+function useScrolled(ref: React.RefObject<HTMLDivElement | null>, button: React.RefObject<HTMLButtonElement | null>) {
   const [state, setState] = useState({ moved: false, more: false });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const read = () => {
       const moved = el.scrollTop > 8;
-      const more = !moved && el.scrollHeight - el.clientHeight > 40;
+      const more = !moved && el.scrollHeight - el.clientHeight - (button.current?.offsetHeight ?? 0) > 40;
       setState((s) => (s.moved === moved && s.more === more ? s : { moved, more }));
     };
     const ro = new ResizeObserver(read);
@@ -141,7 +145,7 @@ function useScrolled(ref: React.RefObject<HTMLDivElement | null>) {
       ro.disconnect();
       el.removeEventListener("scroll", read);
     };
-  }, [ref]);
+  }, [ref, button]);
   return state;
 }
 
@@ -257,7 +261,8 @@ function Backups({ screen, current }: { screen: QuestScreenModel; current: strin
   return (
     <nav className="sb-backups" aria-label="Backups nearby">
       <h2>backups nearby</h2>
-      <p className="sb-small">not today? number 1 is next.</p>
+      {/* No promise about what a skip brings: the next quest is often not number 1 (quests.service, pickQuest). */}
+      <p className="sb-small">backups nearby, not today&apos;s quest.</p>
       <ol>
         {screen.deck.map(({ place }, i) => {
           const art = stickerFor(placeTypeOf(place.tags));
