@@ -53,8 +53,8 @@ What you kept, not how it looks. One row per visit, at most, in a new table keye
 | caption | plain text, one line, 1 to 140 characters, or empty |
 | position | x and y of the sticker's center, as fractions of the page, or empty |
 
-- **The type is stored even when its art is missing.** A taco place stores `taco` and shows the star. When
-  we draw a taco, old visits show it with no data change.
+- **The type is stored even when its art is missing.** Before the taco was drawn, a taco place stored
+  `taco` and showed the star. Now old visits show the taco, with no data change.
 - **The server picks the first type** from the place's tags and saves it, never an extra, so a later category change
   doesn't swap your sticker. Swapping saves the type you chose. The server accepts only listed types, and
   they're never renamed or reused.
@@ -127,36 +127,36 @@ Export, deletion and the privacy page ship with the table or before any screen u
 | `photo` | photobooth, film-camera | photo strip | camera |
 | `ice-cream` | soft-serve, ice-cream, shaved-ice | soft serve | soft serve |
 | `dumpling` | dumplings | dumpling | dumpling |
-| `noodles` | ramen, noodles, hand-pulled-noodles, hot-pot | star | ramen |
+| `noodles` | ramen, noodles, hand-pulled-noodles, hot-pot | ramen bowl | ramen |
 | `fish` | seafood, sushi, omakase-counter | fish | fish |
 | `deli` | deli, bagel | deli cat | deli cat |
 | `pizza` | pizza-slice | pizza | – |
-| `taco` | tacos | star | – |
+| `taco` | tacos | taco | – |
 | `pastry` | bakery, donut, mochi, ube, black-sesame, dessert, chocolate, candy | pastry | – |
 | `boba` | bubble-tea, thai-tea | boba | – |
 | `tea` | matcha, hojicha, tea-house | tea | – |
 | `music` | vinyl, jazz, live-music, listening-bar, piano-bar, instruments | tape | tape, record |
-| `disco` | karaoke, dancing, dance-class | star | disco ball |
-| `ticket` | comedy, theater, cinema, circus | star | ticket |
-| `game` | arcade, video-games, board-games, escape-room, hobby-shop | star | arcade cabinet, handheld |
-| `sport` | bowling, billiards, mini-golf, skating, climbing, target-sports, combat-sports, skate-surf, bike | star | – |
-| `book` | used-books, bookstore, comics, zines, library, stationery | star | – |
-| `art` | gallery, museum, public-art, art-supply, tattoo | star | – |
+| `disco` | karaoke, dancing, dance-class | disco ball | disco ball |
+| `ticket` | comedy, theater, cinema, circus | ticket | ticket |
+| `game` | arcade, video-games, board-games, escape-room, hobby-shop | game controller | arcade cabinet, handheld |
+| `sport` | bowling, billiards, mini-golf, skating, climbing, target-sports, combat-sports, skate-surf, bike | bowling pin and ball | – |
+| `book` | used-books, bookstore, comics, zines, library, stationery | open book | – |
+| `art` | gallery, museum, public-art, art-supply, tattoo | paint palette | – |
 | `animal` | creatures, cat-cafe, dog-park | pigeon | – |
 | `water` | waterfront, on-the-water | "by the water" stamp | – |
-| `plant` | plants, botanical, park, trail | star | potted flower |
-| `mystic` | mystic, crystals, spooky | star | – |
-| `bath` | bathhouse, meditation, fragrance | star | – |
-| `find` | thrift, antiques, flea-market, boutique, sneakers, home-goods, souvenirs, costume | star | – |
-| `landmark` | historic, cemetery, temple, cultural-center, social-club | star | – |
+| `plant` | plants, botanical, park, trail | potted plant | potted flower |
+| `mystic` | mystic, crystals, spooky | crystal ball | – |
+| `bath` | bathhouse, meditation, fragrance | bathtub | – |
+| `find` | thrift, antiques, flea-market, boutique, sneakers, home-goods, souvenirs, costume | thrifted sweater | – |
+| `landmark` | historic, cemetery, temple, cultural-center, social-club | columned building | – |
 | `grocery` | specialty-grocery, cheese, market, juice-bar | juice carton | orange |
-| `drink` | speakeasy, cocktail-bar, dive-bar, wine-bar, natural-wine, beer, whiskey, sake, tiki, pub, izakaya, hookah, cigar, hotel-bar, queer-bar, sports-bar, lounge | star | soda bottle |
+| `drink` | speakeasy, cocktail-bar, dive-bar, wine-bar, natural-wine, beer, whiskey, sake, tiki, pub, izakaya, hookah, cigar, hotel-bar, queer-bar, sports-bar, lounge | cocktail | soda bottle |
 | `coffee` | specialty-coffee, cafe, hk-cafe, internet-cafe | coffee | – |
-| `plate` | korean, japanese, chinese-regional, chinese, southeast-asian, south-asian, middle-eastern, caucasus-central-asian, african, caribbean, latin-american, eastern-european, european, italian, diner, bbq-southern, vegan, food-hall, street-food, brunch, halal, kosher, korean-bbq, theme-restaurant, fresh-pasta | star | – |
+| `plate` | korean, japanese, chinese-regional, chinese, southeast-asian, south-asian, middle-eastern, caucasus-central-asian, african, caribbean, latin-american, eastern-european, european, italian, diner, bbq-southern, vegan, food-hall, street-food, brunch, halal, kosher, korean-bbq, theme-restaurant, fresh-pasta | plate, fork and knife | – |
 | `star` | anything else: mall, rooftop, underground, late-night | star | star |
 
-**For the pilot:** 14 types have their own sticker (9 from #192 and 5 from #197). The other 16 show the star,
-including `star` itself. Some #192 matches are loose: the juice carton and the pigeon were drawn for fun,
+**For the pilot:** every type has its own sticker: 9 from #192, 5 from #197, and 15 the owner approved on
+2026-12-24. Only `star` shows the star. Some #192 matches are loose: the juice carton and the pigeon were drawn for fun,
 not for groceries and animals.
 
 **The new art:** tea, boba, coffee, pastry and pizza, in #192's style: thick ink outline, flat color, small
