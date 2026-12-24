@@ -69,6 +69,5 @@ them on a Vercel preview with a real Clerk instance:
 
 ## Also not covered
 
-- axe doesn't judge contrast for text over a picture, such as the map credit on the wallpaper.
-- The landing page's "loading larper…" fallback.
+- axe doesn't judge contrast for text over a picture. `expectContrast` does, on the pages that call it.
 - Safari and Firefox.
