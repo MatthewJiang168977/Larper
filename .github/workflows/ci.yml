@@ -59,7 +59,12 @@ jobs:
       - run: pnpm --filter @larper/web test
 
   web-e2e:
-    name: Web (end to end, mocked API and auth)
+    # The first name is the one branch protection asks for.
+    name: Web (end to end, mocked API and auth${{ matrix.look && format(', {0}', matrix.look) }})
+    strategy:
+      fail-fast: false
+      matrix:
+        look: ["", scrapbook]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -74,10 +79,12 @@ jobs:
       # Onboarding, quest, check-in and journal at 390 and 1280 px, on a production build.
       # Larper's API, Clerk and the map tiles are mocked (apps/web/e2e): no secrets needed.
       - run: pnpm --filter @larper/web test:e2e
+        env:
+          NEXT_PUBLIC_LOOK: ${{ matrix.look }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: web-e2e-report
+          name: web-e2e-report${{ matrix.look && format('-{0}', matrix.look) }}
           path: apps/web/playwright-report
           retention-days: 7
 

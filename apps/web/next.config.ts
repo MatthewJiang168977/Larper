@@ -33,6 +33,11 @@ export default function config(phase: string): NextConfig {
     cacheComponents: true,
     partialPrefetching: true,
     turbopack: {
+      // The look the app is built in (docs/plans/real-screens.md, "The flag"). Unset, or
+      // anything unknown: today's.
+      ...(process.env.NEXT_PUBLIC_LOOK === "scrapbook" && {
+        resolveAlias: { "@/components/quest/home": "@/components/quest/home.scrapbook" },
+      }),
       rules: {
         "*.css": {
           loaders: ["@tailwindcss/turbopack"],

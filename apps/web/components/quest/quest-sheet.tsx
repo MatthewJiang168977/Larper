@@ -6,7 +6,7 @@ import type { DeckItem, PlaceView, QuestView, Reasons, WasOpenAnswer, WorthItAns
 import { formatDistance } from "@/lib/format";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { estimateWalk, walkLabel, type LatLng } from "@/lib/walk";
-import { directionsUrl, telUrl, webUrl } from "@/lib/web-url";
+import { directionsUrl, hoursSearchUrl, telUrl, webUrl } from "@/lib/web-url";
 import { readHours } from "@/lib/hours";
 import { CopyQuestLink } from "./copy-quest-link";
 import { DOCK_MIN_WIDTH_PX, DOCK_RESERVED_PX } from "./dock";
@@ -572,14 +572,6 @@ function FlagMark() {
       <path d="M6 4h11l-3 4.5 3 4.5H6" />
     </svg>
   );
-}
-
-// Where we have no hours (most places), link to a maps search for the place,
-// centred on it so a same-name place elsewhere doesn't win. A plain link: no API call,
-// nothing stored. The documented `?api=1&query=` form has no way to centre the search,
-// and a visitor from out of town would get the nearest same-name place to them.
-export function hoursSearchUrl(place: Pick<PlaceView, "name" | "lat" | "lng">) {
-  return `https://www.google.com/maps/search/${encodeURIComponent(place.name)}/@${place.lat},${place.lng},18z`;
 }
 
 function Links({ place, shareable }: { place: PlaceView; shareable: boolean }) {

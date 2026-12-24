@@ -27,7 +27,7 @@ test("the quest card doesn't wait for more JavaScript than it should", async ({ 
     };
     w.findPhone = () => waiting.forEach((start) => start());
     new MutationObserver(() => {
-      if (!w.cardAt && [...document.querySelectorAll("h2")].some((h) => h.textContent === place)) w.cardAt = performance.now();
+      if (!w.cardAt && [...document.querySelectorAll("h1, h2")].some((h) => h.textContent === place)) w.cardAt = performance.now();
     }).observe(document, { childList: true, subtree: true });
   }, RECORD_SHOP.name);
 

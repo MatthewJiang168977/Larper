@@ -395,6 +395,45 @@ export function useQuestScreen({ api, location }: { api: ReturnType<typeof useAp
     }
   };
 
+  /**
+   * "not today" for a look that asks why first: nothing is sent until there's a reason, then
+   * the skip and the reason go together. True once the quest is set aside, reason or not.
+   */
+  const setAsideBecause = async (reason: SkipReason): Promise<boolean> => {
+    if (!today?.quest) return false;
+    const { id, place } = today.quest;
+    setBusy(true);
+    setActionError(null);
+    setCheckIn(null);
+    setSetAside(null);
+    try {
+      await api(`/quests/${id}/not-today`, { method: "POST" });
+    } catch (e) {
+      setActionError({ text: describeError(e), retry: null });
+      setBusy(false);
+      return false;
+    }
+    track("quest_not_today", questProps(place));
+    reload();
+    await sendReason(id, reason);
+    return true;
+  };
+  const sendReason = async (questId: string, reason: SkipReason) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await api(`/quests/${questId}/reason`, { method: "POST", body: JSON.stringify({ reason }) });
+      track("not_today_reason", { reason });
+    } catch (e) {
+      setActionError({
+        text: `Set aside for today, but your reason wasn't saved. ${describeError(e)}`,
+        retry: () => void sendReason(questId, reason),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // What the map and the card show: the finished quest alone, or today's quest and leads.
   const quest = finished ?? today?.quest ?? null;
   // Asked of a completed quest this account hasn't answered for. The API that has the
@@ -450,6 +489,7 @@ export function useQuestScreen({ api, location }: { api: ReturnType<typeof useAp
     selectedId: selected,
     select: setSelectedId,
     act,
+    setAsideBecause,
     busy,
 
     /** The last check-in's result. */

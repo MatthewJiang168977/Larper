@@ -1,0 +1,82 @@
+/* Scrapbook's colors, type and shared parts (docs/design/scrapbook/README.md). Everything is
+   under .scrapbook or .sb-, so none of it reaches another look. The fonts are in fonts.css. */
+
+.scrapbook {
+  --sb-denim: #27406a;
+  --sb-ballpoint: #2b57a7;
+  --sb-cherry: #b4262c;
+  --sb-cherry-dark: #8f1b21;
+  --sb-mango: #e3b62f;
+  --sb-mango-dark: #cf9f1b;
+  --sb-frog: #a9bd6a;
+  --sb-sky: #c3d5e6;
+  --sb-milk: #f8f9f6;
+  --sb-ink: #17223b;
+  --sb-ink-quiet: #46516a;
+  --sb-button: #dbe2e6;
+
+  /* Big moments, the blob talking, and everything you read while walking. */
+  --sb-big: "Dela Gothic One", "sb-big-wait", system-ui, sans-serif;
+  --sb-hand: "Darumadrop One", "sb-hand-wait", system-ui, sans-serif;
+  --sb-ui: "Zen Maru Gothic", "sb-ui-wait", system-ui, sans-serif;
+  --sb-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color: var(--sb-ink);
+  font: 500 16px/1.4 var(--sb-ui);
+  -webkit-text-size-adjust: 100%;
+}
+/* Every `font` below sets ligatures back on, and Darumadrop's "fi" reads as an H. */
+.scrapbook, .scrapbook * { font-variant-ligatures: none !important; }
+.scrapbook :focus-visible {
+  outline: 3px solid var(--sb-mango);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--sb-ink);
+}
+.scrapbook ::selection { background: var(--sb-mango); color: var(--sb-ink); }
+
+/* Denim: the weave is two gradients, the cloudiness one small baked tile. */
+.sb-cloth {
+  background-color: var(--sb-denim);
+  background-image:
+    repeating-linear-gradient(48deg, rgb(255 255 255 / 0.085) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-42deg, rgb(5 12 32 / 0.16) 0 1px, transparent 1px 4px);
+}
+.sb-cloth[data-cloudy]::before { content: ""; position: absolute; inset: 0; background: url("./art/denim.webp") 0 0 / 260px 260px; }
+
+.sb-button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 54px;
+  padding: 6px 20px;
+  border-radius: 27px;
+  background: var(--sb-button);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s var(--sb-out), background 0.15s;
+}
+.scrapbook .sb-button[data-main] { flex: 1; background: var(--sb-cherry); color: #fff; }
+.sb-button[data-main]:not(:focus-visible) { outline: 1.5px dashed rgb(255 255 255 / 0.7); outline-offset: -6px; }
+.sb-button:active { transform: scale(0.96); }
+.sb-button:disabled { opacity: 0.6; cursor: default; }
+@media (hover: hover) {
+  .sb-button:hover:not(:disabled) { background: #ccd5da; }
+  .scrapbook .sb-button[data-main]:hover:not(:disabled) { background: var(--sb-cherry-dark); }
+}
+
+/* Something the blob says. */
+.sb-say {
+  width: fit-content;
+  max-width: 270px;
+  padding: 10px 15px;
+  border-radius: 20px 20px 20px 5px;
+  background: var(--sb-milk);
+  box-shadow: 0 4px 10px rgb(8 16 38 / 0.28);
+  font: 400 18px/1.25 var(--sb-hand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrapbook, .scrapbook * { animation: none !important; transition: none !important; }
+}

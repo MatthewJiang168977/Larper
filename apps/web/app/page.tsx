@@ -5,7 +5,7 @@ import { demoEnabled } from "@/components/auth/demo-account";
 import { TryDemoButton } from "@/components/auth/try-demo";
 import { LarperLanding } from "@/components/larper-os/landing";
 import { OSButton, OSMenuBar, OSWindow, osPrimaryButtonClass } from "@/components/larper-os/primitives";
-import { QuestHome } from "@/components/quest/quest-home";
+import { Home as SignedInHome } from "@/components/quest/home";
 import { TrackLanding } from "@/components/track-landing";
 
 // The page comes in two parts: the static shell, then what depends on who's asking. If the
@@ -59,7 +59,7 @@ export default function Home() {
         </Show>
 
         <Show when="signed-in">
-          <QuestHome />
+          <SignedInHome />
         </Show>
         <span id={SECOND_PART} hidden />
       </Suspense>

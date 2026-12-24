@@ -7,6 +7,8 @@ build is in `restricted` sign-up mode, as production is.
 Tests find things by role and accessible name (`screens.ts`), so a new look runs the same tests.
 A name changes there only when the product's wording changes.
 
+`NEXT_PUBLIC_LOOK=scrapbook pnpm test:e2e` runs them on the scrapbook look. CI runs both.
+
 ## CORS
 
 The web app calls the API from another origin, so a browser asks permission first (a

@@ -37,11 +37,11 @@ const deckItem = (p: PlaceView): DeckItem => ({ place: p, score: 0.5, reasons })
 const CHECKIN_RADIUS_M = 75;
 const MAX_ACCURACY_BONUS_M = 50;
 
-const MOVES: Record<string, { from: QuestStatus; to: QuestStatus }> = {
-  accept: { from: "offered", to: "accepted" },
-  skip: { from: "offered", to: "skipped" },
-  "not-today": { from: "accepted", to: "skipped" },
-  complete: { from: "accepted", to: "completed" },
+const MOVES: Record<string, { from: QuestStatus[]; to: QuestStatus }> = {
+  accept: { from: ["offered"], to: "accepted" },
+  skip: { from: ["offered"], to: "skipped" },
+  "not-today": { from: ["offered", "accepted"], to: "skipped" },
+  complete: { from: ["accepted"], to: "completed" },
 };
 
 class Refusal extends Error {
@@ -143,7 +143,7 @@ export class LarperApi {
   private move(questId: string, action: string, at: { lat: number; lng: number; accuracy?: number } | null) {
     const quest = this.quest;
     const { from, to } = MOVES[action];
-    if (quest?.id !== questId || quest.status !== from) throw new Refusal(409, { message: `can't ${action} this quest` });
+    if (quest?.id !== questId || !from.includes(quest.status)) throw new Refusal(409, { message: `can't ${action} this quest` });
     let simulated = {};
     if (action === "complete") {
       if (!at) throw new Refusal(400, { message: "lat and lng are required" });
