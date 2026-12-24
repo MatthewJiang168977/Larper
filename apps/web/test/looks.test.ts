@@ -7,7 +7,8 @@ const LOOKS = "components/looks";
 const files = readdirSync(LOOKS, { recursive: true, encoding: "utf8" }).map((f) => join(LOOKS, f));
 const code = files.filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).map((f) => [f, readFileSync(f, "utf8")] as const);
 const css = files.filter((f) => f.endsWith(".css")).map((f) => [f, readFileSync(f, "utf8")] as const);
-const LIVE_FILTER = /(?<![\w-])(-webkit-)?(backdrop-)?filter\s*[:=]|(?<![\w-])(webkit)?backdropFilter\s*:|<filter\b/i;
+// "none" switches one off. A .ts file has no styles in it, and a map's layers have filters of their own.
+const LIVE_FILTER = /(?<![\w-])(-webkit-)?(backdrop-)?filter\s*[:=](?!\s*none)|(?<![\w-])(webkit)?backdropFilter\s*:|<filter\b/i;
 
 // A look draws what useQuestScreen returns. Reaching the API itself would give it rules of its own.
 describe("looks", () => {
@@ -19,7 +20,7 @@ describe("looks", () => {
   });
 
   // They redraw on every frame and stutter on a phone: the cut-out edges are baked into the art.
-  it.each([...css, ...code])("%s has no live filters", (_, source) => {
+  it.each([...css, ...code.filter(([f]) => f.endsWith(".tsx"))])("%s has no live filters", (_, source) => {
     expect(source).not.toMatch(LIVE_FILTER);
   });
 });

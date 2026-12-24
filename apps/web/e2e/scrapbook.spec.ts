@@ -64,6 +64,20 @@ test("a backup can be looked at from the list and from the map", async ({ page }
   }
 });
 
+test("the map opens flat, its pins say which is which, and 3D is a button", async ({ page }) => {
+  await page.goto("/");
+  const quest = questScreen(page);
+  await expect(quest.leads).toContainText("backups nearby, not today's quest.");
+  await quest.accept.click();
+  await expect(quest.pin(RECORD_SHOP.name)).toHaveAccessibleName(`${RECORD_SHOP.name}, today's quest`);
+  const backup = quest.pin(TEA_COUNTER.name);
+  const number = (await backup.textContent())!;
+  await expect(backup).toHaveAccessibleName(`${number}. ${TEA_COUNTER.name}, a backup`);
+  await expect(page.getByRole("img", { name: "you are here" })).toBeVisible();
+  await button(page, "Switch to 3D view").click();
+  await expect(button(page, "Switch to flat 2D view")).toBeVisible();
+});
+
 test("accepting starts the wavy line, and it follows them there", async ({ page }) => {
   test.skip(!phone(page), "it's on the phone's map card");
   await page.goto("/");
@@ -107,7 +121,13 @@ for (const size of SIZES) {
     await expect(quest.place(RECORD_SHOP.name)).toBeVisible();
     await inReach("not today", "accept quest");
 
-    // There's more below, and it says so. The name stays while the rest scrolls.
+    // There's more below, and it says so, in a row of its own: over nothing, and under nothing.
+    const [facts, more, no] = await Promise.all([
+      page.getByRole("group", { name: "Place details" }), page.getByRole("button", { name: /^more/ }), button(page, "not today"),
+    ].map(async (part) => (await part.boundingBox())!));
+    expect(more.y).toBeGreaterThanOrEqual(facts.y + facts.height);
+    expect(more.y + more.height).toBeLessThanOrEqual(no.y);
+    // The name stays while the rest scrolls.
     await page.getByRole("button", { name: /^more/ }).click();
     await expect(page.getByRole("button", { name: /^more/ })).toBeHidden();
     await quest.leads.getByRole("button").last().scrollIntoViewIfNeeded();
@@ -161,8 +181,7 @@ for (const [state, reach] of Object.entries(STATES)) {
     await expect(questScreen(page).place(RECORD_SHOP.name)).toBeVisible();
     await reach(page);
     await page.mouse.move(0, 0);
-    // Today's map, until scrapbook has its own: its numbered pins are named after the place alone.
-    await expectNoViolations(page, { except: [".sb-map"] });
+    await expectNoViolations(page);
     await expectContrast(page);
   });
 }

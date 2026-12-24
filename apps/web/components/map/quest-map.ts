@@ -15,6 +15,8 @@ export interface QuestMapProps {
   bottomInset: number;
   /** Pixels covered on the right (the open sheet on a wide screen: pins go left of it). */
   rightInset?: number;
+  /** How far down pins start, clear of what sits on the map's top. Default 90. */
+  topInset?: number;
   /** The open sheet covers the map's bottom edge (a phone's full sheet): what sits there is hidden. */
   bottomCovered?: boolean;
   /**

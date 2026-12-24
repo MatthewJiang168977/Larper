@@ -8,6 +8,7 @@ import { homeBearingAt } from "@/lib/regions";
 import { haloDiameterPx } from "./accuracy-halo";
 import { BUILDINGS_3D, buildingVisibility, journalStyle } from "./journal-style";
 import type { MapPhase } from "./map-daylight";
+import type { PlaceView } from "@/lib/api";
 import type { QuestMapProps } from "./quest-map";
 import { spreadPins } from "./spread-pins";
 
@@ -22,8 +23,8 @@ export const MAX_PITCH = 60;
 
 // Keep pins clear of the sheet, but never give up more than 45% of the screen to it.
 // Open on a wide screen, the sheet covers the right instead (pins go left of it).
-export function sheetPadding(bottomInset: number, containerHeight: number, rightInset = 0) {
-  return { top: 90, bottom: Math.min(bottomInset + 30, containerHeight * 0.45), left: 60, right: Math.max(60, rightInset) };
+export function sheetPadding(bottomInset: number, containerHeight: number, rightInset = 0, topInset = 90) {
+  return { top: topInset, bottom: Math.min(bottomInset + 30, containerHeight * 0.45), left: 60, right: Math.max(60, rightInset) };
 }
 
 // Whether a point on screen sits in the visible part: inside the container minus the
@@ -106,6 +107,19 @@ function nameLabel(name: string) {
   label.setAttribute("aria-hidden", "true");
   return label;
 }
+
+export interface PinLook {
+  className: string;
+  content: string | Node;
+  /** What a screen reader calls it. Any text in `content` has to be in here too (WCAG 2.5.3). */
+  label: string;
+  description?: string;
+}
+/** How a pin looks: `lead` is its number in the list, or null for today's quest. */
+export type DrawPin = (place: PlaceView, lead: number | null) => PinLook;
+const todaysPin: DrawPin = ({ name }, lead) => lead === null
+  ? { className: "pin-quest", content: flagIcon(), label: name }
+  : { className: "pin-lead", content: String(lead), label: name, description: `lead ${lead}` };
 
 type LngLat = { lat: number; lng: number };
 type Padding = ReturnType<typeof sheetPadding>;
@@ -194,8 +208,9 @@ function allowRotation(map: MLMap, on: boolean) {
 }
 
 export default function MapLibreQuestMap({
-  me, quest, deck, selectedId, onSelect, bottomInset, rightInset = 0, bottomCovered = false,
+  me, quest, deck, selectedId, onSelect, bottomInset, rightInset = 0, topInset, bottomCovered = false,
   controlsHost, initialStyle = journalStyle, palette, onMeElement,
+  startView = "3d", viewLayers = buildingVisibility, drawPin = todaysPin, onMap,
 }: QuestMapProps & {
   /** Base style for maps with a fixed palette. Read when the map mounts. */
   initialStyle?: StyleSpecification;
@@ -203,12 +218,22 @@ export default function MapLibreQuestMap({
   palette?: { mode: MapPhase; style: StyleSpecification };
   /** The "you are here" pin's element once it exists (null when the map goes), for callers that draw their own marker in it. */
   onMeElement?: (el: HTMLElement | null) => void;
+  /** Read when the map mounts. */
+  startView?: MapView;
+  /** Which of the style's layers each view shows. Keep it a stable function: a new one is applied at once. */
+  viewLayers?: (view: MapView) => Record<string, "visible" | "none">;
+  /** Keep it a stable function: a new one redraws the pins. */
+  drawPin?: DrawPin;
+  /** The map once it exists (null when it goes), for what only one look does with it. */
+  onMap?: (map: MLMap | null) => void;
 }) {
   const paletteStyle = palette?.style;
   const onMeElementRef = useRef(onMeElement);
+  const onMapRef = useRef(onMap);
   useEffect(() => {
     onMeElementRef.current = onMeElement;
-  }, [onMeElement]);
+    onMapRef.current = onMap;
+  }, [onMeElement, onMap]);
   const markerDescriptionId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -221,7 +246,7 @@ export default function MapLibreQuestMap({
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const onSelectRef = useRef(onSelect);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<MapView>("3d");
+  const [view, setView] = useState<MapView>(startView);
   // Latest position without making camera moves depend on GPS updates (a jittery fix
   // shouldn't yank the camera), and which quest has had its establishing shot. The
   // view is read the same way, so switching it doesn't replay a fly-to.
@@ -231,6 +256,7 @@ export default function MapLibreQuestMap({
   // change alone mustn't replay the fly-to (that reset zoom and tilt on every resize).
   const bottomInsetRef = useRef(bottomInset);
   const rightInsetRef = useRef(rightInset);
+  const topInsetRef = useRef(topInset);
   const framedQuestRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -239,7 +265,8 @@ export default function MapLibreQuestMap({
     viewRef.current = view;
     bottomInsetRef.current = bottomInset;
     rightInsetRef.current = rightInset;
-  }, [onSelect, me, view, bottomInset, rightInset]);
+    topInsetRef.current = topInset;
+  }, [onSelect, me, view, bottomInset, rightInset, topInset]);
 
   // Create the map once. maplibre-gl touches window, so it's imported client-side only.
   useEffect(() => {
@@ -254,13 +281,15 @@ export default function MapLibreQuestMap({
         style: paletteStyle ? { ...paletteStyle, transition: { duration: 0, delay: 0 } } : initialStyle,
         center: [me.lng, me.lat],
         zoom: 15.6,
-        pitch: PITCH,
+        pitch: startView === "3d" ? PITCH : 0,
         bearing: homeBearingAt(me.lat, me.lng),
-        maxPitch: MAX_PITCH,
+        maxPitch: startView === "3d" ? MAX_PITCH : 0,
         attributionControl: { compact: true },
       });
+      if (startView === "2d") allowRotation(map, false);
       mapRef.current = map;
       appliedPaletteRef.current = paletteStyle;
+      onMapRef.current?.(map);
       setReady(true);
     })();
     return () => {
@@ -268,6 +297,7 @@ export default function MapLibreQuestMap({
       // A remount (Fast Refresh) keeps state: without this, ready stays true and the
       // marker effects never re-run for the new map.
       setReady(false);
+      onMapRef.current?.(null);
       mapRef.current?.remove();
       mapRef.current = null;
       meMarkerRef.current = null;
@@ -288,8 +318,12 @@ export default function MapLibreQuestMap({
     const apply = () => {
       // Leave the tile sources and the user's 2D/3D layout in place.
       for (const layer of paletteStyle.layers) {
-        if (!("paint" in layer)) continue;
         const priorLayer = previous.layers.find(({ id }) => id === layer.id);
+        // A palette can have its own pictures. What's visible is up to the view (below).
+        const icon = "layout" in layer ? (layer.layout as Record<string, unknown> | undefined)?.["icon-image"] : undefined;
+        const priorIcon = priorLayer && "layout" in priorLayer ? (priorLayer.layout as Record<string, unknown> | undefined)?.["icon-image"] : undefined;
+        if (JSON.stringify(icon) !== JSON.stringify(priorIcon)) map.setLayoutProperty(layer.id, "icon-image", icon as never);
+        if (!("paint" in layer)) continue;
         const priorPaint = priorLayer && "paint" in priorLayer ? priorLayer.paint : undefined;
         for (const [name, value] of Object.entries(layer.paint ?? {})) {
           const oldValue = priorPaint?.[name as keyof typeof priorPaint];
@@ -362,7 +396,7 @@ export default function MapLibreQuestMap({
     }
     if (centeredOnRef.current === key) return;
     centeredOnRef.current = key;
-    const padding = sheetPadding(bottomInsetRef.current, map.getContainer().clientHeight, rightInsetRef.current);
+    const padding = sheetPadding(bottomInsetRef.current, map.getContainer().clientHeight, rightInsetRef.current, topInsetRef.current);
     map.jumpTo({ ...viewCamera(viewRef.current, homeBearingAt(me.lat, me.lng)), center: [me.lng, me.lat], padding });
   }, [ready, me.lat, me.lng, quest, deck]);
 
@@ -371,16 +405,17 @@ export default function MapLibreQuestMap({
     const lib = libRef.current;
     const map = mapRef.current;
     if (!ready || !lib || !map) return;
-    const add = (cls: string, content: string | Node, p: { id: string; name: string; lat: number; lng: number }) => {
-      const { root, pin } = pinElement(`${cls} hit-target`, content, p.name, () => onSelectRef.current(p.id));
+    const add = (p: PlaceView, lead: number | null) => {
+      const { className, content, label, description: more } = drawPin(p, lead);
+      const { root, pin } = pinElement(`${className} hit-target`, content, label, () => onSelectRef.current(p.id));
       pin.addEventListener("keydown", (e) => pinKey(e as KeyboardEvent, p.id));
       pin.addEventListener("focus", () => showFocused(p));
       pin.after(nameLabel(p.name));
-      if (typeof content === "string") {
+      if (more) {
         const description = document.createElement("span");
         description.id = `${markerDescriptionId}-${p.id}`;
         description.className = "sr-only";
-        description.textContent = `lead ${content}`;
+        description.textContent = more;
         root.appendChild(description);
         pin.setAttribute("aria-describedby", description.id);
       }
@@ -408,13 +443,13 @@ export default function MapLibreQuestMap({
     // bearing stay). Arrow keys select the pin too, and that fly-to takes over.
     const showFocused = (p: { lat: number; lng: number }) => {
       const el = map.getContainer();
-      const padding = sheetPadding(bottomInsetRef.current, el.clientHeight, rightInsetRef.current);
+      const padding = sheetPadding(bottomInsetRef.current, el.clientHeight, rightInsetRef.current, topInsetRef.current);
       if (!inView(map.project([p.lng, p.lat]), el.clientWidth, el.clientHeight, padding)) {
         map.easeTo({ center: [p.lng, p.lat], padding, duration: 450, essential: false });
       }
     };
-    const markers = deck.map((d, i) => add("pin-lead", String(i + 1), d.place));
-    if (quest) markers.push(add("pin-quest", flagIcon(), quest.place));
+    const markers = deck.map((d, i) => add(d.place, i + 1));
+    if (quest) markers.push(add(quest.place, null));
     // Place the quest at its actual location first, then give each lead the nearest
     // free spot. Offsets change with projection, while the camera uses real locations.
     const ordered = quest ? [markers[markers.length - 1], ...markers.slice(0, -1)] : markers;
@@ -439,7 +474,7 @@ export default function MapLibreQuestMap({
       map.off("resize", layout);
       markers.forEach((m) => m.marker.remove());
     };
-  }, [ready, quest, deck, markerDescriptionId]);
+  }, [ready, quest, deck, markerDescriptionId, drawPin]);
 
   // Focus: highlight the pin and fly to it, leaving room for the sheet.
   useEffect(() => {
@@ -450,7 +485,7 @@ export default function MapLibreQuestMap({
     const map = mapRef.current;
     const target = [quest?.place, ...deck.map((d) => d.place)].find((p) => p?.id === selectedId);
     if (!ready || !map || !target) return;
-    const padding = sheetPadding(bottomInsetRef.current, map.getContainer().clientHeight, rightInsetRef.current);
+    const padding = sheetPadding(bottomInsetRef.current, map.getContainer().clientHeight, rightInsetRef.current, topInsetRef.current);
     const home = homeBearingAt(meRef.current.lat, meRef.current.lng);
     const camera = { ...viewCamera(viewRef.current, home), duration: 1600, essential: false }; // respects prefers-reduced-motion
 
@@ -504,7 +539,7 @@ export default function MapLibreQuestMap({
     if (map.isMoving()) return; // true for camera animations as well as gestures
     const target = [quest?.place, ...deck.map((d) => d.place)].find((p) => p?.id === selectedId);
     const el = map.getContainer();
-    const padding = sheetPadding(bottomInset, el.clientHeight, rightInset);
+    const padding = sheetPadding(bottomInset, el.clientHeight, rightInset, topInset);
     if (target && !inView(map.project([target.lng, target.lat]), el.clientWidth, el.clientHeight, padding)) {
       map.easeTo({ center: [target.lng, target.lat], padding, duration: 450, essential: false });
     }
@@ -549,7 +584,7 @@ export default function MapLibreQuestMap({
     const map = mapRef.current;
     if (!ready || !map) return;
     const apply = () => {
-      for (const [id, visibility] of Object.entries(buildingVisibility(view))) {
+      for (const [id, visibility] of Object.entries(viewLayers(view))) {
         if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visibility);
       }
     };
@@ -561,7 +596,7 @@ export default function MapLibreQuestMap({
     return () => {
       map.off("load", apply);
     };
-  }, [ready, view]);
+  }, [ready, view, viewLayers]);
 
   // The compass: its needle always points to true north (it turns against the bearing),
   // and a click puts the map north-up at the view's tilt, however it was turned or

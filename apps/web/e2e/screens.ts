@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 /** The look the app under test is built in (`NEXT_PUBLIC_LOOK`). Only some names differ. */
 export const SCRAPBOOK = process.env.NEXT_PUBLIC_LOOK === "scrapbook";
 
+const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 export function questScreen(page: Page) {
@@ -31,7 +32,10 @@ export function questScreen(page: Page) {
     /** Says the map is somewhere the person isn't. */
     standIn: page.getByRole("region", { name: "Map area" }),
     leads: card.getByRole("navigation", { name: SCRAPBOOK ? "Backups nearby" : "Leads" }),
-    pin: (name: string) => map.getByRole("button", { name, exact: true }),
+    /** Scrapbook's say what they are too: "Tea Counter, today's quest", "2. Tea Counter, a backup". */
+    pin: (name: string) => map.getByRole("button", SCRAPBOOK
+      ? { name: new RegExp(`^(${literally(name)}, today's quest|\\d+\\. ${literally(name)}, a backup)$`) }
+      : { name, exact: true }),
     /** Opens the details, unless they already are (a wide screen starts with them open). */
     async openDetails() {
       if (SCRAPBOOK) return; // on the card already

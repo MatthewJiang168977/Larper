@@ -104,7 +104,7 @@ export function scrapbookStyle(C: Palette, origin: string, o: ScrapbookOptions):
       omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
       me: { type: "geojson", data: { type: "MultiPoint", coordinates: Object.values(PLACES).map(({ me }) => me) } },
     },
-    sprite: `${origin}/lab/map/ink`,
+    sprite: `${origin}/scrapbook/ink`,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     // MapLibre draws these itself, so there are no font files to convert and host.
     "font-faces": {

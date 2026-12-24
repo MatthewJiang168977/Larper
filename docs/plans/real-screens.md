@@ -254,8 +254,15 @@ That drops part of #192, so it needs the owner's OK. **The owner approved the
 prototype, and `useQuestScreen` is merged (#211), so PR 1 can start.**
 
 The position dot and accuracy halo stay under the blob, so the map stays right. OpenStreetMap's credit
-stays visible. `map-contrast.test.ts` gains scrapbook's palettes and checks labels against the darkest and
-lightest color in each pattern, not just the base color.
+stays visible.
+
+**As built (PR 1b):** `components/looks/scrapbook/map-style.ts` holds one style with every view's layers, and
+the 3D button only shows and hides them. `map-style.test.ts` checks names against every flat color they cross
+and against their halo, which is what carries them over the drawn tiles. The palette changes with the time of
+day in one step, not little by little: on the way to night a street's ink and its ground would pass through
+the same color. Today's quest is its sticker, and the backups are numbered as in the card's list. A phone that
+draws under 25 frames a second while the map is being moved gets the flat colors until the page is reloaded.
+Not 30: that is what a phone in low-power mode draws at when nothing is wrong.
 
 ### Speed
 

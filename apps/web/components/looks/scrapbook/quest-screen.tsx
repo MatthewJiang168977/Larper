@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { preload } from "react-dom";
 import { DEMO_REASONS } from "@/components/quest/demo-notice";
+import type { MapPhase } from "@/components/map/map-daylight";
 import type { QuestScreenModel, StateMessage } from "@/components/quest/use-quest-screen";
 import { useProgress } from "@/components/quest/use-progress";
 import { humanize } from "@/components/quest/why-lines";
@@ -17,7 +18,7 @@ import { Dock } from "./dock";
 import { FinishedCard } from "./finished-card";
 import { Mascot } from "./mascot";
 import { Progress } from "./progress";
-import { distanceWords, Note, PosterFrame, QuestActions, QuestCard } from "./quest-card";
+import { distanceWords, Note, PosterFrame, QuestActions, QuestCard, standsIn } from "./quest-card";
 import "./fonts.css";
 import "./tokens.css";
 import "./quest-screen.css";
@@ -30,7 +31,12 @@ const FONTS = [
   new URL("./fonts/zen-700-basic.woff2", import.meta.url),
 ].map(String);
 
-const QuestMap = dynamic(() => import("@/components/map/larper-os-quest-map"), { ssr: false });
+const QuestMap = dynamic(() => import("./quest-map"), { ssr: false });
+
+/** Half a sticker below what the blob says over the map. */
+const UNDER_BUBBLE = 152;
+/** The map's credit, above the sheet. quest-map.css puts it back down on the sheet. */
+const CREDIT = 24;
 
 type Side = "card" | "map";
 
@@ -58,8 +64,28 @@ function useIdleAfter(ready: boolean) {
   return idle;
 }
 
+/** How much of the bottom of the map the sheet covers, which changes with what's in it. */
+function useCovered(sheet: HTMLElement | null) {
+  const [covered, setCovered] = useState(260);
+  useEffect(() => {
+    const screen = sheet?.offsetParent;
+    if (!sheet || !screen) return;
+    const measure = () => setCovered(Math.round(screen.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top));
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(sheet);
+    sizes.observe(screen);
+    return () => sizes.disconnect();
+  }, [sheet]);
+  return covered;
+}
+
 /** Scrapbook's quest screen (#192). What it shows and does is useQuestScreen's. */
-export function ScrapbookQuestScreen({ screen, previewControls }: { screen: QuestScreenModel; previewControls?: React.ReactNode }) {
+export function ScrapbookQuestScreen({ screen, previewControls, mapPhase }: {
+  screen: QuestScreenModel;
+  previewControls?: React.ReactNode;
+  /** The map's time of day, for the preview. Without it, the real one. */
+  mapPhase?: MapPhase;
+}) {
   for (const href of FONTS) preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   const { shown, quest, deck, selectedId, loc } = screen;
   const wide = useWide();
@@ -78,6 +104,8 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
   // The cloth's pictures wait for a quiet moment: loading and painting them would hold up the quest.
   const quiet = useIdleAfter(true);
   const progress = useProgress(screen);
+  const [sheet, setSheet] = useState<HTMLElement | null>(null);
+  const covered = useCovered(sheet);
   const main = useRef<HTMLElement>(null);
 
   const backup = deck.find((d) => d.place.id === selectedId && d.place.id !== quest?.place.id);
@@ -143,13 +171,13 @@ export function ScrapbookQuestScreen({ screen, previewControls }: { screen: Ques
       ) : (
         <>
           <Top notice={<Notices screen={screen} />} />
-          {item && <MapSheet screen={screen} item={item} line={line} progress={progress} onCard={() => turn("card")} onNo={() => ask(true)} />}
+          {item && <MapSheet screen={screen} item={item} line={line} progress={progress} onCard={() => turn("card")} onNo={() => ask(true)} ref={setSheet} />}
         </>
       )}
       {loc && screen.showMap && (idle || mapOpened) && (
         <div className="sb-map" inert={side !== "map" && !wide}>
           <div ref={setControls} className="sb-map-controls" />
-          <QuestMap me={loc} quest={quest} deck={deck} selectedId={selectedId} onSelect={screen.select} bottomInset={wide ? 0 : 260} controlsHost={controls} />
+          <QuestMap me={loc} quest={quest} deck={deck} selectedId={selectedId} onSelect={screen.select} bottomInset={wide ? 0 : covered + CREDIT} topInset={wide ? 90 : UNDER_BUBBLE} controlsHost={controls} standIn={standsIn(screen)} phase={mapPhase} />
         </div>
       )}
     </Frame>
@@ -280,20 +308,21 @@ function WarmType() {
   return <div className="sb-warm" aria-hidden="true">{TYPE.slice(0, ready).map((font) => <span key={font} style={{ font }}>about 9 min</span>)}</div>;
 }
 
-function MapSheet({ screen, item, line, progress, onCard, onNo }: {
+function MapSheet({ screen, item, line, progress, onCard, onNo, ref }: {
   screen: QuestScreenModel;
   item: QuestView | DeckItem;
   line: BlobLine;
   progress: number | null;
   onCard: () => void;
   onNo: () => void;
+  ref: React.Ref<HTMLElement>;
 }) {
   const { place } = item;
   const quest = item === screen.quest ? screen.quest : null;
   return (
     <>
       <div className="sb-talk"><Blob line={line} /></div>
-      <section className="sb-sheet" aria-label={quest ? "Quest details" : "Backup details"}>
+      <section ref={ref} className="sb-sheet" aria-label={quest ? "Quest details" : "Backup details"}>
         <h1 tabIndex={-1}>{place.name}</h1>
         <p className="sb-sub">
           <span>{distanceWords(screen, place) ?? humanize(place.category)}</span>

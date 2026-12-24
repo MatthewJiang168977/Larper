@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PLACE_TYPE_TAGS } from "@/components/quest/place-types";
 import { ScrapbookQuest } from "@/components/quest/scrapbook-home";
+import type { MapPhase } from "@/components/map/map-daylight";
 import type { LocationState } from "@/hooks/use-location";
 import { ApiError, type DeckItem, type PlaceView, type QuestView, type Survey, type Today, type useApi } from "@/lib/api";
 import { center, deck, quest } from "../quest-fixture-data";
@@ -75,7 +76,7 @@ const states: Record<string, State> = {
   ])),
 };
 
-function Fixture({ state, controls }: { state: State; controls: React.ReactNode }) {
+function Fixture({ state, controls, phase }: { state: State; controls: React.ReactNode; phase?: MapPhase }) {
   const current = useRef<QuestView>({
     ...quest, place: state.place ?? tea, status: state.status ?? "offered", wasOpen: null, worthIt: null,
     reasons: { liked: ["matcha"], rarest: { tag: "hojicha", nearby: 2 }, indie: true },
@@ -108,16 +109,22 @@ function Fixture({ state, controls }: { state: State; controls: React.ReactNode 
     if (path.endsWith("/not-today")) current.current = { ...now, id: "next", status: "offered", place: backups[0].place };
     return null as T;
   }, [state]);
-  return <ScrapbookQuest api={api} location={location} previewControls={controls} />;
+  return <ScrapbookQuest api={api} location={location} previewControls={controls} mapPhase={phase} />;
 }
 
-export function ScrapbookFixture({ state: first }: { state?: string }) {
+const PHASES: MapPhase[] = ["dawn", "day", "golden", "dusk", "night"];
+
+export function ScrapbookFixture({ state: first, time }: { state?: string; time?: string }) {
   const [name, setName] = useState(first && Object.hasOwn(states, first) ? first : "offered");
+  const [phase, setPhase] = useState(PHASES.find((p) => p === time));
   return (
-    <Fixture key={name} state={states[name]} controls={
+    <Fixture key={name} state={states[name]} phase={phase} controls={<>
       <select aria-label="sample quest" value={name} onChange={(e) => setName(e.target.value)}>
         {Object.keys(states).map((s) => <option key={s}>{s}</option>)}
       </select>
-    } />
+      <select aria-label="time of day on the map" value={phase ?? "now"} onChange={(e) => setPhase(PHASES.find((p) => p === e.target.value))}>
+        {["now", ...PHASES].map((p) => <option key={p}>{p}</option>)}
+      </select>
+    </>} />
   );
 }

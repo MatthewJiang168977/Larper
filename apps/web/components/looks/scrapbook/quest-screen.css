@@ -79,8 +79,9 @@
 .sb-scroller .sb-poster { position: sticky; z-index: 2; top: calc(var(--sb-strip) - var(--sb-poster)); height: var(--sb-poster); }
 .sb-scroller .sb-title { position: sticky; z-index: 1; top: var(--sb-strip); padding-bottom: 6px; background: var(--sb-milk); }
 .sb-inside { padding: 4px 18px 18px; }
-.sb-more { position: absolute; right: 14px; bottom: 6px; display: none; min-height: 32px; padding: 0 13px; border-radius: 16px; background: var(--sb-ink); color: var(--sb-milk); font-size: 14px; font-weight: 700; cursor: pointer; }
-.sb-more::after { content: ""; position: absolute; inset: -6px; }
+/* In a row of its own under what scrolls, so it never covers any of it. */
+.sb-more { position: relative; display: none; flex: none; align-self: center; height: 28px; padding: 0 14px; border-radius: 14px; background: var(--sb-ink); color: var(--sb-milk); font-size: 14px; font-weight: 700; cursor: pointer; }
+.sb-more::after { content: ""; position: absolute; inset: -12px -10px -4px; }
 .sb-foot { flex: none; padding: 4px 18px 14px; }
 .sb-actions { display: flex; gap: 8px; }
 .sb-button[data-wide] { flex: 1; }
@@ -96,8 +97,6 @@
 .sb-card:has(.sb-foot .sb-note) .sb-view { min-height: 0; }
 @media (max-height: 600px) {
   .sb-column:has(.sb-foot .sb-note) .sb-hi { display: none; }
-  /* Over the label, not the closing time across from it. */
-  .sb-more { right: auto; left: 14px; }
   .sb-facts { display: flow-root; }
   .scrapbook .sb-facts h2 { float: left; font-size: 17px; }
   .scrapbook .sb-facts > p { padding-top: 3px; font-size: 12px; text-align: right; }
@@ -223,5 +222,5 @@ button.sb-tag::after { content: ""; position: absolute; inset: -7px 0; }
   .sb-quest:is([data-side="both"], [data-waiting]) .sb-dock { left: 230px; }
 }
 
-.sb-preview { position: absolute; z-index: 20; top: calc(8px + env(safe-area-inset-top)); left: 130px; }
-.sb-preview select { width: 110px; height: 34px; padding: 0 8px; border: 1px solid var(--sb-ink); border-radius: 17px; background: #fff; color: var(--sb-ink); font-size: 13.5px; }
+.sb-preview { position: absolute; display: flex; gap: 4px; z-index: 20; top: calc(8px + env(safe-area-inset-top)); left: 130px; }
+.sb-preview select { width: 88px; height: 34px; padding: 0 8px; border: 1px solid var(--sb-ink); border-radius: 17px; background: #fff; color: var(--sb-ink); font-size: 13.5px; }
