@@ -130,6 +130,13 @@ describe("Clerk, themed only", () => {
     expect(JSON.stringify(larperOsLocalization.signUp?.start)).not.toMatch(/invited/);
   });
 
+  it("tells an invited person what's left, not \"Fill in missing fields\", and doesn't call it the last step", () => {
+    const { title, subtitle } = larperOsLocalization.signUp?.continue ?? {};
+    expect(title).toBe("finish your account");
+    expect(subtitle).toBe("almost in. just fill this out.");
+    expect(subtitle).not.toMatch(/last|final|one more/);
+  });
+
   it("says sign-ups are invite-only in Larper's words, with no waitlist or date promised", () => {
     const r = larperOsLocalization.signUp?.restrictedAccess;
     expect(r).toMatchObject({ title: "invite only, for now.", actionText: "already have an account?", actionLink: "sign in" });

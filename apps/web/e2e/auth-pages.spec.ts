@@ -3,13 +3,13 @@ import { demoApi, ready } from "./demo";
 import { expect, standAt, test } from "./fixtures";
 import { BLOCKS_AWAY, RECORD_SHOP } from "./mocks/larper-api";
 import { CLERK_FRONTEND_HOST } from "./mocks/origins";
-import { authScreen, landingScreen, questScreen } from "./screens";
+import { authScreen, landingScreen, questScreen, SCRAPBOOK } from "./screens";
 
 // What Larper puts around Clerk's forms. The forms themselves aren't drawn: see README.md.
 test.use({ signedIn: false });
 
 const PAGES = [
-  { path: "/sign-in", title: "sign in", form: "sign-in", intro: "welcome back. today's quest is waiting." },
+  { path: "/sign-in", title: "sign in", form: "sign-in", intro: SCRAPBOOK ? "oh, it's you. come in." : "welcome back. today's quest is waiting." },
   { path: "/sign-up", title: "new account", form: "sign-up", intro: "one quest a day, picked for you." },
 ] as const;
 

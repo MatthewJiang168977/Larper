@@ -1,0 +1,67 @@
+/* Scrapbook's landing page, laid out from #192's front door (docs/design/scrapbook/src/style.css). */
+.sb-front { --sb-edge: clamp(20px, 4vw, 64px); overflow-x: clip; background: #e7ebec; }
+.sb-front :is(h1, h2, h3) { font-family: var(--sb-big); font-weight: 400; text-wrap: balance; overflow-wrap: anywhere; }
+.sb-front-top, .sb-front-rest, .sb-front-loading { position: relative; isolation: isolate; color: var(--sb-milk); }
+.sb-front .sb-cloth::before, .sb-front-loading::before { z-index: -1; }
+
+.sb-front-brand { display: flex; align-items: center; gap: 10px; font: 400 26px/1.2 var(--sb-big); }
+.sb-front-hero { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1480px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) var(--sb-edge) 24px; }
+/* Three lines on a phone, also in a narrower font than its own: when the real one arrived and took
+   one more line, everything below jumped. "picked for you." is 8.1em wide, so 10.6vw just fits. */
+.sb-front-words h1 { margin-top: 20px; font-size: min(42px, 10.6vw); line-height: 1.04; letter-spacing: -0.02em; }
+.sb-front-words h1 span { display: block; text-wrap: balance; }
+.sb-front-words > p { max-width: 29em; margin: 18px 0 22px; color: #e3ebf3; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; }
+.sb-front-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+/* When the demo is refused, why goes on its own line, so the two buttons stay where they are. */
+.sb-front-actions > span { display: contents; }
+.scrapbook .sb-front-actions .sb-button { min-height: 60px; padding: 6px 24px; border-radius: 30px; }
+.scrapbook .sb-front-actions .sb-button:not(.sb-front-other) { background: var(--sb-cherry); color: #fff; font-size: 18px; }
+.sb-front-actions .sb-button:not(.sb-front-other):not(:focus-visible) { outline: 1.5px dashed rgb(255 255 255 / 0.7); outline-offset: -6px; }
+.scrapbook .sb-front-actions .sb-front-other { background: var(--sb-milk); color: var(--sb-ink); }
+@media (hover: hover) {
+  .scrapbook .sb-front-actions .sb-button:not(.sb-front-other):hover:not(:disabled) { background: var(--sb-cherry-dark); }
+  .scrapbook .sb-front-actions .sb-front-other:hover { background: #dbe2e6; }
+}
+/* Dimming it would take its words under 4.5:1. It's busy, not off. */
+.scrapbook .sb-front-actions .sb-button:disabled { opacity: 1; }
+.sb-front-error { order: 1; width: 100%; text-wrap: balance; padding: 8px 14px; border-radius: 14px; background: var(--sb-milk); color: var(--sb-ink); font-size: 15px; font-weight: 700; }
+
+/* Stickers keep their place before they load: each is sized by the page, not by its file. */
+.sb-front-pile { position: relative; aspect-ratio: 0.86; margin: 10px -10px 0; }
+.sb-front-pile img, .sb-front-sticker { position: absolute; max-width: none; translate: -50% -50%; }
+.sb-front-sticker img { display: block; width: 100%; height: 100%; max-width: none; }
+
+.sb-front-odd { padding: clamp(56px, 8vw, 112px) var(--sb-edge); }
+.sb-front-odd > * { max-width: 1352px; margin-inline: auto; }
+.sb-front :is(.sb-front-odd, .sb-front-fills) h2 { font-size: clamp(30px, 4vw, 56px); line-height: 1.1; letter-spacing: -0.015em; }
+.sb-front-odd ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 2.2vw, 32px); margin-top: clamp(28px, 3vw, 44px); padding: 0; list-style: none; }
+.sb-front-odd li { container-type: inline-size; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; min-height: 440px; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 18px; background: var(--sb-mango); }
+.sb-front-odd li[data-color="cherry"] { background: var(--sb-cherry); color: #fff; }
+.sb-front-odd li[data-color="frog"] { background: var(--sb-frog); }
+.sb-front-odd li > :is(h3, p) { position: relative; z-index: 1; text-align: right; }
+.sb-front-odd h3 { width: 64cqi; margin: 7cqi 6cqi 0 0; font-size: 9cqi; line-height: 1.14; }
+.sb-front-odd li p { width: 50cqi; margin: 0 6cqi 6cqi 0; font-size: max(15px, 4.3cqi); font-weight: 700; line-height: 1.35; }
+.sb-front-word { position: absolute; top: 0; left: 0; width: 50%; aspect-ratio: 150 / 430; }
+.sb-front-word img { display: block; width: 100%; height: 100%; }
+
+.sb-front-fills { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; max-width: 1480px; margin: 0 auto; padding: clamp(56px, 8vw, 110px) var(--sb-edge); }
+.sb-front-fills p { max-width: 30em; margin-top: 18px; color: #e3ebf3; font-size: 18px; line-height: 1.55; }
+.sb-front-page { position: relative; aspect-ratio: 1.35; overflow: hidden; border-radius: 14px; background: #dfe7ec; rotate: 1.5deg; box-shadow: 0 18px 40px rgb(5 12 32 / 0.45); }
+.sb-front-page-cloth { position: absolute; inset: 0; }
+.sb-front-page-cloth img { width: 100%; height: 100%; object-fit: cover; }
+.sb-front-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; max-width: 1480px; margin: 0 auto; padding: 0 var(--sb-edge) calc(26px + env(safe-area-inset-bottom)); color: #e3ebf3; font-weight: 700; }
+.sb-front-foot .sb-front-legal { margin-left: -17px; }
+
+.sb-front-loading { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 100svh; padding: calc(16px + env(safe-area-inset-top)) clamp(20px, 4vw, 64px); font-size: 18px; }
+.sb-front-loading h1 { font: inherit; }
+
+@media (min-width: 700px) {
+  .sb-front-hero { grid-template-columns: minmax(0, 0.96fr) minmax(0, 1fr); align-items: center; min-height: 760px; padding-block: 24px; }
+  .sb-front-words { display: flex; flex-direction: column; align-self: stretch; justify-content: center; align-items: flex-start; padding: 80px 0 40px; position: relative; }
+  .sb-front-words .sb-front-brand { position: absolute; top: 0; left: 0; }
+  .sb-front-words h1 { margin-top: 0; font-size: clamp(42px, 5.6vw, 88px); }
+  .sb-front-pile { width: min(100%, 610px); margin: 0 auto; }
+  .sb-front-odd ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sb-front-odd li { min-height: 0; aspect-ratio: 3 / 4.3; }
+  .sb-front-fills { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+}

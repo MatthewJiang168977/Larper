@@ -36,7 +36,11 @@ export default function config(phase: string): NextConfig {
       // The look the app is built in (docs/plans/real-screens.md, "The flag"). Unset, or
       // anything unknown: today's.
       ...(process.env.NEXT_PUBLIC_LOOK === "scrapbook" && {
-        resolveAlias: { "@/components/quest/home": "@/components/quest/home.scrapbook" },
+        resolveAlias: {
+          "@/components/quest/home": "@/components/quest/home.scrapbook",
+          "@/components/front/landing": "@/components/front/landing.scrapbook",
+          "@/components/front/auth": "@/components/front/auth.scrapbook",
+        },
       }),
       rules: {
         "*.css": {

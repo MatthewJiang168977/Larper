@@ -37,6 +37,8 @@ Each run is added to `test-results/quest-perf.jsonl` as it happens.
 The stand-in Clerk (`mocks/clerk-browser.js`) **draws no form**. `/sign-in` and `/sign-up` are
 tested with an empty space where Clerk's form goes. A green run says nothing about these. Check
 them on a Vercel preview with a real Clerk instance:
+Scrapbook's are at `/design-lab/auth?look=scrapbook` and `/design-lab/auth/sign-up?look=scrapbook`,
+with the flag off too. Those are Clerk's own forms, not a drawing of them.
 
 **Clerk's forms as drawn**
 - Fields, labels, "continue", "continue with Google" and the "or" divider exist and are named.
@@ -69,6 +71,5 @@ them on a Vercel preview with a real Clerk instance:
 
 ## Also not covered
 
-- axe doesn't judge contrast for text over a picture, such as the map credit on the wallpaper.
-- The landing page's "loading larper…" fallback.
+- axe doesn't judge contrast for text over a picture. `expectContrast` does, on the pages that call it.
 - Safari and Firefox.

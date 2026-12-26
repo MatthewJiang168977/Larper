@@ -44,11 +44,13 @@ test("each font is downloaded once, and only for a page in its look", async ({ c
   const own = /dela-|daruma-|zen-/;
   expect(fonts.some((f) => own.test(f))).toBe(SCRAPBOOK);
 
-  // The landing page is in Larper OS either way.
   await context.clearCookies({ name: /^__(session|client_uat)$/ });
-  fonts.length = 0;
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "sign in" })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  expect(fonts.filter((f) => own.test(f))).toEqual([]);
+  for (const path of ["/", "/sign-in"]) {
+    fonts.length = 0;
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: path === "/" ? "sign in" : "try the demo" })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(fonts.length, path).toBeGreaterThan(0);
+    expect(fonts.filter((f) => own.test(f) !== SCRAPBOOK), `${path}: another look's`).toEqual([]);
+  }
 });

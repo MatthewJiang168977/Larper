@@ -22,10 +22,12 @@ export function demoError(e: unknown): string {
 
 export function TryDemoButton({
   className,
+  errorClassName = "max-w-xs text-sm text-oxblood",
   redirectTo = "/",
   labels = { idle: "try the demo", busy: "starting the demo…" },
 }: {
   className?: string;
+  errorClassName?: string;
   redirectTo?: string;
   labels?: { idle: string; busy: string };
 }) {
@@ -69,7 +71,7 @@ export function TryDemoButton({
         {busy ? labels.busy : labels.idle}
       </button>
       {error && (
-        <span role="alert" className="max-w-xs text-sm text-oxblood">
+        <span role="alert" className={errorClassName}>
           {error}
         </span>
       )}
@@ -77,13 +79,16 @@ export function TryDemoButton({
   );
 }
 
-// For visitors without an invitation. Cream, not pool: sign-in's "continue" is the primary.
-export function DemoPanel({ signUpMode }: { signUpMode: string | undefined }) {
+export interface DemoPanelClasses { panel: string; button: string; error?: string }
+const OS_PANEL: DemoPanelClasses = { panel: "larper-os-auth-demo", button: "larper-os-button" };
+
+// For visitors without an invitation. Quieter than sign-in's "continue", which is the primary.
+export function DemoPanel({ signUpMode, classes = OS_PANEL }: { signUpMode: string | undefined; classes?: DemoPanelClasses }) {
   if (!demoEnabled(signUpMode)) return null;
   return (
-    <section aria-label="demo" className="larper-os-auth-demo">
+    <section aria-label="demo" className={classes.panel}>
       <p>just looking? try the shared demo, no account needed.</p>
-      <TryDemoButton className="larper-os-button" />
+      <TryDemoButton className={classes.button} errorClassName={classes.error} />
     </section>
   );
 }

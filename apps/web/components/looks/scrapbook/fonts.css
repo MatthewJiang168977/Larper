@@ -95,8 +95,8 @@
 }
 
 /* What shows while those load: the phone's own font at each one's width and height, so nothing
-   moves when the real one arrives. */
-@font-face { font-family: "sb-big-wait"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 120.8%; ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; }
-@font-face { font-family: "sb-hand-wait"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"); size-adjust: 98.9%; ascent-override: 117.3%; descent-override: 29.3%; line-gap-override: 0%; }
-@font-face { font-family: "sb-ui-wait"; font-weight: 500; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"); size-adjust: 97.7%; ascent-override: 118.7%; descent-override: 29.7%; line-gap-override: 0%; }
-@font-face { font-family: "sb-ui-wait"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 91.7%; ascent-override: 126.5%; descent-override: 31.6%; line-gap-override: 0%; }
+   moves when the real one arrives. Liberation Sans is Linux's, as wide as Arial. */
+@font-face { font-family: "sb-big-wait"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"); size-adjust: 120.8%; ascent-override: 96%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: "sb-hand-wait"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Liberation Sans"), local("LiberationSans"); size-adjust: 98.9%; ascent-override: 117.3%; descent-override: 29.3%; line-gap-override: 0%; }
+@font-face { font-family: "sb-ui-wait"; font-weight: 500; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Liberation Sans"), local("LiberationSans"); size-adjust: 97.7%; ascent-override: 118.7%; descent-override: 29.7%; line-gap-override: 0%; }
+@font-face { font-family: "sb-ui-wait"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold"); size-adjust: 91.7%; ascent-override: 126.5%; descent-override: 31.6%; line-gap-override: 0%; }

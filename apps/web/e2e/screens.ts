@@ -48,9 +48,9 @@ const legalLinks = (page: Page) => {
 
 export function landingScreen(page: Page) {
   return {
-    heading: page.getByRole("heading", { level: 1, name: "larper", exact: true }),
-    pitch: page.getByText("one quest a day: the most niche spot near you that fits your taste."),
-    ideasHeading: page.getByRole("heading", { name: "quest ideas" }),
+    heading: page.getByRole("heading", { level: 1, name: SCRAPBOOK ? "one quest a day. picked for you." : "larper", exact: true }),
+    pitch: page.getByText(SCRAPBOOK ? "Go there and you get the sticker." : "one quest a day: the most niche spot near you that fits your taste."),
+    ideasHeading: page.getByRole("heading", { name: SCRAPBOOK ? "one odd place at a time" : "quest ideas" }),
     ideas: page.getByRole("main").getByRole("list").getByRole("listitem"),
     demo: button(page, "try the demo"),
     signIn: button(page, "sign in"),

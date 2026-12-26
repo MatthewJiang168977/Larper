@@ -27,3 +27,17 @@ export function LarperLanding({ actions, preview = false }: { actions: ReactNode
     </main>
   );
 }
+
+/** Until the page knows who's asking, signed in or not. */
+export function LarperLandingLoading() {
+  return (
+    <main className={`${larperOsClassName} larper-landing`}>
+      <OSMenuBar />
+      <div className="larper-landing-stage">
+        <div className="larper-landing-dock">
+          <OSWindow title="larper" titleAs="h1"><p role="status">loading larper…</p></OSWindow>
+        </div>
+      </div>
+    </main>
+  );
+}

@@ -1,10 +1,8 @@
 import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import { Suspense } from "react";
-import { larperOsClassName } from "@/app/larper-os";
 import { demoEnabled } from "@/components/auth/demo-account";
 import { TryDemoButton } from "@/components/auth/try-demo";
-import { LarperLanding } from "@/components/larper-os/landing";
-import { OSButton, OSMenuBar, OSWindow, osPrimaryButtonClass } from "@/components/larper-os/primitives";
+import { Landing, landingClasses, LandingLoading } from "@/components/front/landing";
 import { Home as SignedInHome } from "@/components/quest/home";
 import { TrackLanding } from "@/components/track-landing";
 
@@ -30,29 +28,20 @@ export default function Home() {
   return (
     <>
       {paintTogether}
-      <Suspense fallback={
-        <main className={`${larperOsClassName} larper-landing`}>
-          <OSMenuBar />
-          <div className="larper-landing-stage">
-            <div className="larper-landing-dock">
-              <OSWindow title="larper" titleAs="h1"><p role="status">loading larper…</p></OSWindow>
-            </div>
-          </div>
-        </main>
-      }>
+      <Suspense fallback={<LandingLoading />}>
         <Show when="signed-out">
-          <LarperLanding actions={
+          <Landing actions={
             <>
               <TrackLanding />
               {demoEnabled(process.env.NEXT_PUBLIC_SIGNUP_MODE) ? (
-                <TryDemoButton className={`${osPrimaryButtonClass} larper-landing-demo-button`} />
+                <TryDemoButton className={landingClasses.demo} errorClassName={landingClasses.error} />
               ) : (
                 <SignUpButton>
-                  <OSButton primary>start a quest log</OSButton>
+                  <button type="button" className={landingClasses.main}>start a quest log</button>
                 </SignUpButton>
               )}
               <SignInButton>
-                <OSButton>sign in</OSButton>
+                <button type="button" className={landingClasses.other}>sign in</button>
               </SignInButton>
             </>
           } />
