@@ -29,6 +29,9 @@ export const larperOsLocalization: NonNullable<ComponentProps<typeof ClerkProvid
   signIn: { start: { title: "sign in to larper", titleCombined: "sign in to larper" } },
   signUp: {
     start: { title: "create your account", subtitle: "welcome in." },
+    // Where an invitation's link leads while something, such as a password, is still needed. Clerk
+    // can ask for more after it (a code), so it doesn't say this is the last step.
+    continue: { title: "finish your account", subtitle: "almost in. just fill this out." },
     // Shown while sign-ups are restricted (Clerk's Restricted mode). No waitlist and no date:
     // an invitation email's link is the one way in. Clerk's "email support" button is dropped
     // (clerk-appearance.ts): no support inbox is set, so it would mail an address Clerk made up.
