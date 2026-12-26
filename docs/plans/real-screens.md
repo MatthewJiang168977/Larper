@@ -377,8 +377,9 @@ speed work carries on beside it, in the hook and shared code. The early card com
 | 1 | **Quest and map:** the flag, tokens, fonts, baked art, dock, both page shells; the quest card with its poster line and facts label, "not today", leads, notices and state cards; the live map | H, P | facts, poster line and "not today" tests pass; suite, axe and contrast green with the look on, and no slower than today's look; download size with the flag off compared with `main` |
 | S | **Kept stickers, database and API** ([its plan](journal-stickers.md)) | – | export, delete and ownership tests pass |
 | 2 | **Check-in and journal:** checked in, too far, too rough, location off; the sticker, caption, month page and list | 1, S | check-in and journal tests in both looks; every message still announced; the sticker plan's finish condition |
-| 3 | **Landing and sign-in:** landing, sign-in, sign-up and Clerk's theme | 1 | baseline tests for these pages added first, on today's look; Clerk's real forms checked on a preview |
+| 3 | **Landing and sign-in:** landing, sign-in, sign-up and Clerk's theme | 1 | baseline tests for these pages added first, on today's look; Clerk's real forms checked on a preview. [Its plan](scrapbook-front-door.md) |
 | 4 | **Everything else:** onboarding, `/quest` and share images as collage; account, settings, your data, privacy, terms, credits, errors, curation, toasts and manifest as simple pages | 1 | with the flag on, no page uses `larper-os` |
+| 3b | **Dragging the landing's stickers** ([plan](scrapbook-front-door.md#next-dragging-the-landings-stickers)) | 2, 3 | a swipe up on a sticker still scrolls a phone; before pilot invites on 2027-01-25 |
 | – | **Turn it on:** the owner sets the flag and redeploys | 2, 3, 4, E and [the pilot list](#before-the-pilot-starts) | the owner says keep it |
 | 5 | **Remove Larper OS:** its views, CSS, map palettes, wallpaper and fixtures; rewrite DESIGN.md for scrapbook | turned on and kept | no `larper-os` left; suite green |
 
