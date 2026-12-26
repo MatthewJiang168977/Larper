@@ -76,7 +76,7 @@ export function ScrapbookLanding({ actions }: { actions: ReactNode }) {
         <div className="sb-front-hero">
           <div className="sb-front-words">
             <Brand />
-            <h1><span>one quest a day.</span> <span>picked for you.</span></h1>
+            <h1><span>one quest</span> <span>a day.</span> <span>picked for you.</span></h1>
             <p>The hojicha soft serve in a mall basement. A photobooth bar. The dumpling counter with no sign. Go there and you get the sticker.</p>
             <div className="sb-front-actions">{actions}</div>
           </div>

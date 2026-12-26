@@ -6,12 +6,14 @@
 
 .sb-front-brand { display: flex; align-items: center; gap: 10px; font: 400 26px/1.2 var(--sb-big); }
 .sb-front-hero { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1480px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) var(--sb-edge) 24px; }
-.sb-front-words h1 { margin-top: 20px; font-size: clamp(42px, 5.6vw, 88px); line-height: 1.04; letter-spacing: -0.02em; }
+/* Always three lines on a phone, whatever font shows first: when the real one arrived and took one
+   more line, everything below jumped. "picked for you." is 8.1em wide, so 10.6vw just fits. */
+.sb-front-words h1 { margin-top: 20px; font-size: min(42px, 10.6vw); line-height: 1.04; letter-spacing: -0.02em; }
 .sb-front-words h1 span { display: block; text-wrap: balance; }
 .sb-front-words > p { max-width: 29em; margin: 18px 0 22px; color: #e3ebf3; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; }
 .sb-front-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
-/* The demo and, when it is refused, why: both on the left edge. */
-.sb-front-actions > span { align-items: flex-start; }
+/* When the demo is refused, why goes on its own line, so the two buttons stay where they are. */
+.sb-front-actions > span { display: contents; }
 .scrapbook .sb-front-actions .sb-button { min-height: 60px; padding: 6px 24px; border-radius: 30px; }
 .scrapbook .sb-front-actions .sb-button:not(.sb-front-other) { background: var(--sb-cherry); color: #fff; font-size: 18px; }
 .sb-front-actions .sb-button:not(.sb-front-other):not(:focus-visible) { outline: 1.5px dashed rgb(255 255 255 / 0.7); outline-offset: -6px; }
@@ -22,7 +24,7 @@
 }
 /* Dimming it would take its words under 4.5:1. It's busy, not off. */
 .scrapbook .sb-front-actions .sb-button:disabled { opacity: 1; }
-.sb-front-error { max-width: 20rem; padding: 8px 14px; border-radius: 14px; background: var(--sb-milk); color: var(--sb-ink); font-size: 15px; font-weight: 700; }
+.sb-front-error { order: 1; width: 100%; text-wrap: balance; padding: 8px 14px; border-radius: 14px; background: var(--sb-milk); color: var(--sb-ink); font-size: 15px; font-weight: 700; }
 
 /* Stickers keep their place before they load: each is sized by the page, not by its file. */
 .sb-front-pile { position: relative; aspect-ratio: 0.86; margin: 10px -10px 0; }
@@ -57,7 +59,7 @@
   .sb-front-hero { grid-template-columns: minmax(0, 0.96fr) minmax(0, 1fr); align-items: center; min-height: 760px; padding-block: 24px; }
   .sb-front-words { display: flex; flex-direction: column; align-self: stretch; justify-content: center; align-items: flex-start; padding: 80px 0 40px; position: relative; }
   .sb-front-words .sb-front-brand { position: absolute; top: 0; left: 0; }
-  .sb-front-words h1 { margin-top: 0; }
+  .sb-front-words h1 { margin-top: 0; font-size: clamp(42px, 5.6vw, 88px); }
   .sb-front-pile { width: min(100%, 610px); margin: 0 auto; }
   .sb-front-odd ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sb-front-odd li { min-height: 0; aspect-ratio: 3 / 4.3; }
