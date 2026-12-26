@@ -6,8 +6,8 @@
 
 .sb-front-brand { display: flex; align-items: center; gap: 10px; font: 400 26px/1.2 var(--sb-big); }
 .sb-front-hero { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1480px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) var(--sb-edge) 24px; }
-/* Always three lines on a phone, whatever font shows first: when the real one arrived and took one
-   more line, everything below jumped. "picked for you." is 8.1em wide, so 10.6vw just fits. */
+/* Three lines on a phone, also in a narrower font than its own: when the real one arrived and took
+   one more line, everything below jumped. "picked for you." is 8.1em wide, so 10.6vw just fits. */
 .sb-front-words h1 { margin-top: 20px; font-size: min(42px, 10.6vw); line-height: 1.04; letter-spacing: -0.02em; }
 .sb-front-words h1 span { display: block; text-wrap: balance; }
 .sb-front-words > p { max-width: 29em; margin: 18px 0 22px; color: #e3ebf3; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; }
