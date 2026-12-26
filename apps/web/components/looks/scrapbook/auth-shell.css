@@ -1,0 +1,41 @@
+/* Scrapbook's sign-in and sign-up. #192 didn't draw them: its quest screen's cloth and scraps, with
+   Clerk's form on a plain card. */
+.sb-door { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; min-height: 100svh; overflow-x: clip; }
+.sb-door::before { z-index: -1; }
+/* As tall as the screen, so the scraps stay in its corners however long the form gets. */
+.sb-door-scraps { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.sb-door-scraps img { position: absolute; width: clamp(170px, 20vw, 290px); max-width: none; height: auto; }
+.sb-door-scraps img:first-child { top: 24px; right: -38px; }
+.sb-door-scraps img:last-child { bottom: -34px; left: -28px; width: clamp(190px, 22vw, 320px); }
+
+.sb-door-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: calc(6px + env(safe-area-inset-top)) 14px 0; color: var(--sb-milk); }
+.sb-door-top a { display: flex; align-items: center; min-height: 44px; border-radius: 22px; }
+.sb-door-brand { gap: 8px; padding: 0 8px 0 4px; font: 400 21px/1.2 var(--sb-big); }
+.scrapbook .sb-door-link { padding: 0 16px; background: var(--sb-milk); color: var(--sb-ink); font-weight: 700; }
+
+.sb-door-column { display: grid; grid-template-columns: minmax(0, 27rem); justify-content: center; justify-items: center; padding: 4px 14px calc(24px + env(safe-area-inset-bottom)); }
+.sb-door-hi { display: flex; align-items: center; justify-self: start; gap: 4px; max-width: 100%; }
+.sb-door-hi img { flex: none; }
+.sb-door-hi .sb-say { min-width: 0; text-wrap: balance; }
+.sb-door-card { width: 100%; padding: 20px 18px 14px; border-radius: 24px; background: var(--sb-milk); box-shadow: 0 12px 26px rgb(8 16 38 / 0.4); }
+.sb-door-card > h1 { font: 400 28px/1.1 var(--sb-big); overflow-wrap: anywhere; }
+.sb-door-form { display: grid; min-width: 0; margin-top: 12px; }
+.sb-door-loading { padding: 12px 0 18px; color: var(--sb-ink-quiet); }
+.sb-door-demo { display: grid; gap: 10px; width: 100%; margin-top: 12px; padding: 14px 18px 16px; border-radius: 20px; background: var(--sb-sky); }
+.sb-door-demo > span { display: flex; align-items: stretch; width: 100%; }
+.scrapbook .sb-door-demo .sb-button { background: var(--sb-milk); }
+/* Dimming it would take its words under 4.5:1. It's busy, not off. */
+.scrapbook .sb-door-demo .sb-button:disabled { opacity: 1; }
+.sb-door-error { font-weight: 700; }
+.sb-door .sb-front-legal { margin-top: 12px; }
+@media (min-width: 900px) { .sb-door-column { padding-top: 24px; } }
+
+/* Clerk's form. Its own card adds nothing: the milk card is the one frame. */
+.sb-door :is(.cl-rootBox, .cl-cardBox, .cl-card, .cl-footer) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sb-door :is(.cl-card, .cl-footer)::before, .sb-door :is(.cl-card, .cl-footer)::after { content: none; }
+/* "sign in to larper" under "sign in" says it twice. Later steps' titles are news, so they stay. */
+.sb-door .cl-signIn-start .cl-header { display: none; }
+/* Clerk sets its own type on the text inside a button. */
+.sb-door :is(.cl-socialButtonsBlockButton, .cl-formButtonPrimary, .cl-alternativeMethodsBlockButton) :is(span, p) { font: inherit; letter-spacing: inherit; }
+.sb-door .cl-buttonArrowIcon { display: none; }
+.sb-door .cl-footerAction { flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; }

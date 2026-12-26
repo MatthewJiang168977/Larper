@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DOORS } from "@/components/looks/scrapbook/auth-shell";
 import { BLOB_LINES } from "@/components/looks/scrapbook/blob-lines";
 
 const LOOKS = "components/looks";
@@ -27,7 +28,7 @@ describe("looks", () => {
 describe("the blob's lines", () => {
   // Its font is cut down to these (scripts/bake-scrapbook.mjs). Another letter still shows, but
   // downloads three times as much.
-  it.each(Object.values(BLOB_LINES).map(([, line]) => line))("%s: only letters in its small font", (line) => {
+  it.each([...Object.values(BLOB_LINES).map(([, line]) => line), ...Object.values(DOORS).map((d) => d.says)])("%s: only letters in its small font", (line) => {
     expect(line).toMatch(/^[a-z .,'?!]+$/);
   });
 });

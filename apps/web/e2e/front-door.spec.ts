@@ -3,7 +3,7 @@ import { expectContrast, expectFits, expectNoViolations } from "./checks";
 import { demoApi, ready } from "./demo";
 import { expect, standAt, test } from "./fixtures";
 import { BLOCKS_AWAY, RECORD_SHOP } from "./mocks/larper-api";
-import { authScreen, landingScreen, questScreen } from "./screens";
+import { authScreen, landingScreen, questScreen, SCRAPBOOK } from "./screens";
 
 // The signed-out pages as a visitor meets them: slow, small, enlarged, or halfway through a
 // form. What they say and do is in landing.spec.ts and auth-pages.spec.ts.
@@ -72,7 +72,7 @@ for (const [name, { path, controls }] of Object.entries(PAGES)) {
     });
 
     test("fits with the text twice as big", async ({ page }) => {
-      test.fail(name === "landing" && phone(page), "known: Larper OS's huge \"larper\" is wider than a phone");
+      test.fail(!SCRAPBOOK && name === "landing" && phone(page), "known: Larper OS's huge \"larper\" is wider than a phone");
       await page.goto(path);
       await settled(page);
       await page.evaluate(() => {
@@ -102,7 +102,7 @@ for (const [name, { path, controls }] of Object.entries(PAGES)) {
         await page.evaluate(() => window.scrollBy(0, innerHeight * 0.7));
         await page.waitForTimeout(150);
       }
-      expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBeLessThan(0.05); // under 0.1 is good; today's is 0.022 on CI's fonts
+      expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBeLessThan(SCRAPBOOK ? 0.02 : 0.05); // under 0.1 is good; Larper OS is 0.022 on CI's fonts
     });
   });
 }
@@ -111,19 +111,26 @@ for (const [name, { path, controls }] of Object.entries(PAGES)) {
 // script is Clerk's). Code is what the page's own HTML asks for, since what is fetched afterwards
 // for the next page depends on timing. Bytes, not time: a slow CI machine gives the same answer.
 // Over a limit? Load it later, or raise the limit in the same PR and say what it buys.
-const LIMITS_KB = {
+const LIMITS_KB = SCRAPBOOK ? {
+  // The pile of stickers (its own test is below), the cloth and the blob beside the name.
+  landing: { js: 235, css: 20, font: 45, picture: 150 },
+  "sign-in": { js: 235, css: 20, font: 45, picture: 85 },
+  "sign-up": { js: 235, css: 20, font: 45, picture: 85 },
+} : {
   landing: { js: 235, css: 20, font: 45, picture: 1 },
   // The picture is the map at this hour: 35 to 45 KB, and up to 114 KB on a sharp screen.
   "sign-in": { js: 235, css: 20, font: 45, picture: 50 },
   "sign-up": { js: 235, css: 20, font: 45, picture: 50 },
-} as const;
+};
 
 for (const [name, limits] of Object.entries(LIMITS_KB)) {
   test(`${name} downloads no more than it should`, async ({ page }) => {
     test.skip(!phone(page), "measured on a phone");
     const html = await (await page.goto(PAGES[name as keyof typeof PAGES].path))!.text();
     await settled(page);
-    const loaded = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+    // Each file once: the tests' stand-ins turn the browser's cache off, so a picture that the
+    // loading screen and then the page both show is listed twice here, and never by a visitor.
+    const loaded = await page.evaluate(() => [...new Map((performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map((r) => [r.name, r])).values()]
       .filter((r) => r.name.startsWith(location.origin))
       .map((r) => ({ file: r.name.split("/").at(-1)!, kb: r.encodedBodySize / 1024 })));
     const asked = (ending: string) => loaded.filter((r) => r.file.split("?")[0].endsWith(ending) && html.includes(r.file));
@@ -140,6 +147,30 @@ for (const [name, limits] of Object.entries(LIMITS_KB)) {
     }
   });
 }
+
+test("scrapbook's stickers: under 120 KB at the top, and the rest only on the way down", async ({ page }) => {
+  test.skip(!SCRAPBOOK || !phone(page), "scrapbook on a phone");
+  await page.goto("/");
+  await settled(page);
+  await page.waitForTimeout(500);
+  const pictures = () => page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+    .filter((r) => r.name.startsWith(location.origin) && r.name.includes(".webp")).map((r) => ({ url: r.name, kb: r.encodedBodySize / 1024 })));
+  const pile = await page.locator(".sb-front-pile img").evaluateAll((all) => all.map((i) => (i as HTMLImageElement).currentSrc));
+  const top = await pictures();
+  const kb = top.filter((p) => pile.includes(p.url)).reduce((sum, p) => sum + p.kb, 0);
+  console.log(`stickers at the top: ${pile.length}, ${kb.toFixed(0)} KB`);
+  expect(pile.length).toBe(10);
+  expect(kb).toBeGreaterThan(20);
+  expect(kb).toBeLessThan(120);
+  // Besides the pile: the cloth, and the blob beside the name.
+  expect(top.filter((p) => !pile.includes(p.url)).map((p) => p.url.split("/").at(-1)!.split(/[.-]/)[0]).sort()).toEqual(["denim", "mark"]);
+
+  await landingScreen(page).ideasHeading.scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await pictures()).length).toBeGreaterThan(top.length);
+  expect((await pictures()).some((p) => p.url.includes("pigeon")), "the last section, already").toBe(false);
+  await landingScreen(page).legal.credits.scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await pictures()).some((p) => p.url.includes("pigeon"))).toBe(true);
+});
 
 // Clerk's steps each have their own address. An invitation email opens the first of these, and
 // a refresh can happen on any of them.
